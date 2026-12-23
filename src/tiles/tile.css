@@ -1,0 +1,156 @@
+.tile {
+  --w: var(--tile-width, 3rem);
+  --h: calc(var(--w) * 4 / 3);
+  --depth: calc(var(--w) * 0.09);
+  --radius: calc(var(--w) * 0.14);
+
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  vertical-align: bottom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.tile--button {
+  cursor: pointer;
+}
+
+.tile:focus-visible {
+  outline: none;
+}
+
+.tile:focus-visible .tile__body {
+  outline: 2px solid var(--accent, #e3a85b);
+  outline-offset: 2px;
+}
+
+/* The space the tile takes up. Swaps width and height when sideways. */
+.tile__box {
+  display: grid;
+  place-items: center;
+  width: var(--w);
+  height: calc(var(--h) + var(--depth));
+}
+
+.tile--sideways .tile__box {
+  width: var(--h);
+  height: calc(var(--w) + var(--depth));
+}
+
+.tile__body {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
+  margin-bottom: var(--depth);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, #fdf9ee, #f1e9d4);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    0 var(--depth) 0 #cbbd9b,
+    0 calc(var(--depth) * 2) calc(var(--depth) * 2.5) rgb(0 0 0 / 0.35);
+}
+
+/* Turned on its side the thickness must still be at the bottom of the screen. */
+.tile--sideways .tile__body {
+  transform: rotate(90deg);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.6),
+    var(--depth) 0 0 #cbbd9b,
+    calc(var(--depth) * 2) 0 calc(var(--depth) * 2.5) rgb(0 0 0 / 0.35);
+}
+
+.tile__art {
+  display: block;
+  width: 84%;
+  height: 84%;
+  pointer-events: none;
+}
+
+.tile--back .tile__body {
+  background: linear-gradient(160deg, #3f6473, #2c4a58);
+  box-shadow:
+    inset 0 0 0 calc(var(--w) * 0.08) rgb(255 255 255 / 0.08),
+    0 var(--depth) 0 #cbbd9b,
+    0 calc(var(--depth) * 2) calc(var(--depth) * 2.5) rgb(0 0 0 / 0.35);
+}
+
+.tile--back.tile--sideways .tile__body {
+  box-shadow:
+    inset 0 0 0 calc(var(--w) * 0.08) rgb(255 255 255 / 0.08),
+    var(--depth) 0 0 #cbbd9b,
+    calc(var(--depth) * 2) 0 calc(var(--depth) * 2.5) rgb(0 0 0 / 0.35);
+}
+
+/* Selected: lifted and ringed, so it does not rest on colour alone. */
+.tile--selected .tile__box {
+  transform: translateY(calc(var(--w) * -0.2));
+}
+
+.tile--selected .tile__body {
+  outline: 2px solid var(--accent, #e3a85b);
+  outline-offset: 1px;
+}
+
+/* Drawn: a bar under the tile. */
+.tile--drawn .tile__box::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--h) + var(--depth) + 6px);
+  left: 25%;
+  width: 50%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent, #e3a85b);
+}
+
+.tile__name {
+  max-width: calc(var(--w) + 0.5rem);
+  margin-top: 0.6rem;
+  /* Room for two lines, so tiles in a row stay level whatever the name. */
+  min-height: 2.4em;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-align: center;
+}
+
+/* A name asked for floats above the tile, so nothing around it moves. */
+.tile__name--peek,
+.tile__name--focus {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 10;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.3rem;
+  background: #0d1a15;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+  color: #f4efe2;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tile__name--focus {
+  visibility: hidden;
+}
+
+.tile:focus-visible .tile__name--focus {
+  visibility: visible;
+}

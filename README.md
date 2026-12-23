@@ -32,11 +32,14 @@ browser tests alone.
 
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
-- `src/`: the React app.
+- `src/`: the React app. `src/tiles/` holds the `Tile` component and the art.
+- `tiles.html`: every tile and state, under `npm run dev` only, at
+  http://localhost:5173/tanyao/tiles.html. Browser tests for development-only
+  pages are named `*.dev.spec.ts`.
 - `e2e/`: browser tests.
 
 ## Tile art
 
 Tile SVGs are from
 [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles),
-public domain (CC0).
+public domain (CC0). See `src/tiles/art/SOURCE.md`.

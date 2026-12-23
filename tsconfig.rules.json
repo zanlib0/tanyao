@@ -1,0 +1,10 @@
+{
+  // Checks src/rules without DOM, Node or Vite types, so it stays pure TypeScript.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/rules"],
+  "exclude": ["src/rules/**/*.test.ts"]
+}

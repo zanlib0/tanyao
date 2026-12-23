@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const url = 'http://localhost:4173/tanyao/';
+const devUrl = 'http://localhost:5174/tanyao/';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -10,11 +11,14 @@ export default defineConfig({
     baseURL: url,
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
-  // Tests run against the built site; `npm run test:e2e` and `check` build it first.
-  webServer: {
-    command: 'npm run preview -- --strictPort',
-    url,
-    reuseExistingServer: false,
-  },
+  projects: [
+    { name: 'chromium', testIgnore: '**/*.dev.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    // For development-only pages, which the build leaves out.
+    { name: 'dev', testMatch: '**/*.dev.spec.ts', use: { ...devices['Desktop Chrome'], baseURL: devUrl } },
+  ],
+  webServer: [
+    // The built site; `npm run test:e2e` and `check` build it first.
+    { command: 'npm run preview -- --strictPort', url, reuseExistingServer: false },
+    { command: 'npm run dev -- --port 5174 --strictPort', url: devUrl, reuseExistingServer: false },
+  ],
 });
