@@ -4,6 +4,8 @@ export * from './levels';
 export * from './names';
 export * from './notation';
 export * from './random';
+export * from './round';
+export * from './scoring';
 export * from './tiles';
 export * from './wall';
 export * from './yaku';
