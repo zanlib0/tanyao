@@ -1,19 +1,203 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { tileName, parseTiles, type FixedDeal } from '../src/rules';
 
-test('the built site loads from the /tanyao/ sub-path', async ({ page }) => {
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') problems.push(message.text());
+const name = (notation: string) => tileName(parseTiles(notation)[0]!);
+
+/** Opens a Baby hand with chosen tiles. */
+async function deal(page: Page, fixed: FixedDeal) {
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
+  await page.goto('./?level=baby&seed=1');
+}
+
+const hand = (page: Page) => page.getByRole('group', { name: 'Your hand' });
+const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn$/ });
+const win = (page: Page) => page.getByRole('button', { name: 'Win', exact: true });
+const riichi = (page: Page) => page.getByRole('button', { name: 'Riichi', exact: true });
+const message = (page: Page) => page.getByRole('status');
+const title = (page: Page) => page.locator('.result__title');
+const discards = (page: Page) => page.getByRole('group', { name: 'Discards' }).getByRole('img');
+
+/** Nothing may be wider than the screen. */
+const fits = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .toBeLessThanOrEqual(0);
+
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (error) => {
+    throw error;
   });
+});
+
+test('the built site loads from the sub-path with no failed requests', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()));
   page.on('response', (response) => {
     if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+    if (new URL(response.url()).hostname !== 'localhost') problems.push(`outside: ${response.url()}`);
   });
-
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Tanyao' })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/tanyao/');
-  // Styles arrived too, not just the script.
-  await expect(page.locator('body')).toHaveCSS('padding-top', '24px');
+  await fits(page);
   expect(problems).toEqual([]);
+});
+
+test('choosing a level deals a hand, and it is remembered', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: '2. Junior' }).click({ force: true });
+  await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
+
+  await page.getByRole('button', { name: '1. Baby' }).click();
+  await expect(hand(page).getByRole('button')).toHaveCount(11);
+  await expect(page.getByText('16 draws left', { exact: true })).toBeVisible();
+  expect(page.url()).toMatch(/level=baby&seed=\d+/);
+
+  await page.getByRole('button', { name: 'Levels' }).click();
+  await expect(page.getByRole('button', { name: '1. Baby' })).toContainText('Played last');
+});
+
+test('a seed in the URL gives the same hand again', async ({ page }) => {
+  const labels = () =>
+    hand(page)
+      .getByRole('button')
+      .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')));
+  await page.goto('./?level=baby&seed=42');
+  const first = await labels();
+  await page.reload();
+  expect(await labels()).toEqual(first);
+});
+
+test('win', async ({ page }) => {
+  await deal(page, { hand: '345p666s789s9p', draws: '9p' });
+  await win(page).click();
+  await expect(title(page)).toHaveText('Your hand is complete');
+  await expect(title(page)).toBeFocused();
+  const reveal = page.getByRole('group', { name: 'Winning hand' });
+  await expect(reveal.getByRole('img')).toHaveCount(11);
+  await expect(reveal).toContainText('Sequence');
+  await expect(reveal).toContainText('Triplet');
+  await expect(reveal).toContainText('Pair');
+  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Menzen Tsumo');
+  await expect(page.getByText('points from each opponent, 900 in total')).toBeVisible();
+  await expect(page.getByText('would have had no yaku')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Missed wins' })).toHaveCount(0);
+  await fits(page);
+
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(hand(page).getByRole('button')).toHaveCount(11);
+});
+
+test('a wrong win is explained and changes nothing', async ({ page }) => {
+  await deal(page, { hand: '345p666s789s1p', draws: '9p' });
+  const before = await hand(page).innerHTML();
+  await win(page).click();
+  await expect(message(page)).toHaveText('You have three melds. You still need a pair.');
+  expect(await hand(page).innerHTML()).toBe(before);
+  await expect(page.getByText('16 draws left', { exact: true })).toBeVisible();
+  await drawn(page).click();
+  await expect(message(page)).toHaveText('');
+});
+
+test('Riichi, then win', async ({ page }) => {
+  await deal(page, { hand: '234678s33p77p', draws: '1m3p' });
+  await riichi(page).click();
+  await expect(message(page)).toContainText('choose the tile');
+  await drawn(page).click();
+  await expect(discards(page)).toHaveAccessibleName(`${name('1m')}, sideways`);
+  await expect(message(page)).toContainText('locked');
+  // Locked: only the drawn tile can go.
+  await hand(page).getByRole('button').first().click();
+  await expect(message(page)).toContainText('locked. Declare a win');
+  await win(page).click();
+  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Riichi');
+  await expect(page.getByText('3000 in total')).toBeVisible();
+});
+
+test('an unready Riichi is refused at the discard, and can be cancelled', async ({ page }) => {
+  await deal(page, { hand: '147m258p369s1p', draws: '2m' });
+  await riichi(page).click();
+  await drawn(page).click();
+  await expect(message(page)).toContainText('Riichi needs a ready hand');
+  await page.getByRole('button', { name: 'Cancel Riichi' }).click();
+  await expect(riichi(page)).toBeVisible();
+});
+
+test('a missed win is told only in the result', async ({ page }) => {
+  await deal(page, { hand: '345p666s789s9p', draws: '9p1m9p' });
+  const controls = () => page.locator('.actions').innerHTML();
+  const before = await controls();
+  await drawn(page).click();
+  // Nothing about it on the table.
+  await expect(message(page)).toHaveText('');
+  expect(await controls()).toBe(before);
+  await expect(page.locator('[aria-live]')).toHaveText(
+    `Discarded ${name('9p')}. Drew ${name('1m')}. 15 draws left.`,
+  );
+  await drawn(page).click();
+  await win(page).click();
+  const missed = page.getByRole('region', { name: 'Missed wins' });
+  await expect(missed).toContainText('On draw 1');
+  await expect(missed).toContainText(`You discarded ${name('9p')}`);
+  await expect(missed.getByRole('img')).toHaveCount(11);
+  await fits(page);
+});
+
+test('running out of draws, by keyboard', async ({ page }) => {
+  await deal(page, { hand: '147m258p369s1p' });
+  await drawn(page).focus();
+  for (let turn = 1; turn <= 17; turn++) {
+    // Focus stays on the drawn tile from one draw to the next.
+    await expect(drawn(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(title(page)).toHaveText('The draws ran out');
+  await expect(title(page)).toBeFocused();
+  await expect(page.getByRole('group', { name: 'Your final hand' }).getByRole('img')).toHaveCount(10);
+  await fits(page);
+  await page.getByRole('button', { name: 'Change level' }).click();
+  await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
+});
+
+test('arrow keys move along the hand, and a held key discards only once', async ({ page }) => {
+  await deal(page, { hand: '147m258p369s1p' });
+  await drawn(page).focus();
+  await page.keyboard.press('Home');
+  await expect(hand(page).getByRole('button').first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(hand(page).getByRole('button').nth(1)).toBeFocused();
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(discards(page)).toHaveCount(1);
+});
+
+test('"Show all names" writes names without overflowing', async ({ page }) => {
+  await page.goto('./?level=baby&seed=7');
+  await page.getByText('Show all names').click();
+  await expect(hand(page).locator('.tile__name').first()).toBeVisible();
+  await fits(page);
+});
+
+test('a name asked for stays on the screen', async ({ page }) => {
+  await page.goto('./?level=baby&seed=7');
+  await hand(page).getByRole('button').first().focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  const tip = page.locator('.tile__name--float');
+  await expect(tip).toBeVisible();
+  const box = (await tip.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+});
+
+test('the guide lists the level’s yaku', async ({ page }) => {
+  await page.goto('./?level=baby&seed=7');
+  await page.getByRole('button', { name: 'Guide' }).click();
+  const guide = page.getByRole('dialog', { name: 'Baby guide' });
+  for (const yaku of ['Menzen Tsumo', 'Riichi', 'Tanyao']) {
+    await expect(guide.getByRole('heading', { name: yaku })).toBeVisible();
+  }
+  await page.keyboard.press('Escape');
+  await expect(guide).toHaveCount(0);
 });

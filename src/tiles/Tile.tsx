@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react';
 import { tileName, type TileKind } from '../rules';
 import { tileArt } from './art';
 import './tile.css';
@@ -46,6 +46,28 @@ export function Tile({
   const holdTimer = useRef<number | undefined>(undefined);
   const lingerTimer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
+
+  const [focused, setFocused] = useState(false);
+  const floating = useRef<HTMLSpanElement>(null);
+  const floats = Boolean(name) && !showName && (peek || focused);
+  // Keep the floating name on screen: slide it in from a side, or drop it below the tile.
+  useLayoutEffect(() => {
+    const element = floating.current;
+    if (!element) return;
+    element.style.removeProperty('--nudge');
+    element.classList.remove('tile__name--below');
+    const box = element.getBoundingClientRect();
+    const margin = 4;
+    const right = document.documentElement.clientWidth - margin;
+    const nudge = box.left < margin ? margin - box.left : box.right > right ? right - box.right : 0;
+    if (nudge) element.style.setProperty('--nudge', `${nudge}px`);
+    if (box.top < margin) element.classList.add('tile__name--below');
+  }, [floats]);
+
+  const focusHandlers = {
+    onFocus: (event: FocusEvent) => setFocused(event.currentTarget.matches(':focus-visible')),
+    onBlur: () => setFocused(false),
+  };
 
   const clearTimers = () => {
     window.clearTimeout(holdTimer.current);
@@ -100,9 +122,9 @@ export function Tile({
           {face && <img className="tile__art" src={tileArt(face)} alt="" draggable={false} />}
         </span>
       </span>
-      {name && (showName || peek) && (
+      {name && showName && (
         // The label already carries the name, so this is for eyes only.
-        <span className={showName ? 'tile__name' : 'tile__name tile__name--peek'} aria-hidden="true">
+        <span className="tile__name" aria-hidden="true">
           {name}
         </span>
       )}
@@ -110,8 +132,8 @@ export function Tile({
         // Keeps a face-down tile level with named neighbours, as in a closed Kan.
         <span className="tile__name" aria-hidden="true" />
       )}
-      {name && !showName && !peek && (
-        <span className="tile__name tile__name--focus" aria-hidden="true">
+      {floats && (
+        <span ref={floating} className="tile__name tile__name--float" aria-hidden="true">
           {name}
         </span>
       )}
@@ -127,6 +149,7 @@ export function Tile({
         aria-pressed={selected || undefined}
         tabIndex={tabIndex}
         {...pointerHandlers}
+        {...focusHandlers}
         onKeyDown={() => {
           longPressed.current = false;
         }}
@@ -148,6 +171,7 @@ export function Tile({
       aria-label={label}
       tabIndex={face ? tabIndex : undefined}
       {...pointerHandlers}
+      {...focusHandlers}
       onContextMenu={(event) => event.preventDefault()}
     >
       {content}

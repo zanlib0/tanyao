@@ -1,0 +1,38 @@
+/* The visual system. Components take colour, type, space, shadow and motion from here. */
+:root {
+  /* Cloth, ivory and one accent, the brass of a table fitting. */
+  --cloth: #17342c;
+  --cloth-lit: #1e4137;
+  --cloth-deep: #0f241f;
+  --hairline: rgb(243 236 217 / 0.16);
+  --ivory: #f3ecd9;
+  --mist: #b7c8bd;
+  --accent: #e9b265;
+  --ink: #132620;
+  --tooltip: #0a1915;
+
+  --tile-face-light: #fdfaf0;
+  --tile-face-dark: #f0e8d1;
+  --tile-edge: #c9ba95;
+  --tile-back-light: #3d6675;
+  --tile-back-dark: #2a4a58;
+  --tile-shade: rgb(3 14 11 / 0.42);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2.5rem;
+
+  --text-small: 0.875rem;
+  --text-body: 1.0625rem;
+  --text-large: 1.375rem;
+  --text-title: clamp(2.75rem, 12vw, 4.5rem);
+
+  --radius: 0.625rem;
+  --shadow-float: 0 1.25rem 3rem rgb(3 14 11 / 0.55);
+
+  --font-body: system-ui, sans-serif;
+  --font-display: var(--font-body);
+}

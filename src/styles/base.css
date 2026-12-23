@@ -1,0 +1,158 @@
+:root {
+  color-scheme: dark;
+  font-family: var(--font-body);
+  font-size: 100%;
+  background: var(--cloth);
+  color: var(--ivory);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  /* Light falling on the middle of the table. */
+  background: radial-gradient(120% 80% at 50% 45%, var(--cloth-lit), var(--cloth) 55%, var(--cloth-deep)) fixed;
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+[tabindex='-1']:focus:not(.tile) {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.button {
+  min-height: 2.75rem;
+  padding: 0 var(--space-5);
+  border: 1px solid rgb(243 236 217 / 0.45);
+  border-radius: 99rem;
+  background: rgb(243 236 217 / 0.04);
+  color: var(--ivory);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.button:hover {
+  border-color: var(--ivory);
+}
+
+.button:active {
+  background: rgb(243 236 217 / 0.14);
+  transform: translateY(1px);
+}
+
+.button--quiet {
+  padding: 0 var(--space-3);
+  border-color: transparent;
+  background: none;
+  color: var(--mist);
+}
+
+.button--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  color: var(--mist);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+}
+
+.switch__track {
+  position: relative;
+  width: 2.1rem;
+  height: 1.2rem;
+  border: 1px solid var(--mist);
+  border-radius: 1rem;
+}
+
+.switch__track::after {
+  content: '';
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 0.775rem;
+  height: 0.775rem;
+  border-radius: 50%;
+  background: var(--mist);
+}
+
+.switch input:checked + .switch__track {
+  border-color: var(--accent);
+}
+
+.switch input:checked + .switch__track::after {
+  background: var(--accent);
+  transform: translateX(0.9rem);
+}
+
+.switch input:focus-visible + .switch__track {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Tiles that belong together sit edge to edge. */
+.group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.piece {
+  position: relative;
+  display: inline-flex;
+}

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
 import { formatTiles } from './notation';
-import { act, drawsLeft, startRound, type Action, type Refusal, type RoundState } from './round';
+import { act, drawsLeft, revealedIndicators, startRound, type Action, type Refusal, type RoundState } from './round';
 import type { Tile } from './tiles';
 import { dealRound, fixedDeal, type FixedDeal } from './wall';
 
@@ -218,4 +218,11 @@ describe('Riichi', () => {
     expect(state.choosingRiichi).toBe(false);
     expect(state.win!.score.yaku.map((y) => y.id)).toEqual(['menzen-tsumo', 'tanyao']);
   });
+});
+
+test('dora indicators are shown only where the level has dora', () => {
+  expect(revealedIndicators(startRound(baby, dealRound(baby, 1)))).toEqual([]);
+  const junior = getLevel('junior');
+  const deal = dealRound(junior, 1);
+  expect(revealedIndicators(startRound(junior, deal))).toEqual([deal.doraIndicators[0]]);
 });

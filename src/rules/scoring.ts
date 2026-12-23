@@ -65,7 +65,7 @@ export interface Score {
 }
 
 /** Lowest han that earns each number of points, highest first. */
-const HAN_TABLE: readonly (readonly [han: number, points: number])[] = [
+export const HAN_TABLE: readonly (readonly [han: number, points: number])[] = [
   [14, 8000],
   [11, 6000],
   [8, 4000],

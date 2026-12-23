@@ -9,6 +9,10 @@ export interface LevelConfig {
   /** 1-5, the order in the picker. */
   readonly number: number;
   readonly name: string;
+  /** What the level is, or adds to the one before, in the picker. */
+  readonly summary: string;
+  /** Whether the level is finished and can be chosen. */
+  readonly available: boolean;
   /** Kinds in play, four of each. */
   readonly kinds: readonly TileKind[];
   /** Tiles held before drawing. */
@@ -92,6 +96,8 @@ const baby: LevelConfig = {
   id: 'baby',
   number: 1,
   name: 'Baby',
+  summary: 'Three suits. Make three melds and a pair.',
+  available: true,
   kinds: SUITED_KINDS,
   handSize: 10,
   melds: 3,
@@ -112,6 +118,8 @@ const junior: LevelConfig = {
   id: 'junior',
   number: 2,
   name: 'Junior',
+  summary: 'Adds dragons, longer hands, Seven Pairs and dora.',
+  available: false,
   kinds: [...SUITED_KINDS, ...DRAGON_KINDS],
   handSize: 13,
   melds: 4,
@@ -125,6 +133,8 @@ const family: LevelConfig = {
   id: 'family',
   number: 3,
   name: 'Family',
+  summary: 'Adds the closed Kan and many more yaku.',
+  available: false,
   closedKan: true,
   yaku: FAMILY_YAKU,
 };
@@ -134,6 +144,8 @@ const riichi: LevelConfig = {
   id: 'riichi',
   number: 4,
   name: 'Riichi',
+  summary: 'Adds winds, a seat wind and Thirteen Orphans.',
+  available: false,
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,
@@ -147,6 +159,7 @@ const riichiFu: LevelConfig = {
   id: 'riichi-fu',
   number: 5,
   name: 'Riichi with fu',
+  summary: 'The same game, scored with fu.',
   scoring: 'fu',
 };
 

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ALL_KINDS } from '../rules';
 import { Tile } from '../tiles/Tile';
-import '../styles.css';
+import '../styles/index.css';
 import './gallery.css';
 
 function Gallery() {

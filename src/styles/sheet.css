@@ -1,0 +1,111 @@
+/* The guide: a sheet from the bottom on a phone, from the right with room to spare. */
+.sheet {
+  --tile-width: 1.875rem;
+
+  width: 100%;
+  max-width: 100%;
+  max-height: 88dvh;
+  margin: auto 0 0;
+  padding: 0;
+  overflow-x: hidden;
+  border: 0;
+  border-radius: 1rem 1rem 0 0;
+  background: var(--cloth-deep);
+  box-shadow: var(--shadow-float);
+  color: var(--ivory);
+}
+
+.sheet:focus {
+  outline: none;
+}
+
+.sheet::backdrop {
+  background: rgb(3 14 11 / 0.6);
+}
+
+.sheet__inner {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
+
+.sheet__head {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: calc(var(--space-3) * -1) 0 calc(var(--space-3) * -1);
+  padding: var(--space-2) 0;
+  background: var(--cloth-deep);
+}
+
+.sheet h2 {
+  font-size: var(--text-large);
+}
+
+.sheet h3 {
+  font-size: var(--text-large);
+  color: var(--accent);
+}
+
+.sheet h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--text-body);
+  font-weight: 700;
+}
+
+.sheet section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.han {
+  color: var(--mist);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+.yaku-guide {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yaku-guide li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.points {
+  width: 12rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.points :is(th, td) {
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--hairline);
+  font-weight: 400;
+  text-align: left;
+}
+
+.points thead th {
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+@media (min-width: 45rem) {
+  .sheet {
+    width: 28rem;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    border-radius: 1rem 0 0 1rem;
+  }
+}
