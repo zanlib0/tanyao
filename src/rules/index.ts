@@ -1,4 +1,5 @@
 /** The rules: pure TypeScript with no React, DOM, clock or unseeded randomness. */
+export * from './analysis';
 export * from './levels';
 export * from './names';
 export * from './notation';
