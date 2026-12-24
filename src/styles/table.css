@@ -644,3 +644,23 @@
     display: none;
   }
 }
+
+/* A narrow, upright phone: winds and indicators share a line, leaving height for Kans. */
+@media (max-width: 30rem) and (orientation: portrait) {
+  .status {
+    column-gap: var(--space-3);
+  }
+
+  .status__winds {
+    gap: var(--space-3);
+  }
+
+  .status__long {
+    display: none;
+  }
+
+  /* Once there are Kans, two rows of discards are held open rather than three. */
+  .table--long:has(.kans) .river {
+    min-height: calc(2 * (var(--tile-width) * 1.5) + var(--space-4));
+  }
+}
