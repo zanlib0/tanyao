@@ -1,13 +1,24 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
 import { winReadings, type HandKinds, type WinReading } from './analysis';
 import type { LevelConfig } from './levels';
-import { isHonour, isTerminal, type TileKind } from './tiles';
+import {
+  doraFromIndicator,
+  isDragon,
+  isHonour,
+  isTerminalOrHonour,
+  suitOf,
+  type TileKind,
+} from './tiles';
 import type { YakuId } from './yaku';
 
 /** How the hand was won. */
 export interface WinContext {
   readonly selfDrawn: boolean;
   readonly riichi: boolean;
+  /** The dora indicators turned face up. */
+  readonly doraIndicators?: readonly TileKind[];
+  /** Counted only after Riichi. */
+  readonly uraIndicators?: readonly TileKind[];
 }
 
 /** What a yaku's check is given: one reading of the winning hand. */
@@ -30,6 +41,31 @@ export interface YakuRule {
 
 export type YakuTable = Readonly<Partial<Record<YakuId, YakuRule>>>;
 
+/** The groups of a reading, the pair last. Thirteen Orphans has none. */
+function groupsOf(win: WinReading): readonly (readonly TileKind[])[] {
+  if (win.shape === 'standard') return [...win.melds.map((meld) => meld.tiles), [win.pair, win.pair]];
+  return win.shape === 'seven-pairs' ? win.pairs.map((kind) => [kind, kind]) : [];
+}
+
+const meldsOf = (win: WinReading) => (win.shape === 'standard' ? win.melds : []);
+
+/** The first tile of each sequence, e.g. `4p` for 456 dots. */
+const sequenceStarts = (win: WinReading): TileKind[] =>
+  meldsOf(win).flatMap((meld) => (meld.type === 'sequence' ? [meld.tiles[0]!] : []));
+
+/** Triplets and kans, by their tile. */
+const tripletKinds = (win: WinReading): TileKind[] =>
+  meldsOf(win).flatMap((meld) => (meld.type === 'sequence' ? [] : [meld.tiles[0]!]));
+
+const suitsIn = (tiles: readonly TileKind[]) =>
+  new Set(tiles.filter((kind) => !isHonour(kind)).map(suitOf));
+
+/** A terminal or honour in every group and the pair, and at least one sequence. */
+const outsideHand = (win: WinReading, has: (kind: TileKind) => boolean) =>
+  win.shape === 'standard' &&
+  sequenceStarts(win).length > 0 &&
+  groupsOf(win).every((group) => group.some(has));
+
 /** A level scores the entries named in its `yaku` list. */
 export const YAKU_RULES: YakuTable = {
   'menzen-tsumo': { name: 'Menzen Tsumo', han: 1, check: ({ context }) => context.selfDrawn },
@@ -37,7 +73,50 @@ export const YAKU_RULES: YakuTable = {
   tanyao: {
     name: 'Tanyao',
     han: 1,
-    check: ({ tiles }) => tiles.every((kind) => !isHonour(kind) && !isTerminal(kind)),
+    check: ({ tiles }) => tiles.every((kind) => !isTerminalOrHonour(kind)),
+  },
+  'yakuhai-dragon': {
+    name: 'Yakuhai',
+    han: 1,
+    check: ({ win }) => tripletKinds(win).filter(isDragon).length,
+  },
+  chanta: { name: 'Chanta', han: 2, check: ({ win }) => outsideHand(win, isTerminalOrHonour) },
+  'sanshoku-doujun': {
+    name: 'Sanshoku Doujun',
+    han: 2,
+    check: ({ win }) => {
+      const starts = sequenceStarts(win);
+      return starts.some((start) =>
+        (['m', 'p', 's'] as const).every((suit) => starts.includes(`${start[0]}${suit}` as TileKind)),
+      );
+    },
+  },
+  ittsu: {
+    name: 'Ittsu',
+    han: 2,
+    check: ({ win }) => {
+      const starts = sequenceStarts(win);
+      return (['m', 'p', 's'] as const).some((suit) =>
+        ([1, 4, 7] as const).every((rank) => starts.includes(`${rank}${suit}`)),
+      );
+    },
+  },
+  toitoi: {
+    name: 'Toitoi',
+    han: 2,
+    check: ({ win }) => win.shape === 'standard' && sequenceStarts(win).length === 0,
+  },
+  chiitoitsu: { name: 'Chiitoitsu', han: 2, check: ({ win }) => win.shape === 'seven-pairs' },
+  honitsu: {
+    name: 'Honitsu',
+    han: 3,
+    check: ({ tiles }) => suitsIn(tiles).size === 1 && tiles.some(isHonour),
+  },
+  chinitsu: {
+    name: 'Chinitsu',
+    han: 6,
+    replaces: ['honitsu'],
+    check: ({ tiles }) => suitsIn(tiles).size === 1 && !tiles.some(isHonour),
   },
 };
 
@@ -45,6 +124,8 @@ export interface ScoredYaku {
   readonly id: YakuId;
   readonly name: string;
   readonly han: number;
+  /** How many times the hand has it: three dragon triplets are Yakuhai three times. */
+  readonly times: number;
 }
 
 /** Paid by three imaginary opponents. */
@@ -58,6 +139,10 @@ export interface Score {
   readonly reading: WinReading;
   /** In the order of the level's list. */
   readonly yaku: readonly ScoredYaku[];
+  /** Han from dora and from uradora. They are not yaku. */
+  readonly dora: number;
+  readonly uradora: number;
+  /** Yaku, dora and uradora together. */
   readonly han: number;
   readonly payment: Payment;
   /** Whether the hand would still have a yaku if won from another player's discard. */
@@ -86,13 +171,19 @@ function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredY
     const rule = rules[id];
     if (!rule) return [];
     const times = Number(rule.check(input));
-    return times > 0 ? [{ id, name: rule.name, han: rule.han * times }] : [];
+    return times > 0 ? [{ id, name: rule.name, han: rule.han * times, times }] : [];
   });
   const replaced = new Set(found.flatMap(({ id }) => rules[id]!.replaces ?? []));
   return found.filter(({ id }) => !replaced.has(id));
 }
 
 const totalHan = (yaku: readonly ScoredYaku[]) => yaku.reduce((sum, { han }) => sum + han, 0);
+
+const countDora = (tiles: readonly TileKind[], indicators: readonly TileKind[] = []) =>
+  indicators.reduce((sum, indicator) => {
+    const dora = doraFromIndicator(indicator);
+    return sum + tiles.filter((kind) => kind === dora).length;
+  }, 0);
 
 /**
  * Scores a complete hand, whose concealed tiles include the winning tile.
@@ -116,10 +207,18 @@ export function scoreHand(
   }
   if (!best) return null;
 
+  // The same for every reading, so they never change which one is best.
+  const dora = level.dora ? countDora(tiles, context.doraIndicators) : 0;
+  const uradora = level.dora && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
+  const han = best.han + dora + uradora;
+
   const fromDiscard = { ...context, selfDrawn: false };
-  const each = pointsForHan(best.han);
+  const each = pointsForHan(han);
   return {
     ...best,
+    dora,
+    uradora,
+    han,
     payment: { each, total: each * 3 },
     yakuWithoutSelfDraw: wins.some(
       (win) => yakuOf({ win, tiles, winningTile, context: fromDiscard }, level, rules).length > 0,

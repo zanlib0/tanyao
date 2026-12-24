@@ -1,14 +1,15 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { shapeExample, YAKU_REFERENCE } from './reference';
+import { DORA_EXAMPLES, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample } from './reference';
+import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
 
 const available = LEVELS.filter((level) => level.available);
 
 test('only finished levels can be chosen', () => {
-  expect(available.map((level) => level.id)).toEqual(['baby']);
+  expect(available.map((level) => level.id)).toEqual(['baby', 'junior']);
 });
 
 test.each(available)('$name has a rule and a reference entry for each of its yaku', (level) => {
@@ -18,11 +19,20 @@ test.each(available)('$name has a rule and a reference entry for each of its yak
   }
 });
 
-test.each(getLevel('baby').yaku)('the example for %s has it', (id) => {
-  const level = getLevel('baby');
-  const tiles = parseTiles(YAKU_REFERENCE[id]!.example);
-  const score = scoreHand({ concealed: tiles }, tiles[0]!, { selfDrawn: true, riichi: true }, level);
-  expect(score!.yaku.map((yaku) => yaku.id)).toContain(id);
+describe.each(available)('the $name examples', (level) => {
+  test.each(level.yaku)('for %s has it', (id) => {
+    const tiles = parseTiles(yakuExample(level, id));
+    const has = (selfDrawn: boolean) =>
+      scoreHand({ concealed: tiles }, tiles[0]!, { selfDrawn, riichi: true }, level)!
+        .yaku.map((yaku) => yaku.id)
+        .includes(id);
+    expect(has(true) || has(false)).toBe(true);
+  });
+});
+
+test('the dora examples name the next tile', () => {
+  for (const [indicator, dora] of DORA_EXAMPLES) expect(doraFromIndicator(indicator)).toBe(dora);
+  expect(isComplete({ concealed: parseTiles(SEVEN_PAIRS_EXAMPLE) }, getLevel('junior'))).toBe(true);
 });
 
 test.each(LEVELS)('the $name shape example is a complete hand', (level) => {

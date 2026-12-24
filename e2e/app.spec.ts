@@ -43,9 +43,56 @@ test('the built site loads from the sub-path with no failed requests', async ({ 
   expect(problems).toEqual([]);
 });
 
+test('a Junior win with Riichi, dora and uradora', async ({ page }) => {
+  const fixed = {
+    hand: '234678s333p678m7p',
+    draws: '1m7p',
+    doraIndicators: '2p',
+    uraIndicators: '6p',
+  };
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
+  await page.goto('./?level=junior&seed=1');
+  await expect(hand(page).getByRole('button')).toHaveCount(14);
+  const indicator = page.getByRole('group', { name: 'Dora indicators', exact: true });
+  await expect(indicator.getByRole('img')).toHaveAccessibleName(name('2p'));
+  await expect(page.getByRole('group', { name: 'Uradora indicators' })).toHaveCount(0);
+  await fits(page);
+
+  await riichi(page).click();
+  await drawn(page).click();
+  await win(page).click();
+
+  await expect(indicator.getByRole('img')).toHaveAccessibleName(name('2p'));
+  await expect(indicator).toContainText(`for ${name('3p')}`);
+  const ura = page.getByRole('group', { name: 'Uradora indicators' });
+  await expect(ura.getByRole('img')).toHaveAccessibleName(name('6p'));
+  const yaku = page.getByRole('table', { name: 'Yaku' });
+  await expect(yaku.getByRole('row', { name: 'Dora 3 han', exact: true })).toBeVisible();
+  await expect(yaku.getByRole('row', { name: 'Uradora 2 han' })).toBeVisible();
+  // Menzen Tsumo, Riichi, Tanyao and five dora.
+  await expect(yaku.getByRole('row', { name: 'Total 8 han' })).toBeVisible();
+  await expect(page.getByText('12000 in total')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Winning hand' }).getByRole('img')).toHaveCount(14);
+  await fits(page);
+});
+
+test('on a narrow phone a long hand stands in two rows of readable tiles', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  // Measured at rest, not on the way from the wall.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./?level=junior&seed=3');
+  const boxes = await hand(page)
+    .locator('.tile__box')
+    .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes).toHaveLength(14);
+  expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2);
+  expect(Math.min(...boxes.map((box) => box.width))).toBeGreaterThanOrEqual(40);
+  await fits(page);
+});
+
 test('choosing a level deals a hand, and it is remembered', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '2. Junior' }).click({ force: true });
+  await page.getByRole('button', { name: '4. Riichi', exact: true }).click({ force: true });
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 
   await page.getByRole('button', { name: '1. Baby' }).click();

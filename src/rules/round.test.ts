@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
 import { formatTiles } from './notation';
-import { act, drawsLeft, revealedIndicators, startRound, type Action, type Refusal, type RoundState } from './round';
+import { act, drawsLeft, revealedIndicators, revealedUradora, startRound, type Action, type Refusal, type RoundState } from './round';
 import type { Tile } from './tiles';
 import { dealRound, fixedDeal, type FixedDeal } from './wall';
 
@@ -225,4 +225,31 @@ test('dora indicators are shown only where the level has dora', () => {
   const junior = getLevel('junior');
   const deal = dealRound(junior, 1);
   expect(revealedIndicators(startRound(junior, deal))).toEqual([deal.doraIndicators[0]]);
+});
+
+describe('dora in a Junior round', () => {
+  const junior = getLevel('junior');
+  const fixed: FixedDeal = {
+    hand: '234678s333p678m7p',
+    draws: '1m7p',
+    doraIndicators: '2p',
+    uraIndicators: '6p',
+  };
+
+  test('the indicator shows from the start; uradora only after a Riichi win', () => {
+    let state = play(start(fixed, junior), draw);
+    expect(kinds(revealedIndicators(state))).toBe('2p');
+    expect(revealedUradora(state)).toEqual([]);
+    state = play(state, riichi, discard(state.drawn!), draw, win);
+    expect(kinds(revealedUradora(state))).toBe('6p');
+    expect(state.win!.score).toMatchObject({ dora: 3, uradora: 2 });
+    expect(state.win!.groups.map(kinds)).toEqual(['678m', '333p', '234s', '678s', '77p']);
+  });
+
+  test('without Riichi there are no uradora', () => {
+    let state = play(start(fixed, junior), draw);
+    state = play(state, discard(state.drawn!), draw, win);
+    expect(revealedUradora(state)).toEqual([]);
+    expect(state.win!.score).toMatchObject({ dora: 3, uradora: 0 });
+  });
 });

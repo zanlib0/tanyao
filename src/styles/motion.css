@@ -44,6 +44,33 @@
   }
 }
 
+/* Uradora are turned over once the hand has come apart. */
+.indicators__item--turned .tile__body {
+  animation: turn var(--motion-event) ease-in-out calc(var(--motion-event) + 200ms) backwards;
+}
+
+.indicators__item--turned .tile__body::after {
+  animation: uncover var(--motion-event) linear calc(var(--motion-event) + 200ms) backwards;
+}
+
+@keyframes turn {
+  50% {
+    transform: scaleX(0.06);
+  }
+}
+
+@keyframes uncover {
+  0%,
+  50% {
+    opacity: 1;
+  }
+
+  50.1%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* A spoken call: arrives, holds, leaves. */
 .call {
   position: fixed;

@@ -1,11 +1,15 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
+  DORA_EXAMPLES,
   HAN_TABLE,
+  SEVEN_PAIRS_EXAMPLE,
   shapeExample,
   YAKU_REFERENCE,
   YAKU_RULES,
+  yakuExample,
   type LevelConfig,
 } from '../rules';
+import { Tile } from '../tiles/Tile';
 import { TileGroups } from './TileGroups';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four'];
@@ -63,7 +67,33 @@ export function Reference({
             three in a row in one suit, or three of the same tile.
           </p>
           <TileGroups notation={shapeExample(level)} showNames={showNames} />
+          {level.sevenPairs && (
+            <>
+              <p>Seven different pairs also win.</p>
+              <TileGroups notation={SEVEN_PAIRS_EXAMPLE} showNames={showNames} />
+            </>
+          )}
         </section>
+
+        {level.dora && (
+          <section>
+            <h3>Dora</h3>
+            <p>
+              The dora is the tile after the indicator: 9 goes back to 1, and the dragons run Green,
+              Red, White, then Green again. Each one in your hand adds 1 han, but it is not a yaku. A
+              win after Riichi also turns over the uradora indicator.
+            </p>
+            <ul className="dora-guide">
+              {DORA_EXAMPLES.map(([indicator, dora]) => (
+                <li key={indicator}>
+                  <Tile kind={indicator} showName={showNames} />
+                  <span>means</span>
+                  <Tile kind={dora} showName={showNames} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section>
           <h3>Yaku</h3>
@@ -75,7 +105,7 @@ export function Reference({
                   {YAKU_RULES[id]?.name} <span className="han">{YAKU_RULES[id]?.han} han</span>
                 </h4>
                 <p>{YAKU_REFERENCE[id]?.explanation}</p>
-                <TileGroups notation={YAKU_REFERENCE[id]?.example ?? ''} showNames={showNames} />
+                <TileGroups notation={yakuExample(level, id)} showNames={showNames} />
               </li>
             ))}
           </ul>
