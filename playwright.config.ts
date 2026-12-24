@@ -24,6 +24,6 @@ export default defineConfig({
   webServer: [
     // The built site; `npm run test:e2e` and `check` build it first.
     { command: 'npm run preview -- --strictPort', url, reuseExistingServer: false },
-    { command: 'npm run dev -- --port 5174 --strictPort', url: devUrl, reuseExistingServer: false },
+    { command: 'npm run dev -- --port 5174 --strictPort --bypass-lock', url: devUrl, reuseExistingServer: false },
   ],
 });
