@@ -302,6 +302,19 @@
   font-size: var(--text-small);
 }
 
+.working--shown .working__skip {
+  visibility: hidden;
+}
+
+/* Room kept below each line as the page follows it; below the last, for the buttons. */
+.working :is(caption, th, td, li, .points-paid) {
+  scroll-margin-bottom: var(--space-4);
+}
+
+.working .note {
+  scroll-margin-bottom: 5rem;
+}
+
 .working__tables {
   display: flex;
   flex-wrap: wrap;
@@ -322,7 +335,8 @@
   text-align: left;
 }
 
-.fu {
+/* The fu lines are long, so smaller; the two headings stay the same size. */
+.fu :is(th, td) {
   font-size: var(--text-small);
 }
 
@@ -358,17 +372,18 @@
   text-wrap: balance;
 }
 
+/* Two equal halves, so the pair of payments sits square over the total. */
 .points-paid__split {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--space-6);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  width: min(100%, 20rem);
 }
 
 .points-paid__split p {
   display: grid;
   justify-items: center;
-  max-width: 9rem;
+  align-content: start;
   line-height: 1.25;
   text-wrap: balance;
 }

@@ -41,12 +41,9 @@ export function FuWorking({
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const show = () => setShown(true);
-    window.addEventListener('pointerdown', show);
-    window.addEventListener('keydown', show);
-    return () => {
-      window.removeEventListener('pointerdown', show);
-      window.removeEventListener('keydown', show);
-    };
+    const events = ['pointerdown', 'keydown', 'wheel'];
+    events.forEach((event) => window.addEventListener(event, show));
+    return () => events.forEach((event) => window.removeEventListener(event, show));
   }, []);
 
   const { fu, payment } = score;
@@ -55,12 +52,19 @@ export function FuWorking({
   const stepStart = fuStart + (fu ? fu.lines.length + 1 : 0);
   const paidAt = stepStart + steps.length;
   return (
-    <div className={shown ? 'working working--shown' : 'working'}>
-      {!shown && (
-        <button type="button" className="button button--quiet working__skip" onClick={() => setShown(true)}>
-          Show it all
-        </button>
-      )}
+    <div
+      className={shown ? 'working working--shown' : 'working'}
+      // The page follows the build-up, so that no line appears below the screen.
+      onAnimationStart={(event) => {
+        if (!shown) {
+          (event.target as Element).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }}
+    >
+      {/* Keeps its room when done with, so nothing moves under a finger. */}
+      <button type="button" className="button button--quiet working__skip" onClick={() => setShown(true)}>
+        Show it all
+      </button>
       <div className="working__tables">
         <table className="yaku" aria-label="Yaku">
           <caption>

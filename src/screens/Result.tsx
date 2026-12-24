@@ -255,7 +255,10 @@ export function Result({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // To the heading, not to a button: a repeated key press must not start a new hand.
-  useEffect(() => heading.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current?.focus({ preventScroll: true });
+  }, []);
 
   const { win } = state;
   const dora = revealedIndicators(state);
