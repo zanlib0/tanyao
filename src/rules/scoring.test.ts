@@ -304,3 +304,126 @@ describe('Family yaku', () => {
     expect(ids(at('444m999s777m555p22s', '2s'))).toEqual(['suuankou']);
   });
 });
+
+describe('Riichi level yaku', () => {
+  const level = getLevel('riichi');
+  const hand = (concealed: string, winning: TileKind, context: Partial<WinContext> = {}, kans: TileKind[] = []) =>
+    scoreHand(
+      { concealed: parseTiles(concealed), kans },
+      winning,
+      { selfDrawn: true, riichi: false, seat: 'south', ...context },
+      level,
+    )!;
+  const han = (result: Score) => Object.fromEntries(result.yaku.map((y) => [y.id, y.han]));
+  const tsumo = { 'menzen-tsumo': 1 };
+  const PINFU = '234m567m345p789s22p';
+
+  test('Pinfu: four sequences, a plain pair and a two-sided wait, also when self-drawn', () => {
+    expect(han(hand(PINFU, '2m'))).toEqual({ ...tsumo, pinfu: 1 });
+    expect(han(hand(PINFU, '4m'))).toEqual({ ...tsumo, pinfu: 1 });
+  });
+
+  test('a wind that is neither seat nor round may be the Pinfu pair', () => {
+    expect(ids(hand('234m567m345p678s33z', '2m'))).toContain('pinfu');
+  });
+
+  test.each<[string, string, TileKind, Partial<WinContext>]>([
+    ['a dragon pair', '234m567m345p678s55z', '2m', {}],
+    ['a seat wind pair', '234m567m345p678s22z', '2m', {}],
+    ['a round wind pair', '234m567m345p678s11z', '2m', {}],
+    ['a closed wait', PINFU, '3m', {}],
+    ['an edge wait on 3', '123m567m345p678s22p', '3m', {}],
+    ['an edge wait on 7', '789m234m345p678s22p', '7m', {}],
+    ['a single wait on the pair', PINFU, '2p', {}],
+    ['a triplet', '234m567m345p666s22p', '2m', {}],
+  ])('no Pinfu with %s', (_, concealed, winning, context) => {
+    expect(ids(hand(concealed, winning, context))).not.toContain('pinfu');
+  });
+
+  test('two-sided waits at the ends: 1 on 23 and 9 on 78', () => {
+    expect(ids(hand('123m567m345p678s22p', '1m'))).toContain('pinfu');
+    expect(ids(hand('789m234m345p678s22p', '9m'))).toContain('pinfu');
+  });
+
+  test('a hand that is Pinfu under only one reading uses that one', () => {
+    // 3m ends 123 on an edge, or 345 on an open side.
+    const result = hand('123m345m456p789s22p', '3m');
+    expect(ids(result)).toContain('pinfu');
+    expect(result.reading).toMatchObject({ shape: 'standard', completes: 1 });
+  });
+
+  test('a wind triplet is Yakuhai only for the seat or the round', () => {
+    expect(han(hand('222z123m456p789s55m', '5m'))).toEqual({ ...tsumo, 'yakuhai-seat-wind': 1 });
+    expect(han(hand('111z123m456p789s55m', '5m'))).toEqual({ ...tsumo, 'yakuhai-round-wind': 1 });
+    expect(han(hand('333z123m456p789s55m', '5m'))).toEqual(tsumo);
+    expect(han(hand('123m456p789s55m222z', '5m', { seat: 'west' }))).toEqual(tsumo);
+  });
+
+  test('East as East is both, 2 han', () => {
+    const result = hand('111z123m456p789s55m', '5m', { seat: 'east' });
+    expect(han(result)).toEqual({ ...tsumo, 'yakuhai-seat-wind': 1, 'yakuhai-round-wind': 1 });
+    expect(result.han).toBe(3);
+    expect(result.yakuWithoutSelfDraw).toBe(true);
+  });
+
+  test('Sankantsu is three Kans', () => {
+    expect(ids(hand('456m99p', '9p', {}, ['2p', '3s', '7m']))).toContain('sankantsu');
+    expect(ids(hand('456m234s99p', '9p', {}, ['3s', '7m']))).not.toContain('sankantsu');
+  });
+
+  test('winds with Chanta, Honitsu, Honroutou and Shousangen', () => {
+    expect(ids(hand('123m789p111s999m44z', '4z'))).toContain('chanta');
+    expect(ids(hand('123m789m333z123m44z', '4z'))).toEqual(['menzen-tsumo', 'chanta', 'honitsu', 'iipeiko']);
+    expect(ids(hand('111m999p333z444z99s', '9s'))).not.toContain('chanta');
+    expect(ids(hand('1199m1199p11s3344z', '4z'))).toEqual(['menzen-tsumo', 'chiitoitsu', 'honroutou']);
+    expect(ids(hand('666z555z77z333z456p', '4p'))).toContain('shousangen');
+  });
+
+  test.each<[string, string, TileKind, Partial<WinContext>, TileKind[], string[]]>([
+    ['Kokushi Musou', '19m19p19s12345677z', '7z', {}, [], ['kokushi-musou']],
+    ['Chihou', '123m456m789p555s44m', '4m', { firstDraw: true }, [], ['chiihou']],
+    ['Tenhou', '123m456m789p555s44m', '4m', { firstDraw: true, seat: 'east' }, [], ['tenhou']],
+    ['Shousuushii', '111z222z333z44z123m', '1m', {}, [], ['shousuushii']],
+    ['Daisuushii', '111z222z333z444z99p', '9p', {}, [], ['suuankou', 'daisuushii']],
+    ['Tsuuiisou as Seven Pairs', '11223344556677z', '7z', {}, [], ['tsuuiisou']],
+    ['Suukantsu with Suuankou', '99p', '9p', {}, ['2p', '3s', '7m', '1z'], ['suuankou', 'suukantsu']],
+  ])('%s', (_, concealed, winning, context, kans, expected) => {
+    const result = hand(concealed, winning, { ...context, doraIndicators: ['8p'] }, kans);
+    expect(ids(result)).toEqual(expected);
+    expect(result).toMatchObject({ yakuman: expected.length, han: 14, dora: 0 });
+    expect(result.payment).toEqual({ each: 8000, total: 24000 });
+  });
+
+  test.each<[string, string, TileKind, Partial<WinContext>, TileKind[], string]>([
+    ['a terminal held twice and another missing', '19m19p1s12345677z9p', '7z', {}, [], 'kokushi-musou'],
+    ['East is not Chihou', '123m456m789p555s44m', '4m', { firstDraw: true, seat: 'east' }, [], 'chiihou'],
+    ['South is not Tenhou', '123m456m789p555s44m', '4m', { firstDraw: true }, [], 'tenhou'],
+    ['not the first draw', '123m456m789p555s44m', '4m', {}, [], 'chiihou'],
+    ['two wind triplets and a wind pair', '111z222z33z123m456m', '1m', {}, [], 'shousuushii'],
+    ['three wind triplets', '111z222z333z99p123m', '1m', {}, [], 'daisuushii'],
+    ['a suited pair', '111z222z333z555z99p', '9p', {}, [], 'tsuuiisou'],
+    ['three Kans', '456m99p', '9p', {}, ['2p', '3s', '7m'], 'suukantsu'],
+  ])('near miss: %s', (_, concealed, winning, context, kans, id) => {
+    const result = scoreHand(
+      { concealed: parseTiles(concealed), kans },
+      winning,
+      { selfDrawn: true, riichi: false, seat: 'south', ...context },
+      level,
+    );
+    expect(result?.yaku.map((y) => y.id) ?? []).not.toContain(id);
+  });
+
+  test('a yakuman that another replaces is not told as well', () => {
+    const rules: YakuTable = {
+      ...YAKU_RULES,
+      daisuushii: { ...YAKU_RULES.daisuushii!, check: () => true },
+      shousuushii: { ...YAKU_RULES.shousuushii!, check: () => true },
+    };
+    const result = score('111z222z333z444z99p', '9p', { seat: 'south' }, level, rules);
+    expect(ids(result)).toEqual(['suuankou', 'daisuushii']);
+  });
+
+  test('winds wrap in the dora order', () => {
+    expect(hand('111z123m456p789s55m', '5m', { doraIndicators: ['4z'] }).dora).toBe(3);
+  });
+});

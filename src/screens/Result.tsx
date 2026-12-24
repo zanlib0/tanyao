@@ -5,6 +5,9 @@ import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
 import {
   doraFromIndicator,
+  isDragon,
+  isTerminal,
+  isWind,
   revealedIndicators,
   revealedUradora,
   tileName,
@@ -24,29 +27,74 @@ function groupName(win: Win, index: number): string {
   return meld ? GROUP_NAMES[meld.type] : 'Pair';
 }
 
-function WinningHand({ win, showNames }: { win: Win; showNames: boolean }) {
+/**
+ * Thirteen single tiles and a pair would only be scattered, so they are laid out
+ * by family: terminals, winds, dragons.
+ */
+function orphanFamilies(win: Win) {
   const tiles = win.groups.flat();
-  const { reading } = win.score;
+  const doubled = win.score.reading.shape === 'thirteen-orphans' ? win.score.reading.pair : null;
   return (
-    <Roving className="reveal" label="Winning hand" count={tiles.length}>
+    [
+      ['Terminals', tiles.filter((tile) => isTerminal(tile.kind))],
+      ['Winds', tiles.filter((tile) => isWind(tile.kind))],
+      ['Dragons', tiles.filter((tile) => isDragon(tile.kind))],
+    ] as const
+  ).map(([name, family]) => ({
+    tiles: family,
+    label: family.some((tile) => tile.kind === doubled) ? `${name}, with the pair` : name,
+  }));
+}
+
+function WinningHand({ win, showNames }: { win: Win; showNames: boolean }) {
+  const { reading } = win.score;
+  const orphans = reading.shape === 'thirteen-orphans';
+  const laid = orphans
+    ? orphanFamilies(win)
+    : win.groups.map((group, index) => ({ tiles: group, label: groupName(win, index) }));
+  const tiles = laid.flatMap((group) => group.tiles);
+  const kans = reading.shape === 'standard' ? reading.melds.filter((m) => m.type === 'kan') : [];
+  return (
+    <Roving
+      className={[
+        'reveal',
+        kans.length > 2 && 'reveal--kans',
+        orphans && 'reveal--orphans',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      label="Winning hand"
+      count={tiles.length}
+    >
       {(tabIndex) => {
-        const groups = win.groups.map((group, index) => (
+        const groups = laid.map(({ tiles: group, label }, index) => (
           <div className="reveal__group" key={index} data-group={index}>
             <div className="group">
               {group.map((tile, at) => (
                 <Piece
                   key={tile.id}
                   tile={tile}
-                  faceDown={group.length === 4 && kanFaceDown(at)}
+                  faceDown={!orphans && group.length === 4 && kanFaceDown(at)}
                   drawn={tile.id === win.winningTile.id}
                   showName={showNames}
                   tabIndex={tabIndex(tiles.indexOf(tile))}
                 />
               ))}
             </div>
-            <span className="reveal__label">{groupName(win, index)}</span>
+            <span className="reveal__label">{label}</span>
           </div>
         ));
+        // Four groups of four are laid two to a line, the pair ending the second.
+        if (kans.length > 2) {
+          return [
+            <div className="reveal__tail" key="head">
+              {groups.slice(0, 2)}
+            </div>,
+            <div className="reveal__tail" key="tail">
+              {groups.slice(2)}
+            </div>,
+          ];
+        }
         // In a long hand the pair wraps with the last meld, never on its own.
         if (reading.shape !== 'standard' || reading.melds.length < 4) return groups;
         return [
@@ -78,13 +126,17 @@ function Indicators({
       role="group"
       aria-label={`${label} indicators`}
     >
-      <span>{label} indicator</span>
+      <span>
+        {label} {tiles.length > 1 ? 'indicators' : 'indicator'}
+      </span>
+      <span className={tiles.length > 1 ? 'indicators__list indicators__list--many' : 'indicators__list'}>
       {tiles.map((tile) => (
         <span className="indicators__row" key={tile.id}>
           <Piece tile={tile} showName={showNames} />
           <span>for {tileName(doraFromIndicator(tile.kind))}</span>
         </span>
       ))}
+      </span>
     </div>
   );
 }

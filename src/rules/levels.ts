@@ -145,7 +145,7 @@ const riichi: LevelConfig = {
   number: 4,
   name: 'Riichi',
   summary: 'Adds winds, a seat wind and Thirteen Orphans.',
-  available: false,
+  available: true,
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,
@@ -160,6 +160,7 @@ const riichiFu: LevelConfig = {
   number: 5,
   name: 'Riichi with fu',
   summary: 'The same game, scored with fu.',
+  available: false,
   scoring: 'fu',
 };
 

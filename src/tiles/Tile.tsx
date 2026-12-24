@@ -21,6 +21,8 @@ export interface TileProps {
   showName?: boolean;
   /** Makes the tile a button. A long press shows the name and does not call this. */
   onPress?: () => void;
+  /** What a button tile does, read out in place of the tile's name. */
+  label?: string;
   /** Face-up tiles are focusable so the name can be read; override for roving focus. */
   tabIndex?: number;
 }
@@ -34,11 +36,12 @@ export function Tile({
   drawn = false,
   showName = false,
   onPress,
+  label: action,
   tabIndex = 0,
 }: TileProps) {
   const face = faceDown ? undefined : kind;
   const name = face ? tileName(face) : undefined;
-  const label = [name ?? 'face-down tile', drawn && 'just drawn', sideways && 'sideways']
+  const label = action ?? [name ?? 'face-down tile', drawn && 'just drawn', sideways && 'sideways']
     .filter(Boolean)
     .join(', ');
 

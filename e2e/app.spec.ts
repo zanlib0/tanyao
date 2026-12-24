@@ -140,7 +140,7 @@ test('on a narrow phone a long hand stands in two rows of readable tiles', async
 
 test('choosing a level deals a hand, and it is remembered', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '4. Riichi', exact: true }).click({ force: true });
+  await page.getByRole('button', { name: '5. Riichi with fu', exact: true }).click({ force: true });
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 
   await page.getByRole('button', { name: '1. Baby' }).click();
@@ -369,4 +369,59 @@ test.describe('motion', () => {
     await expect(title(page)).toBeVisible();
     expect(await moving(page)).toBe(0);
   });
+});
+
+/** Opens a hand of one of the levels with winds. */
+async function dealWith(page: Page, level: 'riichi', fixed: FixedDeal) {
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
+  await page.goto(`./?level=${level}&seed=1`);
+}
+
+test('a seat wind Yakuhai, with both winds on the table', async ({ page }) => {
+  await dealWith(page, 'riichi', { seat: 'south', hand: '222z123m456p789s5m', draws: '9p5m' });
+  const wind = (label: string) =>
+    page.getByRole('group', { name: `${label} wind`, exact: true }).getByRole('img');
+  await expect(wind('Seat')).toHaveAccessibleName('(South) nan');
+  await expect(wind('Round')).toHaveAccessibleName('(East) ton');
+  // Named only when asked for.
+  await expect(page.locator('.status .tile__name')).toHaveCount(0);
+  await expect(page.getByText('17 draws left', { exact: true })).toBeVisible();
+  await fits(page);
+
+  // Not on the first draw, which would be Chihou.
+  await drawn(page).click();
+  await win(page).click();
+  const yaku = page.getByRole('table', { name: 'Yaku' });
+  await expect(yaku.getByRole('row', { name: 'Yakuhai (seat wind) 1 han' })).toBeVisible();
+  await expect(yaku).not.toContainText('round wind');
+  await fits(page);
+});
+
+test('Thirteen Orphans are laid out by family', async ({ page }) => {
+  await dealWith(page, 'riichi', { seat: 'east', hand: '19m19p19s1234567z', draws: '7z' });
+  await win(page).click();
+  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Kokushi Musou');
+  const reveal = page.getByRole('group', { name: 'Winning hand' });
+  await expect(reveal.getByRole('img')).toHaveCount(14);
+  await expect(reveal).toContainText('Terminals');
+  await expect(reveal).toContainText('Dragons, with the pair');
+  await fits(page);
+});
+
+test('the Kan choice writes names only when all names are shown', async ({ page }) => {
+  await dealWith(page, 'riichi', { hand: '1111z2222p567s9s9p', draws: '7z' });
+  const kan = page.getByRole('button', { name: 'Kan', exact: true });
+  await kan.click();
+  const choice = page.getByRole('group', { name: 'Which Kan?' });
+  await expect(choice.getByRole('button', { name: `Kan of ${name('1z')}` })).toBeVisible();
+  await expect(choice.locator('.tile__name:not(.tile__name--float)')).toHaveCount(0);
+  // The choice stays open while the switch is turned.
+  await page.getByText('Show all names').click();
+  await expect(
+    choice.getByRole('button', { name: `Kan of ${name('1z')}` }).locator('.tile__name'),
+  ).toHaveText(name('1z'));
+  await choice.getByRole('button', { name: `Kan of ${name('1z')}` }).click();
+  const dora = page.getByRole('group', { name: 'Dora indicators', exact: true });
+  await expect(dora.getByRole('img')).toHaveCount(2);
+  await fits(page);
 });

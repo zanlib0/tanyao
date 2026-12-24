@@ -10,6 +10,7 @@ import { useTravel } from '../motion/travel';
 import {
   drawsLeft,
   revealedIndicators,
+  ROUND_WIND,
   tileName,
   WIND_TILES,
   type Deal,
@@ -31,6 +32,7 @@ function announcement(state: RoundState): string {
   const kan = state.rinshan ? state.kans.at(-1) : undefined;
   return [
     kan && `Kan of ${tileName(kan[0]!.kind)}.`,
+    kan && state.level.kanDora && `New dora indicator ${tileName(revealedIndicators(state).at(-1)!.kind)}.`,
     !kan && last && `Discarded ${tileName(last.tile.kind)}.`,
     state.drawn && `${kan ? 'Replacement tile' : 'Drew'} ${tileName(state.drawn.kind)}.`,
     `${drawsText(drawsLeft(state))}.`,
@@ -107,14 +109,25 @@ export function Table({
 
       <div className="status">
         {level.seats.length > 1 && (
-          <div className="status__item">
-            <span>Seat</span>
-            <Tile kind={WIND_TILES[deal.seat]} showName={showNames} />
+          <div className="status__winds">
+            {(
+              [
+                ['Seat', deal.seat],
+                ['Round', ROUND_WIND],
+              ] as const
+            ).map(([label, wind]) => (
+              <div className="status__item" role="group" aria-label={`${label} wind`} key={label}>
+                <span>{label}</span>
+                <Tile kind={WIND_TILES[wind]} showName={showNames} />
+              </div>
+            ))}
           </div>
         )}
         {!over && indicators.length > 0 && (
-          <div className="status__item" role="group" aria-label="Dora indicators">
-            <span>Dora indicators</span>
+          <div className="status__item status__dora" role="group" aria-label="Dora indicators">
+            <span>
+              Dora<span className="status__long"> indicators</span>
+            </span>
             {indicators.map((tile) => (
               <Piece key={tile.id} tile={tile} showName={showNames} />
             ))}
@@ -142,7 +155,12 @@ export function Table({
             <div className="wall__foot">
               <p className="wall__count">{drawsText(left)}</p>
               {level.closedKan && (
-                <div className="wall__dead" aria-hidden="true">
+                <div
+                  className={
+                    replacements.length > 0 ? 'wall__dead' : 'wall__dead wall__dead--empty'
+                  }
+                  aria-hidden="true"
+                >
                   <span>Kan tiles</span>
                   <div className="wall__replacements">
                     {replacements.map((tile) => (
@@ -184,6 +202,7 @@ export function Table({
             {choice ? (
               <KanChoice
                 kinds={choice}
+                showNames={showNames}
                 onChoose={(kind) => dispatch({ type: 'kan', kind })}
                 onCancel={() => {
                   kanCancelled.current = true;

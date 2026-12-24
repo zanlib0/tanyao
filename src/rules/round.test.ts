@@ -401,3 +401,55 @@ describe('closed Kan', () => {
     expect(state.missedWins[0]!.tiles).toHaveLength(14);
   });
 });
+
+describe('Riichi level rounds', () => {
+  const level = getLevel('riichi');
+  const kan: Action = { type: 'kan' };
+
+  test('East and South have 18 draws, West and North 17', () => {
+    const left = (['east', 'south', 'west', 'north'] as const).map((seat) =>
+      drawsLeft(start({ hand: '147m258p369s1234z', seat }, level)),
+    );
+    expect(left).toEqual([18, 18, 17, 17]);
+  });
+
+  test('each Kan turns another indicator', () => {
+    const fixed: FixedDeal = {
+      seat: 'south',
+      hand: '1111m2222p567s78s',
+      draws: '5z5z9s',
+      replacements: '7z6z',
+      doraIndicators: '4z3z2z',
+      uraIndicators: '9p8p7p',
+    };
+    let state = play(start(fixed, level), draw);
+    expect(kinds(revealedIndicators(state))).toBe('4z');
+    state = play(state, { type: 'kan', kind: '1m' });
+    expect(kinds(revealedIndicators(state))).toBe('43z');
+    state = play(state, kan);
+    expect(kinds(revealedIndicators(state))).toBe('432z');
+    expect(revealedUradora(state)).toEqual([]);
+  });
+
+  test('uradora match the indicators turned', () => {
+    let state = play(
+      start({ hand: '111m234p567p78s99p', draws: '5z1m6s', replacements: '7z', uraIndicators: '1s2s3s' }, level),
+      draw,
+      riichi,
+    );
+    state = play(state, discard(state.drawn!), draw, kan);
+    state = play(tsumogiri(state), draw, win);
+    expect(kinds(revealedUradora(state))).toBe('12s');
+  });
+
+  test('four Kans, then a win on the pair', () => {
+    let state = play(
+      start({ seat: 'west', hand: '111m222p333s444z9s', draws: '1m', replacements: '2p3s4z9s' }, level),
+      draw,
+    );
+    state = play(state, kan, kan, kan, kan, win);
+    expect(state.win!.score.yaku.map((y) => y.id)).toEqual(['suuankou', 'suukantsu']);
+    expect(state.win!.groups.map(kinds)).toEqual(['1111m', '2222p', '3333s', '4444z', '99s']);
+    expect(revealedIndicators(state)).toHaveLength(5);
+  });
+});
