@@ -13,6 +13,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', testIgnore: '**/*.dev.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'phone',
+      testIgnore: '**/*.dev.spec.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 }, hasTouch: true },
+    },
     // For development-only pages, which the build leaves out.
     { name: 'dev', testMatch: '**/*.dev.spec.ts', use: { ...devices['Desktop Chrome'], baseURL: devUrl } },
   ],

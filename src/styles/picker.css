@@ -1,0 +1,170 @@
+.picker {
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 34rem);
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4);
+}
+
+.picker__head {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+.picker h1 {
+  font-size: var(--text-title);
+  line-height: 1;
+}
+
+.picker__head p {
+  max-width: 24rem;
+  color: var(--mist);
+  text-wrap: balance;
+}
+
+.picker__hand {
+  --tile-width: min(1.875rem, 6.6vw);
+
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.picker__hand .group {
+  flex-wrap: nowrap;
+}
+
+.levels {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.levels li {
+  border-top: 1px solid var(--hairline);
+}
+
+.levels li:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.level {
+  --tile-width: 1.375rem;
+
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.level:hover:not([aria-disabled]) {
+  background: rgb(243 236 217 / 0.06);
+}
+
+.level[aria-disabled] {
+  cursor: default;
+}
+
+.level__number {
+  font-family: var(--font-display);
+  font-size: var(--text-large);
+  text-align: center;
+  color: var(--accent);
+}
+
+.level__text {
+  display: grid;
+}
+
+.level__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.level__name {
+  font-family: var(--font-display);
+  font-size: var(--text-large);
+}
+
+.level__summary {
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.level__note {
+  font-size: var(--text-small);
+  font-style: italic;
+  color: var(--accent);
+}
+
+.level[aria-disabled] :is(.level__name, .level__number) {
+  color: var(--mist);
+}
+
+.level[aria-disabled] .level__note {
+  color: var(--mist);
+}
+
+.level__emblem {
+  display: flex;
+  gap: 1px;
+}
+
+.level[aria-disabled] .level__emblem {
+  opacity: 0.4;
+}
+
+@media (orientation: landscape) and (min-width: 44rem) {
+  .picker {
+    grid-template-columns: 1fr 1.15fr;
+    align-items: center;
+    width: min(100%, 68rem);
+    min-height: 100dvh;
+    gap: var(--space-6);
+  }
+
+  .picker__hand {
+    --tile-width: min(1.875rem, 2.8vw);
+  }
+}
+
+@media (max-height: 30rem) and (orientation: landscape) {
+  .picker {
+    grid-template-columns: 0.75fr 1.25fr;
+    gap: var(--space-5);
+    padding-block: var(--space-2);
+  }
+
+  .level {
+    padding-block: var(--space-1);
+  }
+
+  .level__name {
+    font-size: var(--text-body);
+  }
+}
+
+/* A short phone: close up the list. */
+@media (max-height: 50rem) and (orientation: portrait) {
+  .picker {
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+  }
+
+  .level {
+    padding-block: var(--space-2);
+  }
+}

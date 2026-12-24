@@ -122,6 +122,12 @@ export function drawsLeft(state: RoundState): number {
   return state.level.draws[state.deal.seat] - state.drawsUsed;
 }
 
+/** The dora indicators turned face up so far. */
+export function revealedIndicators(state: RoundState): readonly Tile[] {
+  // Kan dora will turn more once Kan exists.
+  return state.level.dora ? state.deal.doraIndicators.slice(0, 1) : [];
+}
+
 const accept = (state: RoundState): ActionResult => ({ ok: true, state });
 
 const refuse = (reason: RefusalReason, message: string): ActionResult => ({
