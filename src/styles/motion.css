@@ -24,6 +24,54 @@
   transition: transform var(--motion-shift) var(--ease-settle);
 }
 
+/*
+ * A tile being dragged (src/motion/drag.ts). Its piece follows the pointer with
+ * no easing at all; the lift eases on the picture inside. Neighbours part softly.
+ */
+[data-dragging] .hand [data-piece]:not([data-dragging]) {
+  transition: transform var(--motion-shift) var(--ease-settle);
+}
+
+[data-piece][data-dragging] {
+  z-index: 30;
+}
+
+/* A name written under it would be read through its neighbours'. */
+[data-piece][data-dragging] .tile__name {
+  visibility: hidden;
+}
+
+[data-piece][data-dragging='mouse'] .tile__box {
+  transform: translateY(-12%) scale(1.08);
+}
+
+/* Higher for a finger, which would otherwise hide it. */
+[data-piece][data-dragging='touch'] .tile__box {
+  transform: translateY(-50%) scale(1.15);
+}
+
+/* The shadow it leaves on the cloth below. */
+.hand [data-piece]::before {
+  content: '';
+  position: absolute;
+  inset: 30% -20% -25%;
+  background: radial-gradient(closest-side, rgb(3 14 11 / 0.55), transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hand [data-piece][data-dragging]::before {
+  opacity: 1;
+  transition: opacity var(--motion-shift);
+}
+
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 /* The hero hand is laid down tile by tile when the picker opens. */
 .picker__tile {
   display: inline-flex;

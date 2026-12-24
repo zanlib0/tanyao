@@ -15,6 +15,8 @@ interface Place {
   readonly sideways: boolean;
   /** Set aside among the Kan replacement tiles. */
   readonly replacement: boolean;
+  /** In the player's fingers. */
+  readonly dragged?: boolean;
 }
 
 /** A duration token in milliseconds, whichever unit the stylesheet kept it in. */
@@ -47,6 +49,7 @@ function placeOf(piece: HTMLElement): Place {
     faceDown: tile.classList.contains('tile--back'),
     sideways: tile.classList.contains('tile--sideways'),
     replacement: piece.closest('.wall__dead') !== null,
+    dragged: piece.dataset.dragging !== undefined,
   };
 }
 
@@ -71,7 +74,12 @@ function turnOver(piece: HTMLElement, timing: KeyframeAnimationOptions) {
   );
 }
 
-function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionTokens>, deal?: number) {
+function move(
+  piece: HTMLElement,
+  from: Place,
+  tokens: ReturnType<typeof motionTokens>,
+  { deal, arranging = false }: { deal?: number; arranging?: boolean } = {},
+) {
   const box = piece.querySelector<HTMLElement>('.tile__box')!;
   const to = placeOf(piece);
   const dx = from.rect.x + from.rect.width / 2 - (to.rect.x + to.rect.width / 2);
@@ -86,10 +94,13 @@ function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionT
   if (distance < 1 && Math.abs(scale - 1) < 0.02 && !turned && !turning && !hiding) return;
 
   const group = piece.closest<HTMLElement>('[data-group]');
-  const far = distance > to.rect.width * 2;
+  // Tiles the player moves slide along the hand, with no arc and no waiting.
+  const far = !arranging && distance > to.rect.width * 2;
   let length = far ? tokens.travel : tokens.shift;
   let delay = 0;
-  if (deal !== undefined) {
+  if (arranging) {
+    length = tokens.shift;
+  } else if (deal !== undefined) {
     length = tokens.travel;
     delay = deal * tokens.stagger;
   } else if (group) {
@@ -121,7 +132,7 @@ function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionT
     : [];
   const timing: KeyframeAnimationOptions = { duration: length, delay, fill: 'backwards' };
 
-  piece.style.zIndex = far ? '8' : '6';
+  piece.style.zIndex = far || from.dragged ? '8' : '6';
   box.style.pointerEvents = 'none';
   const animation = box.animate([{ transform: start }, ...lift, { transform: rest }], {
     ...timing,
@@ -149,10 +160,12 @@ function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionT
 export function useTravel(rootRef: RefObject<HTMLElement | null>) {
   const before = useRef<Map<string, Place> | null>(null);
   const dealt = useRef(false);
+  const arranging = useRef(false);
 
-  const note = useCallback(() => {
+  const note = useCallback((why?: 'arrange') => {
     const element = rootRef.current;
     if (!element) return;
+    arranging.current = why === 'arrange';
     before.current = new Map(pieces(element).map((p) => [p.dataset.piece!, placeOf(p)]));
   }, [rootRef]);
 
@@ -179,7 +192,7 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
     if (from) {
       for (const piece of all) {
         const place = from.get(piece.dataset.piece!);
-        if (place) move(piece, place, tokens);
+        if (place) move(piece, place, tokens, { arranging: arranging.current });
       }
       return;
     }
@@ -193,7 +206,7 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
     };
     element
       .querySelectorAll<HTMLElement>('.hand [data-piece]')
-      .forEach((piece, index) => move(piece, origin, tokens, index));
+      .forEach((piece, index) => move(piece, origin, tokens, { deal: index }));
   });
 
   return note;

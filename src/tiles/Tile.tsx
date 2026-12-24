@@ -19,6 +19,8 @@ export interface TileProps {
   drawn?: boolean;
   /** Keeps the name written under the tile ("Show all names"). */
   showName?: boolean;
+  /** No name floats or opens, as while a tile is being dragged. */
+  hushed?: boolean;
   /** Makes the tile a button. A long press shows the name and does not call this. */
   onPress?: () => void;
   /** What a button tile does, read out in place of the tile's name. */
@@ -35,6 +37,7 @@ export function Tile({
   selected = false,
   drawn = false,
   showName = false,
+  hushed = false,
   onPress,
   label: action,
   tabIndex = 0,
@@ -52,7 +55,9 @@ export function Tile({
 
   const [focused, setFocused] = useState(false);
   const floating = useRef<HTMLSpanElement>(null);
-  const floats = Boolean(name) && !showName && (peek || focused);
+  const floats = Boolean(name) && !showName && !hushed && (peek || focused);
+  // A name opened by a long press closes when a drag begins, and stays closed.
+  if (hushed && peek) setPeek(false);
   // Keep the floating name on screen: slide it in from a side, or drop it below the tile.
   useLayoutEffect(() => {
     const element = floating.current;
@@ -77,6 +82,9 @@ export function Tile({
     window.clearTimeout(lingerTimer.current);
   };
   useEffect(() => clearTimers, []);
+  useEffect(() => {
+    if (hushed) clearTimers();
+  }, [hushed]);
 
   const pointerHandlers = {
     onPointerEnter: (event: PointerEvent) => {

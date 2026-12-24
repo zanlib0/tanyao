@@ -1,7 +1,8 @@
 .table {
   --hand-max: 3.75rem;
   /* As wide as fits: the whole hand on one line, with the drawn tile above it. */
-  --hand-width: min(var(--hand-max), (100cqw - 1.25rem) / var(--hand-size), 10dvh);
+  /* One over the hand, for the drawn tile once the player has placed it. */
+  --hand-width: min(var(--hand-max), (100cqw - 0.75rem) / (var(--hand-size) + 1), 10dvh);
   --river-width: min(var(--hand-width), 2.75rem, 6.2dvh);
 
   container-type: inline-size;
@@ -230,12 +231,17 @@
   gap: var(--space-3);
 }
 
+/*
+ * A place for every tile and one more, so placing the drawn tile, or discarding
+ * after, moves no other tile.
+ */
 .hand__held {
   position: relative;
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1px;
   order: 2;
+  width: calc((var(--held) + 1) * var(--tile-width) + var(--held) * 1px);
 }
 
 /* The near edge the hand stands on. */
@@ -256,7 +262,7 @@
   justify-content: flex-end;
   order: 1;
   padding-top: min(1.75rem, 3.5dvh);
-  width: calc(var(--hand-size) * var(--tile-width) + (var(--hand-size) - 1) * 1px);
+  width: calc((var(--held) + 1) * var(--tile-width) + var(--held) * 1px);
   min-height: calc(var(--tile-width) * 1.43 + 9px);
 }
 
@@ -264,10 +270,12 @@
 .hand button.tile {
   padding: 0.3rem 0;
   margin: -0.3rem 0;
+  /* A finger on a tile drags it; the page scrolls from anywhere else. */
+  touch-action: none;
 }
 
 @media (hover: hover) {
-  .hand button.tile:hover .tile__box {
+  .hand:not([data-settling] *, [data-dragging] *) button.tile:hover .tile__box {
     transform: translateY(-0.3rem);
   }
 }
@@ -332,13 +340,22 @@
 
   .hand__held {
     order: 0;
+    width: auto;
   }
 
+  /* Gives up its place once the drawn tile is in the hand. */
   .hand__drawn {
     order: 0;
+    flex: 0 1 var(--tile-width);
+    min-width: 0;
     padding-top: 0;
-    width: var(--tile-width);
+    width: auto;
     min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .table:not(.table--named) .hand {
+    width: calc((var(--row-hand) + 1.45) * var(--tile-width) + var(--row-hand) * 1px);
     justify-content: flex-start;
   }
 }
@@ -506,6 +523,10 @@
   display: none;
 }
 
+.table--named .hand__drawn:empty {
+  display: none;
+}
+
 .table--named .hand__drawn {
   order: 3;
   width: auto;
@@ -577,12 +598,12 @@
       --tile-width: var(--hand-tile);
 
       flex-flow: row wrap;
-      justify-content: center;
+      justify-content: flex-start;
       align-items: flex-start;
       align-content: flex-start;
       gap: var(--space-4) 1px;
       /* Seven tiles to a row; the half tile more is the drawn tile's gap. */
-      width: calc(7.5 * var(--tile-width) + 8px);
+      width: calc((min(7, var(--row-hand)) + 0.5) * var(--tile-width) + 8px);
       min-height: calc(2 * (var(--tile-width) * 1.43) + var(--space-4) + var(--space-2));
       margin-inline: auto;
     }
@@ -592,6 +613,10 @@
     }
 
     .table--long .hand__held::after {
+      display: none;
+    }
+
+    .table--long .hand__drawn:empty {
       display: none;
     }
 

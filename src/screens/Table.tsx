@@ -5,6 +5,7 @@ import { Kans } from '../components/Kans';
 import { NamesSwitch } from '../components/NamesSwitch';
 import { Piece } from '../components/Piece';
 import { Reference } from '../components/Reference';
+import { moveTo, reconcile } from '../game/order';
 import { useRound } from '../game/useRound';
 import { useTravel } from '../motion/travel';
 import {
@@ -63,6 +64,24 @@ export function Table({
   /** Focus goes back to "Kan" when the choice closes, chosen or cancelled. */
   const kanChoiceClosed = useRef(false);
   const [guide, setGuide] = useState(false);
+  /** The player's own order, from the deal on. A new object each time it is set. */
+  const [arrangement, setArrangement] = useState(() => ({
+    order: deal.hand.map((tile) => tile.id),
+  }));
+  const order = reconcile(
+    arrangement.order,
+    state.hand.map((tile) => tile.id),
+    state.drawn?.id ?? null,
+  );
+  // Kept as soon as play changes it, so the next change builds on it.
+  if (order.join() !== arrangement.order.join()) setArrangement({ order });
+  /** Where the last move from the keyboard took a tile, until play goes on. */
+  const [spoken, setSpoken] = useState<{ text: string; drawn: number | undefined } | null>(null);
+  const arrange = (id: number, to: number | null, say?: string) => {
+    if (say) setSpoken({ text: say, drawn: state.drawn?.id });
+    travel('arrange');
+    setArrangement(({ order: from }) => ({ order: to === null ? [...from] : moveTo(from, id, to) }));
+  };
   const over = state.phase === 'won' || state.phase === 'drawn-out';
   const left = drawsLeft(state);
   const indicators = revealedIndicators(state);
@@ -105,6 +124,8 @@ export function Table({
         {
           '--hand-size': level.handSize,
           '--row-tiles': level.handSize + state.kans.length * 1.5,
+          // Each Kan takes three tiles' places out of the hand.
+          '--row-hand': level.handSize - state.kans.length * 3,
         } as React.CSSProperties
       }
       // A held key must not discard tile after tile.
@@ -206,7 +227,9 @@ export function Table({
               <Hand
                 hand={state.hand}
                 drawn={state.drawn}
+                order={order}
                 showNames={showNames}
+                onArrange={arrange}
                 onDiscard={(tile) => dispatch({ type: 'discard', tileId: tile.id })}
               />
               {state.kans.length > 0 && (
@@ -263,7 +286,7 @@ export function Table({
       )}
 
       <p className="visually-hidden" aria-live="polite">
-        {announcement(state)}
+        {spoken && spoken.drawn === state.drawn?.id ? spoken.text : announcement(state)}
       </p>
       {guide && <Reference level={level} showNames={showNames} onClose={() => setGuide(false)} />}
     </main>

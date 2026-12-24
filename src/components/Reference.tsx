@@ -97,6 +97,14 @@ export function Reference({
           )}
         </section>
 
+        <section>
+          <h3>Arranging your hand</h3>
+          <p>
+            Your tiles stay as they were dealt, as at a real table. Drag a tile to move it, or focus
+            it and press Shift with the Left or Right arrow. A press on a tile still discards it.
+          </p>
+        </section>
+
         {winds && (
           <section>
             <h3>Winds</h3>
