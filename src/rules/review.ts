@@ -61,7 +61,7 @@ export interface ReviewEntry {
 }
 
 export interface Review {
-  /** The average of the scored discards, as a whole percentage; null if none was. */
+  /** The average of the scored discards, as a whole percentage; null if none was. 100 only if all were best. */
   readonly efficiency: number | null;
   /** Discards, and Kans that passed a win by, in the order of play. */
   readonly entries: readonly ReviewEntry[];
@@ -167,6 +167,18 @@ function entry(state: RoundState, at: number): ReviewEntry | null {
   };
 }
 
+/**
+ * The average as a whole percentage. Rounding never reaches 100 unless every
+ * discard was the best, nor 0 unless none kept anything open.
+ */
+export function handEfficiency(scored: readonly number[]): number | null {
+  if (scored.length === 0) return null;
+  if (scored.every((value) => value === 1)) return 100;
+  if (scored.every((value) => value === 0)) return 0;
+  const average = scored.reduce((sum, value) => sum + value, 0) / scored.length;
+  return Math.min(99, Math.max(1, Math.round(100 * average)));
+}
+
 export function reviewRound(state: RoundState): Review {
   const entries = state.decisions.flatMap((_, at) => entry(state, at) ?? []);
   const scored = entries.flatMap(({ efficiency }) => (efficiency === null ? [] : [efficiency]));
@@ -184,10 +196,7 @@ export function reviewRound(state: RoundState): Review {
             !missedTurns.includes(turn),
         );
   return {
-    efficiency:
-      scored.length > 0
-        ? Math.round((100 * scored.reduce((sum, value) => sum + value, 0)) / scored.length)
-        : null,
+    efficiency: handEfficiency(scored),
     entries,
     missedTurns,
     riichiMissed: ready?.turn ?? null,
