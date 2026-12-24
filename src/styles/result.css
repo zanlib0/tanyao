@@ -60,7 +60,9 @@
 
 .yaku {
   width: min(100%, 18rem);
-  border-collapse: collapse;
+  /* Separate, so each rule belongs to its cell and arrives with it. */
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .yaku :is(th, td) {
@@ -159,4 +161,9 @@
   .points-paid strong {
     font-size: 2.25rem;
   }
+}
+
+/* The tile that won stands a little proud of the rest. */
+.reveal:not(.reveal--unfinished) .tile--drawn {
+  transform: translateY(calc(var(--tile-width) * -0.16));
 }

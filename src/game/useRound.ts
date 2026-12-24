@@ -19,7 +19,7 @@ function drawIfDue(state: RoundState): RoundState {
   return result.ok ? result.state : state;
 }
 
-/** `onChange` runs just before the screen changes, while it still shows the old state. */
+/** `onChange` runs just before an accepted move shows, while the screen still has the old one. */
 export function useRound(level: LevelConfig, deal: Deal, onChange: () => void) {
   const [state, setState] = useState(() => drawIfDue(startRound(level, deal)));
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -29,11 +29,11 @@ export function useRound(level: LevelConfig, deal: Deal, onChange: () => void) {
   const dispatch = useCallback(
     (action: Action) => {
       const result = act(latest.current, action);
-      onChange();
       if (!result.ok) {
         setNotice((previous) => ({ text: result.refusal.message, id: (previous?.id ?? 0) + 1 }));
         return;
       }
+      onChange();
       latest.current = drawIfDue(result.state);
       setState(latest.current);
       setNotice(null);

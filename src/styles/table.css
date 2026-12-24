@@ -92,6 +92,16 @@
   padding-block: var(--space-2);
 }
 
+.river__empty {
+  align-self: center;
+  max-width: 14rem;
+  margin: auto;
+  color: var(--mist);
+  font-size: var(--text-small);
+  text-align: center;
+  text-wrap: balance;
+}
+
 .river__row {
   display: flex;
   align-items: flex-end;
@@ -129,10 +139,24 @@
 }
 
 .hand__held {
+  position: relative;
   display: flex;
   justify-content: center;
   gap: 1px;
   order: 2;
+}
+
+/* The near edge the hand stands on. */
+.hand__held::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: -2%;
+  right: -2%;
+  height: 0.75rem;
+  border-top: 1px solid rgb(243 236 217 / 0.12);
+  background: radial-gradient(50% 100% at 50% 0, rgb(3 14 11 / 0.4), transparent);
+  pointer-events: none;
 }
 
 .hand__drawn {
@@ -161,11 +185,13 @@
 }
 
 /* With names out a short screen may scroll, and the calls must stay to hand. */
-.table--named .near .actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  background: var(--cloth-deep);
+@media (max-height: 50rem) and (orientation: portrait) {
+  .table--named .near .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--cloth-deep);
+  }
 }
 
 .actions {
@@ -210,6 +236,11 @@
   .table {
     --hand-max: 4rem;
     padding-bottom: var(--space-6);
+  }
+
+  .table {
+    --hand-max: 4.5rem;
+    --river-width: min(3.25rem, 5.6dvh);
   }
 
   .status {
@@ -263,8 +294,28 @@
     padding-block: 0;
   }
 
+  /* The calls flank the river, one under each thumb, and give up their row. */
+  .table {
+    position: relative;
+  }
+
+  .near .actions {
+    position: absolute;
+    top: 6.5rem;
+    left: 0;
+    justify-content: space-between;
+    padding-inline: var(--space-3);
+    pointer-events: none;
+  }
+
+  .near .actions .button {
+    flex: 0 1 10rem;
+    pointer-events: auto;
+  }
+
   .message {
-    min-height: 1.5em;
+    max-width: 22rem;
+    min-height: 2.5em;
     font-size: var(--text-small);
     line-height: 1.25;
   }
@@ -276,6 +327,10 @@
   .hand__held,
   .hand__drawn {
     padding-bottom: var(--space-2);
+  }
+
+  .hand__held::after {
+    display: none;
   }
 }
 
@@ -293,6 +348,10 @@
 
 .table--named .hand__held {
   display: contents;
+}
+
+.table--named .hand__held::after {
+  display: none;
 }
 
 .table--named .hand__drawn {
@@ -319,4 +378,24 @@
   max-width: max(2.75rem, var(--tile-width));
   margin-top: var(--space-2);
   font-size: 0.6875rem;
+}
+
+@media (min-width: 60rem) and (min-height: 45rem) {
+  .table--named {
+    --river-width: min(2.75rem, 4.5dvh);
+  }
+}
+
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .table--named .river .tile__name {
+    margin-top: var(--space-1);
+  }
+
+  .table--named .message {
+    min-height: 1.5em;
+  }
+
+  .table--named .hand {
+    row-gap: 0;
+  }
 }

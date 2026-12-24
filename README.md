@@ -32,14 +32,41 @@ browser tests alone.
 
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
-- `src/`: the React app. `src/tiles/` holds the `Tile` component and the art.
+- `src/screens/`: the level picker, and the table with its river, hand and
+  result. `src/components/` holds the smaller parts, `src/tiles/` the `Tile`
+  component and the art.
+- `src/game/`: the round in React state (`useRound`), and the URL, remembered
+  level and test walls (`session`).
+- `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
+  stylesheet takes them from there.
+- `src/motion/travel.ts`: moves tiles between places. Any element with
+  `data-piece` (see `Piece`) travels when its position changes. Animations that
+  CSS can do alone are in `src/styles/motion.css`.
 - `tiles.html`: every tile and state, under `npm run dev` only, at
   http://localhost:5173/tanyao/tiles.html. Browser tests for development-only
   pages are named `*.dev.spec.ts`.
 - `e2e/`: browser tests.
+
+## Adding a level
+
+The levels are data in `src/rules/levels.ts`. To finish one, add its yaku to
+`YAKU_RULES` (`scoring.ts`) and `YAKU_REFERENCE` (`reference.ts`), add any new
+moves to `round.ts`, and set `available: true`. Tests check that an available
+level has every entry.
+
+## Chosen tiles in browser tests
+
+Set `window.tanyaoTest = { deals: [{ hand: '345p666s789s9p', draws: '9p' }] }`
+with `page.addInitScript` before loading `?level=baby&seed=1`. Each hand played
+takes the next deal; the last one repeats. Nothing in the interface reads it.
 
 ## Tile art
 
 Tile SVGs are from
 [FluffyStuff/riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles),
 public domain (CC0). See `src/tiles/art/SOURCE.md`.
+
+## Fonts
+
+Alegreya and Alegreya Sans, bundled from the `@fontsource` packages under the
+SIL Open Font License. The licences ship in `public/licences/`.

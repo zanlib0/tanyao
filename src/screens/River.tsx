@@ -11,8 +11,12 @@ export function River({ discards, showNames }: { discards: readonly Discard[]; s
   );
   return (
     <Roving className="river" label="Discards" count={discards.length}>
-      {(tabIndex) =>
-        rows.map((row, at) => (
+      {(tabIndex) => (
+        <>
+          {discards.length === 0 && (
+            <p className="river__empty">Your discards go here, six to a row.</p>
+          )}
+          {rows.map((row, at) => (
           <div className="river__row" key={at}>
             {row.map((discard, index) => (
               <Piece
@@ -24,8 +28,9 @@ export function River({ discards, showNames }: { discards: readonly Discard[]; s
               />
             ))}
           </div>
-        ))
-      }
+          ))}
+        </>
+      )}
     </Roving>
   );
 }
