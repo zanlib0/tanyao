@@ -28,8 +28,12 @@ function drawIfDue(state: RoundState): RoundState {
   return result.ok ? result.state : state;
 }
 
-/** `onChange` runs just before an accepted move shows, while the screen still has the old one. */
-export function useRound(level: LevelConfig, deal: Deal, onChange: () => void) {
+/** `onMove` runs just before an accepted move shows, while the screen still has the old one. */
+export function useRound(
+  level: LevelConfig,
+  deal: Deal,
+  onMove: (before: RoundState, after: RoundState) => void,
+) {
   const [state, setState] = useState(() => drawIfDue(startRound(level, deal)));
   const [notice, setNotice] = useState<Notice | null>(null);
   // Fast input must build on the newest state, rendered or not.
@@ -43,12 +47,13 @@ export function useRound(level: LevelConfig, deal: Deal, onChange: () => void) {
         setNotice((previous) => ({ text, reason, id: (previous?.id ?? 0) + 1 }));
         return;
       }
-      onChange();
+      const before = latest.current;
       latest.current = drawIfDue(result.state);
+      onMove(before, latest.current);
       setState(latest.current);
       setNotice(null);
     },
-    [onChange],
+    [onMove],
   );
 
   const dismiss = useCallback(() => setNotice(null), []);

@@ -36,11 +36,6 @@
   z-index: 30;
 }
 
-/* A name written under it would be read through its neighbours'. */
-[data-piece][data-dragging] .tile__name {
-  visibility: hidden;
-}
-
 [data-piece][data-dragging='mouse'] .tile__box {
   transform: translateY(-12%) scale(1.08);
 }
@@ -87,7 +82,7 @@
 }
 
 /* A name asked for waits for a tile still on its way. */
-.tile__name--float {
+.tile__name {
   animation: appear var(--motion-shift) var(--motion-travel) backwards;
 }
 
@@ -279,7 +274,119 @@
   }
 }
 
+/*
+ * A discard that was not the best. A blow from the edges of the screen: there at
+ * once, gone within half a second. Without motion, a thin still edge instead.
+ */
+.hit {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  box-shadow: inset 0 0 min(16vmin, 8rem) min(3.5vmin, 1.75rem) var(--hurt);
+  opacity: 0;
+  pointer-events: none;
+  animation: hit 420ms ease-out;
+}
+
+/* Another while the last is alight starts at its height, not from dark. */
+.hit--again {
+  animation-delay: -50ms;
+}
+
+@keyframes hit {
+  0% {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+
+  12% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* The better discard rises a little, after the blow has landed. */
+@media (prefers-reduced-motion: no-preference) {
+  .tile--best .tile__body {
+    transform: translateY(-9%);
+    animation: mark-rise 260ms var(--ease-settle) 90ms backwards;
+  }
+
+  .tile--best .tile__mark {
+    animation: mark-appear 260ms var(--ease-settle) 90ms backwards;
+  }
+
+  .tile--best-leaving .tile__body {
+    animation: mark-lower 200ms ease-in forwards;
+  }
+
+  .tile--best-leaving .tile__mark {
+    animation: mark-gone 200ms ease-in forwards;
+  }
+
+  .button--missed::after {
+    animation: mark-ring 480ms var(--ease-settle) 90ms backwards;
+  }
+
+  .button--missed-leaving::after {
+    animation: mark-gone-ring 200ms ease-in forwards;
+  }
+}
+
+@keyframes mark-rise {
+  from {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mark-lower {
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes mark-appear {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 0.4rem);
+  }
+}
+
+@keyframes mark-gone {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The ring round Win closes in on it. */
+@keyframes mark-ring {
+  from {
+    opacity: 0;
+    transform: scale(1.25, 1.6);
+  }
+}
+
+@keyframes mark-gone-ring {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A leaving tile loses its ring with its tag. */
+.tile--best-leaving .tile__body {
+  outline-color: transparent;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hit {
+    box-shadow: inset 0 0 0 4px var(--hurt);
+    opacity: 1;
+  }
+
   *,
   *::before,
   *::after {

@@ -24,13 +24,11 @@ function Indicators({
   label,
   tiles,
   hidden,
-  showNames,
 }: {
   label: string;
   tiles: readonly TileModel[];
   /** Turned over only now. */
   hidden?: boolean;
-  showNames: boolean;
 }) {
   return (
     <div
@@ -44,7 +42,7 @@ function Indicators({
       <span className={tiles.length > 1 ? 'indicators__list indicators__list--many' : 'indicators__list'}>
       {tiles.map((tile) => (
         <span className="indicators__row" key={tile.id}>
-          <Piece tile={tile} showName={showNames} />
+          <Piece tile={tile} />
           <span>for {tileName(doraFromIndicator(tile.kind))}</span>
         </span>
       ))}
@@ -122,13 +120,11 @@ function Scoring({
 
 export function Result({
   state,
-  showNames,
   onAgain,
   onLevels,
   onGuide,
 }: {
   state: RoundState;
-  showNames: boolean;
   onAgain: () => void;
   onLevels: () => void;
   onGuide: () => void;
@@ -166,7 +162,7 @@ export function Result({
         {win && <Call word="Tsumo" />}
       </div>
       {win ? (
-        <GroupedHand win={win} label="Winning hand" showNames={showNames} />
+        <GroupedHand win={win} label="Winning hand" />
       ) : (
         <Roving
           className="reveal reveal--unfinished"
@@ -177,12 +173,11 @@ export function Result({
             <>
               <div className="group">
                 {state.hand.map((tile, index) => (
-                  <Piece key={tile.id} tile={tile} showName={showNames} tabIndex={tabIndex(index)} />
+                  <Piece key={tile.id} tile={tile} tabIndex={tabIndex(index)} />
                 ))}
               </div>
               <Kans
                 kans={state.kans}
-                showNames={showNames}
                 tabIndex={(index) => tabIndex(state.hand.length + index)}
               />
             </>
@@ -191,9 +186,9 @@ export function Result({
       )}
       {dora.length > 0 && (
         <div className="indicators">
-          <Indicators label="Dora" tiles={dora} showNames={showNames} />
+          <Indicators label="Dora" tiles={dora} />
           {uradora.length > 0 && (
-            <Indicators label="Uradora" tiles={uradora} hidden showNames={showNames} />
+            <Indicators label="Uradora" tiles={uradora} hidden />
           )}
         </div>
       )}
@@ -211,7 +206,7 @@ export function Result({
         </button>
       </div>
       {reviewing && (
-        <Review review={review} showNames={showNames} onBack={close} onGuide={onGuide} />
+        <Review review={review} onBack={close} onGuide={onGuide} />
       )}
     </div>
   );

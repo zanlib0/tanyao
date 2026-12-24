@@ -3,7 +3,7 @@
  * ukeire: how many unseen tiles bring the hand closer to ready. It looks no
  * further than the next useful tile and ignores what the hand would score.
  *
- * Nothing here is worked out during play; the round only records what was held.
+ * During play a decision is looked at only once it has been made.
  */
 import { isComplete } from './analysis';
 import { distanceToReady, usefulKinds } from './distance';
@@ -138,7 +138,11 @@ function passedBy(state: RoundState, { hand, drawn, kans }: Decision): ReviewEnt
   return { winningTile: drawn, score, ...groupTiles(score.reading, [...held, ...kans.flat()], drawn) };
 }
 
-function entry(state: RoundState, at: number): ReviewEntry | null {
+/**
+ * One decision looked back on, by its place in `state.decisions`, or null for a
+ * Kan that passed nothing by. Later play never changes the answer.
+ */
+export function reviewDecision(state: RoundState, at: number): ReviewEntry | null {
   const decision = state.decisions[at]!;
   const { turn, hand, drawn, kans, discard, kan } = decision;
   const win = passedBy(state, decision);
@@ -180,7 +184,7 @@ export function handEfficiency(scored: readonly number[]): number | null {
 }
 
 export function reviewRound(state: RoundState): Review {
-  const entries = state.decisions.flatMap((_, at) => entry(state, at) ?? []);
+  const entries = state.decisions.flatMap((_, at) => reviewDecision(state, at) ?? []);
   const scored = entries.flatMap(({ efficiency }) => (efficiency === null ? [] : [efficiency]));
   const missedTurns = [
     ...new Set(entries.filter((e) => e.grade === 'missed-win').map((e) => e.turn)),

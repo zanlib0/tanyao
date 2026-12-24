@@ -284,14 +284,29 @@
   padding-block: var(--space-1);
 }
 
-/* With names out a short screen may scroll, and the calls must stay to hand. */
-@media (max-height: 50rem) and (orientation: portrait) {
-  .table--named .near .actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    background: var(--cloth-deep);
-  }
+/* The win that was there on the last turn: ringed, and filled so it is not colour alone. */
+.button--missed,
+.button--missed:hover {
+  border-color: var(--accent);
+  background: rgb(233 178 101 / 0.22);
+}
+
+.button--missed {
+  position: relative;
+}
+
+.button--missed::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 3px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.button--missed-leaving {
+  border-color: rgb(243 236 217 / 0.45);
+  background: rgb(243 236 217 / 0.04);
 }
 
 .actions {
@@ -354,7 +369,7 @@
     justify-content: flex-start;
   }
 
-  .table:not(.table--named) .hand {
+  .hand {
     width: calc((var(--row-hand) + 1.45) * var(--tile-width) + var(--row-hand) * 1px);
     justify-content: flex-start;
   }
@@ -503,76 +518,6 @@
   }
 }
 
-/* With names written out, tiles need the width of a name and may take two lines. */
-.table--named {
-  --river-width: min(var(--hand-width), 1.75rem, 5dvh);
-}
-
-.table--named .hand {
-  flex-flow: row wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: var(--space-2) 1px;
-}
-
-.table--named .hand__held {
-  display: contents;
-}
-
-.table--named .hand__held::after {
-  display: none;
-}
-
-.table--named .hand__drawn:empty {
-  display: none;
-}
-
-.table--named .hand__drawn {
-  order: 3;
-  width: auto;
-  min-height: 0;
-  margin-left: var(--space-3);
-}
-
-.table--named :is(.hand, .river, .kans) .piece {
-  min-width: 2.75rem;
-  justify-content: center;
-}
-
-.table--named .river {
-  width: calc(6 * 2.75rem + 5px + var(--river-width) * 0.34);
-}
-
-.table--named .river__row {
-  align-items: flex-start;
-}
-
-.table--named .tile__name {
-  max-width: max(2.75rem, var(--tile-width));
-  margin-top: var(--space-2);
-  font-size: 0.6875rem;
-}
-
-@media (min-width: 60rem) and (min-height: 45rem) {
-  .table--named {
-    --river-width: min(2.75rem, 4.5dvh);
-  }
-}
-
-@media (max-height: 30rem) and (min-width: 36rem) {
-  .table--named .river .tile__name {
-    margin-top: var(--space-1);
-  }
-
-  .table--named .message {
-    min-height: 1.5em;
-  }
-
-  .table--named .hand {
-    row-gap: 0;
-  }
-}
-
 /*
  * A narrow, upright screen: the hand takes two rows, so tiles stay big enough to
  * read and tap. The drawn tile ends the last row, set apart.
@@ -630,53 +575,9 @@
   }
 }
 
-/* With names out a Kan still stays on one line; its face-down tiles need no room for a name. */
+/* A Kan stays on one line. */
 .kan {
   flex-wrap: nowrap;
-}
-
-.table--named .kans .piece:has(.tile--back) {
-  min-width: 0;
-}
-
-@media (max-height: 30rem) and (min-width: 36rem) {
-  /* The name sits beside the indicator, clear of the wall below. */
-  .table--named .status .tile {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .table--named .status .tile__name {
-    max-width: none;
-    min-height: 0;
-    margin: 0;
-    white-space: nowrap;
-  }
-
-  /* Too wide for one line: the Kans take the next. */
-  .table--named .holding {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-
-  .table--named .holding .kans {
-    flex-wrap: wrap;
-  }
-
-  /* Winds, indicators and their names are too much for the title bar. */
-  .table--named .status:has(.status__winds) {
-    position: static;
-    grid-column: 1 / -1;
-    justify-content: center;
-    flex-wrap: wrap;
-    row-gap: var(--space-1);
-  }
-
-  /* The wall is only a picture of the draws left; its room goes to the names. */
-  .table--named .wall__tiles {
-    display: none;
-  }
 }
 
 /* A narrow, upright phone: winds and indicators share a line, leaving height for Kans. */

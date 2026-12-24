@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react';
 import { tileName, type TileKind } from '../rules';
 import { tileArt } from './art';
+import { NamesOnHover } from './names';
 import './tile.css';
 
 /** How long a touch must be held to ask for the name instead of pressing. */
@@ -17,8 +18,8 @@ export interface TileProps {
   selected?: boolean;
   /** The tile just drawn. The caller also keeps it apart from the hand. */
   drawn?: boolean;
-  /** Keeps the name written under the tile ("Show all names"). */
-  showName?: boolean;
+  /** Marked as the discard that would have been best, or losing that mark. */
+  mark?: 'best' | 'leaving';
   /** No name floats or opens, as while a tile is being dragged. */
   hushed?: boolean;
   /** Makes the tile a button. A long press shows the name and does not call this. */
@@ -38,7 +39,7 @@ export function Tile({
   sideways = false,
   selected = false,
   drawn = false,
-  showName = false,
+  mark,
   hushed = false,
   picture = false,
   onPress,
@@ -58,7 +59,8 @@ export function Tile({
 
   const [focused, setFocused] = useState(false);
   const floating = useRef<HTMLSpanElement>(null);
-  const floats = Boolean(name) && !showName && !hushed && (peek || focused);
+  const named = useContext(NamesOnHover);
+  const floats = Boolean(name) && named && !hushed && (peek || focused);
   // A name opened by a long press closes when a drag begins, and stays closed.
   if (hushed && peek) setPeek(false);
   // Keep the floating name on screen: slide it in from a side, or drop it below the tile.
@@ -125,6 +127,8 @@ export function Tile({
     selected && 'tile--selected',
     drawn && 'tile--drawn',
     onPress && 'tile--button',
+    mark && 'tile--best',
+    mark === 'leaving' && 'tile--best-leaving',
   ]
     .filter(Boolean)
     .join(' ');
@@ -134,20 +138,15 @@ export function Tile({
       <span className="tile__box">
         <span className="tile__body">
           {face && <img className="tile__art" src={tileArt(face)} alt="" draggable={false} />}
+          {mark && (
+            <span className="tile__mark" aria-hidden="true">
+              Best
+            </span>
+          )}
         </span>
       </span>
-      {name && showName && (
-        // The label already carries the name, so this is for eyes only.
-        <span className="tile__name" aria-hidden="true">
-          {name}
-        </span>
-      )}
-      {!name && showName && (
-        // Keeps a face-down tile level with named neighbours, as in a closed Kan.
-        <span className="tile__name" aria-hidden="true" />
-      )}
       {floats && (
-        <span ref={floating} className="tile__name tile__name--float" aria-hidden="true">
+        <span ref={floating} className="tile__name" aria-hidden="true">
           {name}
         </span>
       )}

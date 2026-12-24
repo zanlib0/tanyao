@@ -65,18 +65,16 @@ function describe(entry: ReviewEntry) {
 function Side({
   title,
   outcome,
-  showNames,
 }: {
   title: string;
   outcome: Outcome;
-  showNames: boolean;
 }) {
   // Shared out evenly between the lines, so that none is left on its own.
   const columns = Math.ceil(outcome.useful.length / Math.ceil(outcome.useful.length / LINE));
   return (
     <section className="side" aria-label={title} style={{ '--columns': columns } as CSSProperties}>
       <p className="side__head">
-        <Tile kind={outcome.tile} showName={showNames} />
+        <Tile kind={outcome.tile} />
         <strong>{title}</strong>
         <span>
           {fromReady(outcome.distance)} · {usefulTiles(outcome.count)}
@@ -86,7 +84,7 @@ function Side({
         {(tabIndex) =>
           outcome.useful.map(({ kind, unseen }, index) => (
             <span className={unseen ? 'useful__tile' : 'useful__tile useful__tile--gone'} key={kind}>
-              <Tile kind={kind} showName={showNames} tabIndex={tabIndex(index)} />
+              <Tile kind={kind} tabIndex={tabIndex(index)} />
               <span>
                 ×{unseen}
                 <span className="visually-hidden"> unseen</span>
@@ -100,7 +98,7 @@ function Side({
 }
 
 /** The hand as it was held, sorted, with the drawn tile apart. */
-function Held({ entry, showNames }: { entry: ReviewEntry; showNames: boolean }) {
+function Held({ entry }: { entry: ReviewEntry}) {
   const hand = sortTiles(entry.hand);
   return (
     <Roving
@@ -112,17 +110,16 @@ function Held({ entry, showNames }: { entry: ReviewEntry; showNames: boolean }) 
         <>
           <span className="held__tiles">
             {hand.map((tile, index) => (
-              <Tile key={tile.id} kind={tile.kind} showName={showNames} tabIndex={tabIndex(index)} />
+              <Tile key={tile.id} kind={tile.kind} tabIndex={tabIndex(index)} />
             ))}
             <span className="held__drawn">
-              <Tile kind={entry.drawn.kind} drawn showName={showNames} tabIndex={tabIndex(hand.length)} />
+              <Tile kind={entry.drawn.kind} drawn tabIndex={tabIndex(hand.length)} />
             </span>
           </span>
           {entry.kans.length > 0 && (
             <span className="held__kans">
               <Kans
                 kans={entry.kans}
-                showNames={showNames}
                 tabIndex={(index) => tabIndex(hand.length + 1 + index)}
               />
             </span>
@@ -133,13 +130,13 @@ function Held({ entry, showNames }: { entry: ReviewEntry; showNames: boolean }) 
   );
 }
 
-function Detail({ entry, showNames }: { entry: ReviewEntry; showNames: boolean }) {
+function Detail({ entry }: { entry: ReviewEntry}) {
   const { grade, after, best, win } = entry;
   if (win) {
     return (
       <>
         <p className="row__label">Your complete hand</p>
-        <GroupedHand win={win} label="Your complete hand" showNames={showNames} still />
+        <GroupedHand win={win} label="Your complete hand" still />
       </>
     );
   }
@@ -149,16 +146,16 @@ function Detail({ entry, showNames }: { entry: ReviewEntry; showNames: boolean }
   );
   return (
     <>
-      <Held entry={entry} showNames={showNames} />
+      <Held entry={entry} />
       <div className="sides">
-        <Side title="Yours" outcome={after!} showNames={showNames} />
-        {better && <Side title="Best" outcome={best[0]!} showNames={showNames} />}
+        <Side title="Yours" outcome={after!} />
+        {better && <Side title="Best" outcome={best[0]!} />}
       </div>
       {others.length > 0 && (
         <p className="also">
           <span>{better ? 'Also best' : 'Just as good'}</span>
           {others.map((outcome) => (
-            <Tile key={outcome.tile} kind={outcome.tile} showName={showNames} />
+            <Tile key={outcome.tile} kind={outcome.tile} />
           ))}
         </p>
       )}
@@ -169,12 +166,10 @@ function Detail({ entry, showNames }: { entry: ReviewEntry; showNames: boolean }
 function Row({
   entry,
   open,
-  showNames,
   onToggle,
 }: {
   entry: ReviewEntry;
   open: boolean;
-  showNames: boolean;
   onToggle: () => void;
 }) {
   const { what, outcome, instead, count, name } = describe(entry);
@@ -207,7 +202,7 @@ function Row({
       </button>
       {open && (
         <div className="row__detail">
-          <Detail entry={entry} showNames={showNames} />
+          <Detail entry={entry} />
         </div>
       )}
     </li>
@@ -222,12 +217,10 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  */
 export function Review({
   review,
-  showNames,
   onBack,
   onGuide,
 }: {
   review: ReviewModel;
-  showNames: boolean;
   onBack: () => void;
   onGuide: () => void;
 }) {
@@ -329,7 +322,6 @@ export function Review({
               key={at}
               entry={entry}
               open={open.has(at)}
-              showNames={showNames}
               onToggle={() => toggle(at)}
             />
           ))}

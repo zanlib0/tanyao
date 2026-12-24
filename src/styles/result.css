@@ -96,26 +96,6 @@
   text-wrap: balance;
 }
 
-.table--named .reveal {
-  row-gap: var(--space-4);
-}
-
-.table--named .result .tile__name {
-  font-size: 0.6875rem;
-}
-
-.table--named .reveal .piece {
-  justify-content: center;
-}
-
-.table--named .reveal .tile {
-  min-width: 2.75rem;
-}
-
-.table--named .reveal__group .group {
-  flex-wrap: wrap;
-}
-
 /* The last meld and the pair, which wrap together. */
 .reveal__tail {
   display: flex;

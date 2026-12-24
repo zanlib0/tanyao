@@ -156,17 +156,18 @@ test.describe('by touch', () => {
 
   test('a long press then a drag closes the name and moves the tile', async ({ page }) => {
     await open(page);
+    await page.getByText('Names on hover').click();
     const from = await middle(page, '9s');
     const to = await middle(page, '3m');
     const finger = await pointer(page, 'touch');
     await finger.down(from);
-    await expect(page.locator('.tile__name--float')).toHaveText(name('9s'));
+    await expect(page.locator('.tile__name')).toHaveText(name('9s'));
     await finger.move(to);
-    await expect(page.locator('.tile__name--float')).toHaveCount(0);
+    await expect(page.locator('.tile__name')).toHaveCount(0);
     await finger.up();
     await expect(tiles(page).nth(3)).toHaveAccessibleName(name('9s'));
     await expect(discards(page)).toHaveCount(0);
-    await expect(page.locator('.tile__name--float')).toHaveCount(0);
+    await expect(page.locator('.tile__name')).toHaveCount(0);
   });
 
   test('an interrupted touch puts the tile back, and dragging does not scroll', async ({ page }) => {
@@ -230,8 +231,7 @@ test.describe('a long hand in two rows', () => {
     }) => {
       await page.setViewportSize(size);
       await open(page, JUNIOR, 'junior');
-      for (const names of [false, true]) {
-        if (names) await page.getByText('Show all names').click();
+      for (let pass = 0; pass < 2; pass++) {
         await atRest(page);
         const layout = () =>
           page.evaluate(() => ({
@@ -325,7 +325,7 @@ test('a locked hand can still be arranged after Riichi', async ({ page }) => {
 
 test('Shift and the arrows move a tile, keep focus on it and say where it is', async ({ page }) => {
   await open(page);
-  const said = page.locator('[aria-live]');
+  const said = page.locator('[aria-live]').first();
   await tile(page, '9s').focus();
   await page.keyboard.press('Shift+ArrowLeft');
   // No wrapping.

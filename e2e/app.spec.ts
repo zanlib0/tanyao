@@ -217,15 +217,11 @@ test('an unready Riichi is refused at the discard, and can be cancelled', async 
   await expect(riichi(page)).toBeVisible();
 });
 
-test('a missed win is told only in the result', async ({ page }) => {
+test('a missed win is told when it happens and again in the result', async ({ page }) => {
   await deal(page, { hand: '345p666s789s9p', draws: '9p1m9p' });
-  const controls = () => page.locator('.actions').innerHTML();
-  const before = await controls();
   await drawn(page).click();
-  // Nothing about it on the table.
-  await expect(message(page)).toHaveText('');
-  expect(await controls()).toBe(before);
-  await expect(page.locator('[aria-live]')).toHaveText(
+  await expect(message(page)).toHaveText('You had a complete hand.');
+  await expect(page.locator('[aria-live]').first()).toHaveText(
     `Discarded ${name('9p')}. Drew ${name('1m')}. 15 draws left.`,
   );
   await drawn(page).click();
@@ -263,19 +259,46 @@ test('arrow keys move along the hand, and a held key discards only once', async 
   await expect(discards(page)).toHaveCount(1);
 });
 
-test('"Show all names" writes names without overflowing', async ({ page }) => {
+const names = (page: Page) => page.locator('.tile__name');
+const namesSwitch = (page: Page) => page.getByRole('switch', { name: 'Names on hover' });
+
+test('with "Names on hover" off, hover and focus name nothing', async ({ page }) => {
   await page.goto('./?level=baby&seed=7');
-  await page.getByText('Show all names').click();
-  await expect(hand(page).locator('.tile__name').first()).toBeVisible();
-  await fits(page);
+  await expect(namesSwitch(page)).not.toBeChecked();
+  const first = hand(page).getByRole('button').first();
+  await first.hover();
+  await expect(names(page)).toHaveCount(0);
+  await first.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(names(page)).toHaveCount(0);
+  // Screen readers have it all the same.
+  await expect(first).toHaveAccessibleName(/^\(.+\) /);
+
+  await page.getByText('Names on hover').click();
+  await page.mouse.move(0, 0);
+  await expect(names(page)).toHaveCount(0);
+  await first.hover();
+  await expect(names(page)).toHaveText((await first.getAttribute('aria-label'))!);
+  await page.getByText('Names on hover').click();
+  await first.hover();
+  await expect(names(page)).toHaveCount(0);
+});
+
+test('the names switch lasts from hand to hand, as before', async ({ page }) => {
+  await page.goto('./?level=baby&seed=7');
+  await page.getByText('Names on hover').click();
+  await page.getByRole('button', { name: 'Levels' }).click();
+  await page.getByRole('button', { name: '2. Junior' }).click();
+  await expect(namesSwitch(page)).toBeChecked();
 });
 
 test('a name asked for stays on the screen', async ({ page }) => {
   await page.goto('./?level=baby&seed=7');
+  await page.getByText('Names on hover').click();
   await hand(page).getByRole('button').first().focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowLeft');
-  const tip = page.locator('.tile__name--float');
+  const tip = names(page);
   await expect(tip).toBeVisible();
   const box = (await tip.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -298,12 +321,13 @@ test.describe('by touch', () => {
 
   test('a long press names a tile without discarding it; a tap discards', async ({ page }) => {
     await deal(page, { hand: '147m258p369s1p', draws: '2m' });
+    await page.getByText('Names on hover').click();
     const tile = drawn(page);
     const box = (await tile.boundingBox())!;
     const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const session = await page.context().newCDPSession(page);
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    await expect(page.locator('.tile__name--float')).toHaveText(name('2m'));
+    await expect(names(page)).toHaveText(name('2m'));
     await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(discards(page)).toHaveCount(0);
 
@@ -311,6 +335,20 @@ test.describe('by touch', () => {
     await expect(discards(page)).toHaveCount(1);
     await riichi(page).tap();
     await expect(message(page)).toContainText('choose the tile');
+  });
+
+  test('with names off a long press does nothing, and never discards', async ({ page }) => {
+    await deal(page, { hand: '147m258p369s1p', draws: '2m' });
+    const box = (await drawn(page).boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    // Longer than a long press takes.
+    await page.waitForTimeout(800);
+    await expect(names(page)).toHaveCount(0);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.waitForTimeout(100);
+    await expect(discards(page)).toHaveCount(0);
   });
 });
 
@@ -379,8 +417,6 @@ test('a seat wind Yakuhai, with both winds on the table', async ({ page }) => {
     page.getByRole('group', { name: `${label} wind`, exact: true }).getByRole('img');
   await expect(wind('Seat')).toHaveAccessibleName('(South) nan');
   await expect(wind('Round')).toHaveAccessibleName('(East) ton');
-  // Named only when asked for.
-  await expect(page.locator('.status .tile__name')).toHaveCount(0);
   await expect(page.getByText('17 draws left', { exact: true })).toBeVisible();
   await fits(page);
 
@@ -404,18 +440,18 @@ test('Thirteen Orphans are laid out by family', async ({ page }) => {
   await fits(page);
 });
 
-test('the Kan choice writes names only when all names are shown', async ({ page }) => {
+test('the Kan choice follows "Names on hover"', async ({ page }) => {
   await dealWith(page, 'riichi', { hand: '1111z2222p567s9s9p', draws: '7z' });
   const kan = page.getByRole('button', { name: 'Kan', exact: true });
   await kan.click();
   const choice = page.getByRole('group', { name: 'Which Kan?' });
-  await expect(choice.getByRole('button', { name: `Kan of ${name('1z')}` })).toBeVisible();
-  await expect(choice.locator('.tile__name:not(.tile__name--float)')).toHaveCount(0);
+  const one = choice.getByRole('button', { name: `Kan of ${name('1z')}` });
+  await one.hover();
+  await expect(choice.locator('.tile__name')).toHaveCount(0);
   // The choice stays open while the switch is turned.
-  await page.getByText('Show all names').click();
-  await expect(
-    choice.getByRole('button', { name: `Kan of ${name('1z')}` }).locator('.tile__name'),
-  ).toHaveText(name('1z'));
+  await page.getByText('Names on hover').click();
+  await one.hover();
+  await expect(one.locator('.tile__name')).toHaveText(name('1z'));
   await choice.getByRole('button', { name: `Kan of ${name('1z')}` }).click();
   const dora = page.getByRole('group', { name: 'Dora indicators', exact: true });
   await expect(dora.getByRole('img')).toHaveCount(2);
@@ -527,11 +563,10 @@ test.describe('small screens', () => {
     await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(1);
   });
 
-  test('with names and several Kans, nothing covers the hand or the Kans', async ({ page }) => {
+  test('with several Kans, nothing covers the hand or the Kans', async ({ page }) => {
     await page.setViewportSize(phone);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await dealWith(page, 'riichi', KANS);
-    await page.getByText('Show all names').click();
     const kan = page.getByRole('button', { name: 'Kan', exact: true });
     const choice = page.getByRole('group', { name: 'Which Kan?' });
     for (const count of [1, 2, 3]) {

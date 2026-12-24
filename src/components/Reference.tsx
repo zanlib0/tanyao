@@ -39,11 +39,9 @@ function besideNote(level: LevelConfig, id: YakuId) {
 /** The level's shape, yaku and points. Mounted only while open. */
 export function Reference({
   level,
-  showNames,
   onClose,
 }: {
   level: LevelConfig;
-  showNames: boolean;
   onClose: () => void;
 }) {
   const winds = level.seats.length > 1;
@@ -79,11 +77,11 @@ export function Reference({
             {WORDS[level.melds]!.replace(/^./, (c) => c.toUpperCase())} melds and a pair. A meld is
             three in a row in one suit, or three of the same tile.
           </p>
-          <TileGroups notation={shapeExample(level)} showNames={showNames} />
+          <TileGroups notation={shapeExample(level)} />
           {level.sevenPairs && (
             <>
               <p>Seven different pairs also win.</p>
-              <TileGroups notation={SEVEN_PAIRS_EXAMPLE} showNames={showNames} />
+              <TileGroups notation={SEVEN_PAIRS_EXAMPLE} />
             </>
           )}
           {level.thirteenOrphans && (
@@ -92,7 +90,7 @@ export function Reference({
                 So do Thirteen Orphans: one of each 1, 9, wind and dragon, and a second of any one
                 of them.
               </p>
-              <TileGroups notation={THIRTEEN_ORPHANS_EXAMPLE} showNames={showNames} />
+              <TileGroups notation={THIRTEEN_ORPHANS_EXAMPLE} />
             </>
           )}
         </section>
@@ -102,6 +100,23 @@ export function Reference({
           <p>
             Your tiles stay as they were dealt, as at a real table. Drag a tile to move it, or focus
             it and press Shift with the Left or Right arrow. A press on a tile still discards it.
+          </p>
+        </section>
+
+        <section>
+          <h3>Tile names</h3>
+          <p>
+            Turn on Names on hover to ask a tile its name: point at it, focus it with the keyboard,
+            or press and hold it on a touch screen. Pressing and holding never discards.
+          </p>
+        </section>
+
+        <section>
+          <h3>After a discard</h3>
+          <p>
+            If it was not the best one, the edges of the screen flash red and the tile that should
+            have gone is marked Best for a moment. If you gave up a complete hand, the Win button is
+            marked instead. Nothing is pointed out before you discard.
           </p>
         </section>
 
@@ -130,7 +145,7 @@ export function Reference({
               and North. Winds and dragons are the honours: they make triplets and pairs, never
               sequences.
             </p>
-            <TileGroups notation={WIND_EXAMPLE} showNames={showNames} />
+            <TileGroups notation={WIND_EXAMPLE} />
             <ul className="wind-guide">
               <li>
                 <strong>Seat wind</strong> is where you sit, a new one each hand.
@@ -159,9 +174,9 @@ export function Reference({
             <ul className="dora-guide">
               {[...DORA_EXAMPLES, ...(winds ? [WIND_DORA_EXAMPLE] : [])].map(([indicator, dora]) => (
                 <li key={indicator}>
-                  <Tile kind={indicator} showName={showNames} />
+                  <Tile kind={indicator} />
                   <span>means</span>
-                  <Tile kind={dora} showName={showNames} />
+                  <Tile kind={dora} />
                 </li>
               ))}
             </ul>
@@ -184,7 +199,6 @@ export function Reference({
                     key={index}
                     kind={kanFaceDown(index) ? undefined : KAN_EXAMPLE}
                     faceDown={kanFaceDown(index)}
-                    showName={showNames}
                   />
                 ))}
               </span>
@@ -212,7 +226,7 @@ export function Reference({
                 </h4>
                 <p>{YAKU_REFERENCE[id]?.explanation}</p>
                 {besideNote(level, id) && <p>{besideNote(level, id)}</p>}
-                <TileGroups notation={yakuExample(level, id)} showNames={showNames} />
+                <TileGroups notation={yakuExample(level, id)} />
               </li>
             ))}
           </ul>

@@ -6,6 +6,7 @@ const presses = (page: Page) => page.getByLabel('Presses');
 
 test.beforeEach(async ({ page }) => {
   await page.goto('tiles.html');
+  await page.getByLabel('Names on hover').check();
 });
 
 test('all 34 faces load and are named', async ({ page }) => {
@@ -59,9 +60,9 @@ test.describe('by touch', () => {
   });
 });
 
-test('"Show all names" writes every name', async ({ page }) => {
-  await page.getByLabel('Show all names').check();
-  const tiles = page.getByRole('region', { name: 'All tiles' });
-  await expect(tiles.getByText('(East) ton')).toBeVisible();
-  await expect(tiles.getByText('(9) kyuu-sou')).toBeVisible();
+test('with "Names on hover" off, no name shows', async ({ page }) => {
+  await page.getByLabel('Names on hover').uncheck();
+  const tile = states(page).getByRole('button', { name: '(7) chii-man' });
+  await tile.hover();
+  await expect(tile.getByText('(7) chii-man')).toHaveCount(0);
 });

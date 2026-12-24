@@ -8,12 +8,10 @@ import { Tile } from '../tiles/Tile';
  */
 export function KanChoice({
   kinds,
-  showNames,
   onChoose,
   onCancel,
 }: {
   kinds: readonly TileKind[];
-  showNames: boolean;
   onChoose: (kind: TileKind) => void;
   onCancel: () => void;
 }) {
@@ -36,7 +34,6 @@ export function KanChoice({
           <Tile
             kind={kind}
             label={`Kan of ${tileName(kind)}`}
-            showName={showNames}
             onPress={() => onChoose(kind)}
           />
         </span>

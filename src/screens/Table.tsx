@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 import { Call } from '../components/Call';
 import { KanChoice } from '../components/KanChoice';
 import { Kans } from '../components/Kans';
@@ -6,6 +6,7 @@ import { NamesSwitch } from '../components/NamesSwitch';
 import { Piece } from '../components/Piece';
 import { Reference } from '../components/Reference';
 import { moveTo, reconcile } from '../game/order';
+import { useFeedback } from '../game/useFeedback';
 import { useRound } from '../game/useRound';
 import { useTravel } from '../motion/travel';
 import {
@@ -18,6 +19,7 @@ import {
   type LevelConfig,
   type RoundState,
 } from '../rules';
+import { NamesOnHover } from '../tiles/names';
 import { Tile } from '../tiles/Tile';
 import { Hand } from './Hand';
 import { Result } from './Result';
@@ -25,6 +27,8 @@ import { River } from './River';
 
 const drawsText = (left: number) =>
   left === 0 ? 'This is your last draw' : `${left} ${left === 1 ? 'draw' : 'draws'} left`;
+
+const MISSED = 'You had a complete hand.';
 
 /** The same words for every turn, so they can never hint. */
 function announcement(state: RoundState): string {
@@ -45,21 +49,29 @@ function announcement(state: RoundState): string {
 export function Table({
   level,
   deal,
-  showNames,
-  onShowNames,
+  onNamesOnHover,
   onAgain,
   onLevels,
 }: {
   level: LevelConfig;
   deal: Deal;
-  showNames: boolean;
-  onShowNames: (on: boolean) => void;
+  onNamesOnHover: (on: boolean) => void;
   onAgain: () => void;
   onLevels: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
   const travel = useTravel(root);
-  const { state, notice, dispatch, dismiss } = useRound(level, deal, travel);
+  const { feedback, hit, moved } = useFeedback();
+  const onMove = useCallback(
+    (before: RoundState, after: RoundState) => {
+      travel();
+      moved(before, after);
+    },
+    [travel, moved],
+  );
+  const { state, notice, dispatch, dismiss } = useRound(level, deal, onMove);
+  const namesOnHover = useContext(NamesOnHover);
+  const missed = feedback?.type === 'win' ? feedback : null;
   const kanButton = useRef<HTMLButtonElement>(null);
   /** Focus goes back to "Kan" when the choice closes, chosen or cancelled. */
   const kanChoiceClosed = useRef(false);
@@ -94,14 +106,6 @@ export function Table({
     window.scrollTo(0, 0);
   }, []);
 
-  // Names and Kans can make a phone's page longer than its screen, and the calls
-  // stay at the foot. Scrolled to the end, they cover none of the hand or Kans.
-  const rows = Math.ceil(state.discards.length / 6);
-  const choosing = choice !== null;
-  useLayoutEffect(() => {
-    if (showNames && !over) window.scrollTo(0, document.documentElement.scrollHeight);
-  }, [showNames, over, state.kans.length, rows, choosing]);
-
   useLayoutEffect(() => {
     if (choice || !kanChoiceClosed.current) return;
     kanChoiceClosed.current = false;
@@ -115,7 +119,6 @@ export function Table({
         'table',
         level.melds > 3 && 'table--long',
         over && 'table--over',
-        showNames && 'table--named',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -156,7 +159,7 @@ export function Table({
             ).map(([label, wind]) => (
               <div className="status__item" role="group" aria-label={`${label} wind`} key={label}>
                 <span>{label}</span>
-                <Tile kind={WIND_TILES[wind]} showName={showNames} />
+                <Tile kind={WIND_TILES[wind]} />
               </div>
             ))}
           </div>
@@ -168,23 +171,16 @@ export function Table({
               Dora <span>{indicators.length > 1 ? 'indicators' : 'indicator'}</span>
             </span>
             {indicators.map((tile) => (
-              <Piece key={tile.id} tile={tile} showName={showNames} />
+              <Piece key={tile.id} tile={tile} />
             ))}
           </div>
         )}
-        <NamesSwitch
-          on={showNames}
-          onChange={(on) => {
-            travel();
-            onShowNames(on);
-          }}
-        />
+        <NamesSwitch on={namesOnHover} onChange={onNamesOnHover} />
       </div>
 
       {over ? (
         <Result
           state={state}
-          showNames={showNames}
           onAgain={onAgain}
           onLevels={onLevels}
           onGuide={() => setGuide(true)}
@@ -217,7 +213,7 @@ export function Table({
             </div>
           </div>
 
-          <River discards={state.discards} showNames={showNames} />
+          <River discards={state.discards} />
           {state.riichi && state.riichi.turn === state.discards.at(-1)?.turn && <Call word="Riichi" />}
           {state.rinshan && <Call key={state.kans.length} word="Kan" />}
 
@@ -225,6 +221,8 @@ export function Table({
             <p className="message" role="status">
               {notice ? (
                 <span key={notice.id}>{notice.text}</span>
+              ) : missed && !missed.leaving ? (
+                <span>{MISSED}</span>
               ) : state.choosingRiichi ? (
                 <span>Riichi: now choose the tile to discard.</span>
               ) : state.riichi ? (
@@ -236,20 +234,19 @@ export function Table({
                 hand={state.hand}
                 drawn={state.drawn}
                 order={order}
-                showNames={showNames}
+                best={feedback?.type === 'best' ? feedback : null}
                 onArrange={arrange}
                 onDiscard={(tile) => dispatch({ type: 'discard', tileId: tile.id })}
               />
               {state.kans.length > 0 && (
                 <div className="kans">
-                  <Kans kans={state.kans} showNames={showNames} />
+                  <Kans kans={state.kans} />
                 </div>
               )}
             </div>
             {choice ? (
               <KanChoice
                 kinds={choice}
-                showNames={showNames}
                 onChoose={(kind) => {
                   kanChoiceClosed.current = true;
                   dispatch({ type: 'kan', kind });
@@ -282,7 +279,13 @@ export function Table({
                 )}
                 <button
                   type="button"
-                  className="button button--call button--win"
+                  className={[
+                    'button button--call button--win',
+                    missed && 'button--missed',
+                    missed?.leaving && 'button--missed-leaving',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
                   onClick={() => dispatch({ type: 'win' })}
                 >
                   Win
@@ -296,7 +299,18 @@ export function Table({
       <p className="visually-hidden" aria-live="polite">
         {spoken && spoken.drawn === state.drawn?.id ? spoken.text : announcement(state)}
       </p>
-      {guide && <Reference level={level} showNames={showNames} onClose={() => setGuide(false)} />}
+      <p className="visually-hidden feedback-said" aria-live="polite">
+        {/* A missed win is already said by the message, while there is one. */}
+        {feedback?.type === 'best'
+          ? `Best was ${feedback.names}.`
+          : missed && over
+            ? MISSED
+            : ''}
+      </p>
+      {hit && (
+        <div key={hit.id} className={hit.again ? 'hit hit--again' : 'hit'} aria-hidden="true" />
+      )}
+      {guide && <Reference level={level} onClose={() => setGuide(false)} />}
     </main>
   );
 }
