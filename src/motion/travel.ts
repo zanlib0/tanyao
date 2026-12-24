@@ -13,6 +13,8 @@ interface Place {
   readonly rect: DOMRect;
   readonly faceDown: boolean;
   readonly sideways: boolean;
+  /** Set aside among the Kan replacement tiles. */
+  readonly replacement: boolean;
 }
 
 /** A duration token in milliseconds, whichever unit the stylesheet kept it in. */
@@ -44,10 +46,14 @@ function placeOf(piece: HTMLElement): Place {
     rect: tile.querySelector('.tile__box')!.getBoundingClientRect(),
     faceDown: tile.classList.contains('tile--back'),
     sideways: tile.classList.contains('tile--sideways'),
+    replacement: piece.closest('.wall__dead') !== null,
   };
 }
 
-/** Turns a tile face up half way along its path. */
+/**
+ * Turns a tile over half way along its path. Until then `::after` shows the side
+ * it had: the back of a tile now face up, or the blank face of one now face down.
+ */
 function turnOver(piece: HTMLElement, timing: KeyframeAnimationOptions) {
   const body = piece.querySelector<HTMLElement>('.tile__body')!;
   body.animate(
@@ -75,8 +81,9 @@ function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionT
     Math.min(from.rect.width, from.rect.height) / Math.min(to.rect.width, to.rect.height) || 1;
   const turned = Number(from.sideways) - Number(to.sideways);
   const turning = from.faceDown && !to.faceDown;
+  const hiding = !from.faceDown && to.faceDown;
   const distance = Math.hypot(dx, dy);
-  if (distance < 1 && Math.abs(scale - 1) < 0.02 && !turned && !turning) return;
+  if (distance < 1 && Math.abs(scale - 1) < 0.02 && !turned && !turning && !hiding) return;
 
   const group = piece.closest<HTMLElement>('[data-group]');
   const far = distance > to.rect.width * 2;
@@ -91,7 +98,10 @@ function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionT
     delay = Number(group.dataset.group) * tokens.stagger * 3;
   } else if (turning) {
     length = tokens.travel;
-    delay = tokens.beat;
+    // A replacement tile waits for the Kan to be set down.
+    delay = from.replacement ? tokens.travel : tokens.beat;
+  } else if (hiding) {
+    length = tokens.event;
   } else if (turned) {
     length = tokens.event;
   } else if (!piece.closest('.river')) {
@@ -121,7 +131,7 @@ function move(piece: HTMLElement, from: Place, tokens: ReturnType<typeof motionT
     piece.style.removeProperty('z-index');
     box.style.removeProperty('pointer-events');
   });
-  if (turning) turnOver(piece, timing);
+  if (turning || hiding) turnOver(piece, timing);
   // The "just drawn" mark appears once the tile has landed.
   if (turning && box.parentElement!.classList.contains('tile--drawn')) {
     box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], {
@@ -158,7 +168,10 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
     // Anything still moving jumps to its place before it is measured.
     for (const piece of all) {
       piece.querySelectorAll('.tile__box, .tile__body').forEach((part) => {
-        part.getAnimations({ subtree: true }).forEach((animation) => animation.cancel());
+        part.getAnimations({ subtree: true }).forEach((animation) => {
+          // The stylesheet's own animations, such as the uradora turning, are left to run.
+          if (!(animation instanceof CSSAnimation)) animation.cancel();
+        });
       });
     }
     const tokens = motionTokens();
@@ -172,7 +185,12 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
     }
     const wall = element.querySelector('.wall__tiles [data-piece] .tile__box');
     if (!wall) return;
-    const origin: Place = { rect: wall.getBoundingClientRect(), faceDown: true, sideways: false };
+    const origin: Place = {
+      rect: wall.getBoundingClientRect(),
+      faceDown: true,
+      sideways: false,
+      replacement: false,
+    };
     element
       .querySelectorAll<HTMLElement>('.hand [data-piece]')
       .forEach((piece, index) => move(piece, origin, tokens, index));

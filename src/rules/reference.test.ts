@@ -9,7 +9,7 @@ import { isComplete } from './analysis';
 const available = LEVELS.filter((level) => level.available);
 
 test('only finished levels can be chosen', () => {
-  expect(available.map((level) => level.id)).toEqual(['baby', 'junior']);
+  expect(available.map((level) => level.id)).toEqual(['baby', 'junior', 'family']);
 });
 
 test.each(available)('$name has a rule and a reference entry for each of its yaku', (level) => {
@@ -22,8 +22,18 @@ test.each(available)('$name has a rule and a reference entry for each of its yak
 describe.each(available)('the $name examples', (level) => {
   test.each(level.yaku)('for %s has it', (id) => {
     const tiles = parseTiles(yakuExample(level, id));
+    // Only the yaku's own circumstance, or Tenhou and the like would stand alone over it.
+    const circumstance = {
+      riichi: true,
+      doubleRiichi: id === 'double-riichi',
+      ippatsu: id === 'ippatsu',
+      haitei: id === 'haitei',
+      rinshan: id === 'rinshan',
+      firstDraw: id === 'tenhou',
+      seat: 'east' as const,
+    };
     const has = (selfDrawn: boolean) =>
-      scoreHand({ concealed: tiles }, tiles[0]!, { selfDrawn, riichi: true }, level)!
+      scoreHand({ concealed: tiles }, tiles[0]!, { selfDrawn, ...circumstance }, level)!
         .yaku.map((yaku) => yaku.id)
         .includes(id);
     expect(has(true) || has(false)).toBe(true);

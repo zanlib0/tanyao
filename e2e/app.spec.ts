@@ -76,6 +76,54 @@ test('a Junior win with Riichi, dora and uradora', async ({ page }) => {
   await fits(page);
 });
 
+test('a Kan followed by a Rinshan win', async ({ page }) => {
+  const fixed = { hand: '111m234p567p78s99p', draws: '1m', replacements: '6s' };
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
+  await page.goto('./?level=family&seed=1');
+  await expect(page.getByText('16 draws left', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Kan', exact: true }).click();
+  const kan = page.getByRole('group', { name: 'Closed Kan' });
+  await expect(kan.getByRole('img')).toHaveCount(4);
+  await expect(kan.getByRole('img', { name: name('1m') })).toHaveCount(2);
+  await expect(kan.getByRole('img', { name: 'face-down tile' })).toHaveCount(2);
+  await expect(drawn(page)).toHaveAccessibleName(`${name('6s')}, just drawn`);
+  // The replacement used no draw.
+  await expect(page.getByText('16 draws left', { exact: true })).toBeVisible();
+  await fits(page);
+
+  await win(page).click();
+  const yaku = page.getByRole('table', { name: 'Yaku' });
+  await expect(yaku).toContainText('Rinshan Kaihou');
+  const reveal = page.getByRole('group', { name: 'Winning hand' });
+  await expect(reveal.getByRole('img')).toHaveCount(15);
+  await expect(reveal).toContainText('Kan');
+  await fits(page);
+});
+
+test('with two Kans to choose from, the player picks one', async ({ page }) => {
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), {
+    deals: [{ hand: '1111m2222p567s9s9p', draws: '7z' }],
+  });
+  await page.goto('./?level=family&seed=1');
+  const kanButton = page.getByRole('button', { name: 'Kan', exact: true });
+  const choice = page.getByRole('group', { name: 'Which Kan?' });
+  await kanButton.click();
+  await expect(choice.getByRole('button')).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(choice).toHaveCount(0);
+  await expect(kanButton).toBeFocused();
+
+  await kanButton.click();
+  await choice.getByRole('button', { name: `Kan of ${name('2p')}` }).click();
+  await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(1);
+  await kanButton.click();
+  await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(2);
+  await kanButton.click();
+  await expect(message(page)).toHaveText('A Kan needs four identical tiles in your hand.');
+  await fits(page);
+});
+
 test('on a narrow phone a long hand stands in two rows of readable tiles', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   // Measured at rest, not on the way from the wall.
@@ -283,6 +331,24 @@ test('a press lands while the tiles are still moving', async ({ page }) => {
 
 test.describe('motion', () => {
   const moving = (page: Page) => page.evaluate(() => document.getAnimations().length);
+
+  test('the uradora indicator is turned over in the result', async ({ page }) => {
+    await page.addInitScript((hook) => (window.tanyaoTest = hook), {
+      deals: [{ hand: '234678s333p678m7p', draws: '1m7p' }],
+    });
+    await page.goto('./?level=junior&seed=1');
+    await riichi(page).click();
+    await drawn(page).click();
+    await win(page).click();
+    const turning = () =>
+      page
+        .getByRole('group', { name: 'Uradora indicators' })
+        .evaluate((group) =>
+          group.getAnimations({ subtree: true }).map((a) => (a as CSSAnimation).animationName),
+        );
+    expect(await turning()).toEqual(expect.arrayContaining(['turn', 'uncover']));
+    await expect.poll(turning).toEqual([]);
+  });
 
   test('tiles travel, and come to rest', async ({ page }) => {
     await deal(page, { hand: '147m258p369s1p' });

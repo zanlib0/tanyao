@@ -2,7 +2,13 @@
  * One hand of play: state + action gives a new state, or a refusal that says
  * why. States are never changed in place, and tiles keep their ids throughout.
  */
-import { explainIncomplete, isComplete, winningTiles, type WinReading } from './analysis';
+import {
+  explainIncomplete,
+  isComplete,
+  winningTiles,
+  type HandKinds,
+  type WinReading,
+} from './analysis';
 import type { LevelConfig } from './levels';
 import { tileName } from './names';
 import { scoreHand, type Score } from './scoring';
@@ -26,16 +32,19 @@ export interface Discard {
 
 export interface MissedWin {
   readonly turn: number;
-  /** The complete hand that was held, sorted. */
+  /** The complete hand that was held, sorted, without its Kans. */
   readonly tiles: readonly Tile[];
+  readonly kans: readonly (readonly Tile[])[];
   /** The drawn tile that completed it. */
   readonly winningTile: Tile;
-  readonly discarded: Tile;
+  /** How the hand was given up: by a discard, or by declaring a Kan of this kind. */
+  readonly discarded: Tile | null;
+  readonly kan: TileKind | null;
 }
 
 export interface Win {
   readonly winningTile: Tile;
-  /** The hand split as in `score.reading`, pair last for melds and pair. */
+  /** The hand split as in `score.reading`: Kans first and the pair last, for melds and pair. */
   readonly groups: readonly (readonly Tile[])[];
   /** Index in `groups` of the group the winning tile completes. */
   readonly winningGroup: number;
@@ -47,10 +56,14 @@ export interface RoundState {
   /** The round as first set out: seat, starting hand in dealt order, indicators. */
   readonly deal: Deal;
   readonly phase: RoundPhase;
-  /** Sorted, without the drawn tile. */
+  /** Sorted, without the drawn tile or the Kans. */
   readonly hand: readonly Tile[];
   /** The tile just drawn, kept apart until the discard. Stays set after a win. */
   readonly drawn: Tile | null;
+  /** Whether `drawn` is a Kan replacement tile. */
+  readonly rinshan: boolean;
+  /** Closed Kans in the order declared, four tiles each. Each used one replacement tile. */
+  readonly kans: readonly (readonly Tile[])[];
   /** Tiles still to be drawn, next first. The draw limit ends the round sooner. */
   readonly live: readonly Tile[];
   readonly discards: readonly Discard[];
@@ -58,7 +71,13 @@ export interface RoundState {
   /** True between pressing Riichi and discarding. */
   readonly choosingRiichi: boolean;
   /** Set once Riichi is declared; the hand is then locked. */
-  readonly riichi: { readonly turn: number } | null;
+  readonly riichi: {
+    readonly turn: number;
+    /** Declared on the first turn with no Kan before it. */
+    readonly double: boolean;
+    /** No Kan since. Ippatsu also needs the win to be on the next draw. */
+    readonly ippatsu: boolean;
+  } | null;
   readonly missedWins: readonly MissedWin[];
   readonly win: Win | null;
 }
@@ -68,7 +87,9 @@ export type Action =
   | { readonly type: 'discard'; readonly tileId: number }
   | { readonly type: 'win' }
   | { readonly type: 'riichi' }
-  | { readonly type: 'cancel-riichi' };
+  | { readonly type: 'cancel-riichi' }
+  /** The kind may be left out: the only possible Kan is made, or a choice asked for. */
+  | { readonly type: 'kan'; readonly kind?: TileKind };
 
 export type RefusalReason =
   | { readonly code: 'round-over' }
@@ -82,6 +103,13 @@ export type RefusalReason =
   | { readonly code: 'riichi-not-chosen' }
   | { readonly code: 'riichi-already-declared' }
   | { readonly code: 'riichi-no-draws-left' }
+  | { readonly code: 'kan-not-in-level' }
+  | { readonly code: 'kan-choosing-riichi' }
+  | { readonly code: 'kan-no-draws-left' }
+  | { readonly code: 'kan-none' }
+  | { readonly code: 'kan-choose'; readonly kinds: readonly TileKind[] }
+  | { readonly code: 'kan-not-drawn-tile' }
+  | { readonly code: 'kan-changes-waits'; readonly kind: TileKind }
   | {
       readonly code: 'riichi-not-ready';
       /** The discard that was tried. */
@@ -108,6 +136,8 @@ export function startRound(level: LevelConfig, deal: Deal): RoundState {
     phase: 'awaiting-draw',
     hand: sortTiles(deal.hand),
     drawn: null,
+    rinshan: false,
+    kans: [],
     live: deal.live,
     discards: [],
     drawsUsed: 0,
@@ -124,8 +154,8 @@ export function drawsLeft(state: RoundState): number {
 
 /** The dora indicators turned face up so far. */
 export function revealedIndicators(state: RoundState): readonly Tile[] {
-  // Kan dora will turn more once Kan exists.
-  return state.level.dora ? state.deal.doraIndicators.slice(0, 1) : [];
+  if (!state.level.dora) return [];
+  return state.deal.doraIndicators.slice(0, state.level.kanDora ? 1 + state.kans.length : 1);
 }
 
 /** The uradora indicators, turned only once a hand is won after Riichi. */
@@ -143,6 +173,14 @@ const refuse = (reason: RefusalReason, message: string): ActionResult => ({
 
 const kindsOf = (tiles: readonly Tile[]) => tiles.map((tile) => tile.kind);
 
+const kanKinds = (kans: readonly (readonly Tile[])[]) => kans.map((kan) => kan[0]!.kind);
+
+/** The concealed tiles and the Kans, as the analysis wants them. */
+const handOf = (concealed: readonly Tile[], kans: readonly (readonly Tile[])[]) => ({
+  concealed: kindsOf(concealed),
+  kans: kanKinds(kans),
+});
+
 function draw(state: RoundState): ActionResult {
   if (state.phase !== 'awaiting-draw') {
     return refuse({ code: 'already-drawn' }, 'You have already drawn. Discard a tile.');
@@ -153,20 +191,25 @@ function draw(state: RoundState): ActionResult {
     ...state,
     phase: 'awaiting-discard',
     drawn,
+    rinshan: false,
     live,
     drawsUsed: state.drawsUsed + 1,
   });
 }
 
 /** Why the hand left after a discard cannot declare Riichi, if it cannot. */
-function riichiObstacle(level: LevelConfig, kept: readonly Tile[], discarded: Tile): ActionResult | null {
-  const hand = { concealed: kindsOf(kept) };
+function riichiObstacle(
+  level: LevelConfig,
+  hand: HandKinds,
+  discarded: Tile,
+): ActionResult | null {
   if (winningTiles(hand, level).length > 0) return null;
 
   const heldOut = level.kinds.filter(
     (kind) =>
-      hand.concealed.filter((held) => held === kind).length === COPIES_PER_KIND &&
-      isComplete({ concealed: [...hand.concealed, kind] }, level),
+      (hand.kans?.includes(kind) ||
+        hand.concealed.filter((held) => held === kind).length === COPIES_PER_KIND) &&
+      isComplete({ concealed: [...hand.concealed, kind], kans: hand.kans }, level),
   );
   const after = `Riichi needs a ready hand. After discarding ${tileName(discarded.kind)}`;
   return refuse(
@@ -190,22 +233,126 @@ function discard(state: RoundState, drawn: Tile, tileId: number): ActionResult {
 
   const kept = held.filter((candidate) => candidate.id !== tileId);
   if (state.choosingRiichi) {
-    const obstacle = riichiObstacle(state.level, kept, tile);
+    const obstacle = riichiObstacle(state.level, handOf(kept, state.kans), tile);
     if (obstacle) return obstacle;
   }
 
   const turn = state.drawsUsed;
-  const missed = isComplete({ concealed: kindsOf(held) }, state.level);
+  const missed = isComplete(handOf(held, state.kans), state.level);
   return accept({
     ...state,
     phase: drawsLeft(state) > 0 ? 'awaiting-draw' : 'drawn-out',
     hand: sortTiles(kept),
     drawn: null,
+    rinshan: false,
     discards: [...state.discards, { tile, turn, riichi: state.choosingRiichi }],
     choosingRiichi: false,
-    riichi: state.choosingRiichi ? { turn } : state.riichi,
+    riichi: state.choosingRiichi
+      ? { turn, double: turn === 1 && state.kans.length === 0, ippatsu: true }
+      : state.riichi,
     missedWins: missed
-      ? [...state.missedWins, { turn, tiles: sortTiles(held), winningTile: drawn, discarded: tile }]
+      ? [...state.missedWins, missedWin(state, drawn, { discarded: tile, kan: null })]
+      : state.missedWins,
+  });
+}
+
+function missedWin(
+  state: RoundState,
+  drawn: Tile,
+  givenUpBy: Pick<MissedWin, 'discarded' | 'kan'>,
+): MissedWin {
+  return {
+    turn: state.drawsUsed,
+    tiles: sortTiles([...state.hand, drawn]),
+    kans: state.kans,
+    winningTile: drawn,
+    ...givenUpBy,
+  };
+}
+
+/** Whether a Kan of this kind, after Riichi, leaves the same winning tiles. */
+function keepsWaits(state: RoundState, drawn: Tile, kind: TileKind): boolean {
+  const before = handOf(state.hand, state.kans);
+  const concealed = kindsOf([...state.hand, drawn]).filter((held) => held !== kind);
+  const after = { concealed, kans: [...kanKinds(state.kans), kind] };
+  return (
+    winningTiles(before, state.level).join() === winningTiles(after, state.level).join()
+  );
+}
+
+/** Kinds held four times among the hand and the drawn tile, in hand order. */
+function fours(state: RoundState): TileKind[] {
+  const held = state.drawn ? kindsOf([...state.hand, state.drawn]) : [];
+  return state.level.kinds.filter(
+    (kind) => held.filter((other) => other === kind).length === COPIES_PER_KIND,
+  );
+}
+
+/** The kinds a Kan can be declared with now. */
+export function kanOptions(state: RoundState): TileKind[] {
+  const { drawn } = state;
+  if (!state.level.closedKan || !drawn || state.phase !== 'awaiting-discard') return [];
+  if (state.choosingRiichi || drawsLeft(state) === 0) return [];
+  const held = fours(state);
+  if (!state.riichi) return held;
+  return held.filter((kind) => kind === drawn.kind && keepsWaits(state, drawn, kind));
+}
+
+/** Why no Kan of the wanted kind (or of any) can be made. */
+function kanObstacle(state: RoundState, drawn: Tile, wanted?: TileKind): ActionResult {
+  const held = fours(state).filter((kind) => !wanted || kind === wanted);
+  if (held.length === 0) {
+    return refuse({ code: 'kan-none' }, 'A Kan needs four identical tiles in your hand.');
+  }
+  // Only Riichi stands between four held tiles and a Kan.
+  if (!held.includes(drawn.kind)) {
+    return refuse(
+      { code: 'kan-not-drawn-tile' },
+      'After Riichi, only a Kan using the tile you just drew is allowed.',
+    );
+  }
+  return refuse(
+    { code: 'kan-changes-waits', kind: drawn.kind },
+    `After Riichi a Kan must not change your winning tiles, and a Kan of ${tileName(drawn.kind)} would.`,
+  );
+}
+
+function declareKan(state: RoundState, drawn: Tile, wanted?: TileKind): ActionResult {
+  if (!state.level.closedKan) {
+    return refuse({ code: 'kan-not-in-level' }, `${state.level.name} does not use Kan.`);
+  }
+  if (state.choosingRiichi) {
+    return refuse(
+      { code: 'kan-choosing-riichi' },
+      'Choose the tile to discard for Riichi, or cancel Riichi first.',
+    );
+  }
+  if (drawsLeft(state) === 0) {
+    return refuse(
+      { code: 'kan-no-draws-left' },
+      'A Kan needs at least one draw remaining, and this was your last.',
+    );
+  }
+
+  const options = kanOptions(state);
+  if (!wanted && options.length > 1) {
+    return refuse({ code: 'kan-choose', kinds: options }, 'Choose which Kan to declare.');
+  }
+  const kind = wanted ?? options[0];
+  if (!kind || !options.includes(kind)) return kanObstacle(state, drawn, wanted);
+
+  const held = [...state.hand, drawn];
+  const replacement = state.deal.replacements[state.kans.length];
+  if (!replacement) throw new Error('There is no replacement tile left');
+  return accept({
+    ...state,
+    hand: sortTiles(held.filter((tile) => tile.kind !== kind)),
+    kans: [...state.kans, sortTiles(held.filter((tile) => tile.kind === kind))],
+    drawn: replacement,
+    rinshan: true,
+    riichi: state.riichi && { ...state.riichi, ippatsu: false },
+    missedWins: isComplete(handOf(held, state.kans), state.level)
+      ? [...state.missedWins, missedWin(state, drawn, { discarded: null, kan: kind })]
       : state.missedWins,
   });
 }
@@ -251,15 +398,23 @@ function groupTiles(
 
 function declareWin(state: RoundState, drawn: Tile): ActionResult {
   const held = [...state.hand, drawn];
-  const hand = { concealed: kindsOf(held) };
+  const hand = handOf(held, state.kans);
+  const turned = revealedIndicators(state).length;
+  const { riichi, drawsUsed } = state;
   const score = scoreHand(
     hand,
     drawn.kind,
     {
       selfDrawn: true,
-      riichi: state.riichi !== null,
+      seat: state.deal.seat,
+      riichi: riichi !== null,
+      doubleRiichi: riichi?.double === true,
+      ippatsu: riichi?.ippatsu === true && riichi.turn === drawsUsed - 1,
+      haitei: drawsLeft(state) === 0 && !state.rinshan,
+      rinshan: state.rinshan,
+      firstDraw: drawsUsed === 1 && state.kans.length === 0,
       doraIndicators: kindsOf(revealedIndicators(state)),
-      uraIndicators: kindsOf(state.deal.uraIndicators.slice(0, revealedIndicators(state).length)),
+      uraIndicators: kindsOf(state.deal.uraIndicators.slice(0, turned)),
     },
     state.level,
   );
@@ -267,11 +422,12 @@ function declareWin(state: RoundState, drawn: Tile): ActionResult {
     const { melds, hasPair, message } = explainIncomplete(hand, state.level);
     return refuse({ code: 'incomplete-hand', melds, hasPair }, message);
   }
+  const tiles = [...held, ...state.kans.flat()];
   return accept({
     ...state,
     phase: 'won',
     choosingRiichi: false,
-    win: { winningTile: drawn, ...groupTiles(score.reading, held, drawn), score },
+    win: { winningTile: drawn, ...groupTiles(score.reading, tiles, drawn), score },
   });
 }
 
@@ -315,5 +471,7 @@ export function act(state: RoundState, action: Action): ActionResult {
       return declareWin(state, drawn);
     case 'riichi':
       return chooseRiichi(state);
+    case 'kan':
+      return declareKan(state, drawn, action.kind);
   }
 }

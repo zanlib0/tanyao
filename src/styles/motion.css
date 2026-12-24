@@ -1,11 +1,11 @@
 /* Movement that CSS does itself. Tiles travelling are in src/motion/travel.ts. */
 
 /* The back a tile shows until it is turned over in flight. */
-.tile--face .tile__body {
+.tile__body {
   position: relative;
 }
 
-.tile--face .tile__body::after {
+.tile__body::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -13,6 +13,11 @@
   background: linear-gradient(160deg, var(--tile-back-light), var(--tile-back-dark));
   opacity: 0;
   pointer-events: none;
+}
+
+/* And the face a tile shows until it is turned face down, as in a Kan. */
+.tile--back .tile__body::after {
+  background: linear-gradient(160deg, var(--tile-face-light), var(--tile-face-dark));
 }
 
 .tile__box {
