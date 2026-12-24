@@ -201,3 +201,24 @@ test('the guide lists the level’s yaku', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(guide).toHaveCount(0);
 });
+
+test.describe('by touch', () => {
+  test.use({ hasTouch: true });
+
+  test('a long press names a tile without discarding it; a tap discards', async ({ page }) => {
+    await deal(page, { hand: '147m258p369s1p', draws: '2m' });
+    const tile = drawn(page);
+    const box = (await tile.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await expect(page.locator('.tile__name--float')).toHaveText(name('2m'));
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(discards(page)).toHaveCount(0);
+
+    await tile.tap();
+    await expect(discards(page)).toHaveCount(1);
+    await riichi(page).tap();
+    await expect(message(page)).toContainText('choose the tile');
+  });
+});
