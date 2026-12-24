@@ -42,6 +42,21 @@ export interface MissedWin {
   readonly kan: TileKind | null;
 }
 
+/** What was held when a tile was given up, or a Kan declared: what a review looks back on. */
+export interface Decision {
+  readonly turn: number;
+  /** Sorted, without the drawn tile or the Kans. */
+  readonly hand: readonly Tile[];
+  readonly drawn: Tile;
+  readonly kans: readonly (readonly Tile[])[];
+  /** The tile discarded, or null for a Kan. */
+  readonly discard: Tile | null;
+  /** Whether it was the Riichi discard. */
+  readonly riichi: boolean;
+  /** The kind of the Kan, or null for a discard. */
+  readonly kan: TileKind | null;
+}
+
 export interface Win {
   readonly winningTile: Tile;
   /** The hand split as in `score.reading`: Kans first and the pair last, for melds and pair. */
@@ -79,6 +94,8 @@ export interface RoundState {
     readonly ippatsu: boolean;
   } | null;
   readonly missedWins: readonly MissedWin[];
+  /** Every discard and Kan, in order of play. */
+  readonly decisions: readonly Decision[];
   readonly win: Win | null;
 }
 
@@ -144,6 +161,7 @@ export function startRound(level: LevelConfig, deal: Deal): RoundState {
     choosingRiichi: false,
     riichi: null,
     missedWins: [],
+    decisions: [],
     win: null,
   };
 }
@@ -253,7 +271,17 @@ function discard(state: RoundState, drawn: Tile, tileId: number): ActionResult {
     missedWins: missed
       ? [...state.missedWins, missedWin(state, drawn, { discarded: tile, kan: null })]
       : state.missedWins,
+    decisions: decided(state, drawn, { discard: tile, riichi: state.choosingRiichi, kan: null }),
   });
+}
+
+function decided(
+  state: RoundState,
+  drawn: Tile,
+  move: Pick<Decision, 'discard' | 'riichi' | 'kan'>,
+): Decision[] {
+  const { hand, kans, drawsUsed: turn } = state;
+  return [...state.decisions, { turn, hand, drawn, kans, ...move }];
 }
 
 function missedWin(
@@ -354,11 +382,12 @@ function declareKan(state: RoundState, drawn: Tile, wanted?: TileKind): ActionRe
     missedWins: isComplete(handOf(held, state.kans), state.level)
       ? [...state.missedWins, missedWin(state, drawn, { discarded: null, kan: kind })]
       : state.missedWins,
+    decisions: decided(state, drawn, { discard: null, riichi: false, kan: kind }),
   });
 }
 
 /** Sorts physical tiles into the groups of a reading. */
-function groupTiles(
+export function groupTiles(
   reading: WinReading,
   tiles: readonly Tile[],
   winningTile: Tile,
