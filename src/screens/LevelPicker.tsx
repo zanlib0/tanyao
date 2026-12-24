@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { LEVELS, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 
@@ -23,10 +24,16 @@ export function LevelPicker({
         <h1>Tanyao</h1>
         <p>Practise riichi mahjong for a real table. Draw, discard, and complete your hand.</p>
         <div className="picker__hand" aria-hidden="true" inert>
-          {['345p', '666s', '789s', '99p'].map((group) => (
+          {['345p', '666s', '789s', '99p'].map((group, at) => (
             <span className="group" key={group}>
               {parseTiles(group).map((kind, index) => (
-                <Tile key={index} kind={kind} tabIndex={-1} />
+                <span
+                  className="picker__tile"
+                  key={index}
+                  style={{ '--order': at * 3 + index } as CSSProperties}
+                >
+                  <Tile kind={kind} tabIndex={-1} />
+                </span>
               ))}
             </span>
           ))}

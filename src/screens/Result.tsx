@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { Call } from '../components/Call';
 import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
 import { tileName, type MissedWin, type RoundState, type Win } from '../rules';
@@ -51,15 +52,15 @@ function Scoring({ win }: { win: Win }) {
       </p>
       <table className="yaku" aria-label="Yaku">
         <tbody>
-          {score.yaku.map((yaku) => (
-            <tr key={yaku.id}>
+          {score.yaku.map((yaku, index) => (
+            <tr key={yaku.id} style={{ '--order': index } as CSSProperties}>
               <th scope="row">{yaku.name}</th>
               <td>{yaku.han} han</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr>
+          <tr style={{ '--order': score.yaku.length } as CSSProperties}>
             <th scope="row">Total</th>
             <td>{score.han} han</td>
           </tr>
@@ -122,9 +123,12 @@ export function Result({
   const { win } = state;
   return (
     <div className="result">
-      <h2 ref={heading} tabIndex={-1} className="result__title">
-        {win ? 'Your hand is complete' : 'The draws ran out'}
-      </h2>
+      <div className="result__head">
+        <h2 ref={heading} tabIndex={-1} className="result__title">
+          {win ? 'Your hand is complete' : 'The draws ran out'}
+        </h2>
+        {win && <Call word="Tsumo" />}
+      </div>
       {win ? (
         <WinningHand win={win} showNames={showNames} />
       ) : (

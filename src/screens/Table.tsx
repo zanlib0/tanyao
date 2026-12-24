@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Call } from '../components/Call';
 import { NamesSwitch } from '../components/NamesSwitch';
 import { Piece } from '../components/Piece';
 import { Reference } from '../components/Reference';
 import { useRound } from '../game/useRound';
+import { useTravel } from '../motion/travel';
 import {
   drawsLeft,
   revealedIndicators,
@@ -33,8 +35,6 @@ function announcement(state: RoundState): string {
     .join(' ');
 }
 
-const noop = () => {};
-
 export function Table({
   level,
   deal,
@@ -50,7 +50,9 @@ export function Table({
   onAgain: () => void;
   onLevels: () => void;
 }) {
-  const { state, notice, dispatch } = useRound(level, deal, noop);
+  const root = useRef<HTMLElement>(null);
+  const travel = useTravel(root);
+  const { state, notice, dispatch } = useRound(level, deal, travel);
   const [guide, setGuide] = useState(false);
   const over = state.phase === 'won' || state.phase === 'drawn-out';
   const left = drawsLeft(state);
@@ -58,6 +60,7 @@ export function Table({
 
   return (
     <main
+      ref={root}
       className={['table', over && 'table--over', showNames && 'table--named'].filter(Boolean).join(' ')}
       style={{ '--hand-size': level.handSize } as React.CSSProperties}
       // A held key must not discard tile after tile.
@@ -90,7 +93,13 @@ export function Table({
             ))}
           </div>
         )}
-        <NamesSwitch on={showNames} onChange={onShowNames} />
+        <NamesSwitch
+          on={showNames}
+          onChange={(on) => {
+            travel();
+            onShowNames(on);
+          }}
+        />
       </div>
 
       {over ? (
@@ -107,6 +116,7 @@ export function Table({
           </div>
 
           <River discards={state.discards} showNames={showNames} />
+          {state.riichi && state.riichi.turn === state.discards.at(-1)?.turn && <Call word="Riichi" />}
 
           <div className="near">
             <p className="message" role="status">

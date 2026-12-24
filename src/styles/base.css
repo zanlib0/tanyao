@@ -16,10 +16,20 @@ body {
   margin: 0;
   min-height: 100dvh;
   overflow-x: hidden;
-  /* Light falling on the middle of the table. */
-  background: radial-gradient(120% 80% at 50% 45%, var(--cloth-lit), var(--cloth) 55%, var(--cloth-deep)) fixed;
   font-size: var(--text-body);
   line-height: 1.45;
+}
+
+/* The cloth: light on the middle of the table, and a fine weave. Painted once. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.014) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.04) 0 1px, transparent 1px 3px),
+    radial-gradient(110% 75% at 50% 42%, var(--cloth-lit), var(--cloth) 55%, var(--cloth-deep));
 }
 
 h1,

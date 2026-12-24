@@ -222,3 +222,38 @@ test.describe('by touch', () => {
     await expect(message(page)).toContainText('choose the tile');
   });
 });
+
+test('a press lands while the tiles are still moving', async ({ page }) => {
+  await deal(page, { hand: '147m258p369s1p' });
+  const spot = (await drawn(page).boundingBox())!;
+  // Pressed far faster than a draw travels, always where the drawn tile belongs.
+  for (let turn = 0; turn < 5; turn++) {
+    await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  }
+  await expect(discards(page)).toHaveCount(5);
+  await expect(page.getByText('11 draws left', { exact: true })).toBeVisible();
+});
+
+test.describe('motion', () => {
+  const moving = (page: Page) => page.evaluate(() => document.getAnimations().length);
+
+  test('tiles travel, and come to rest', async ({ page }) => {
+    await deal(page, { hand: '147m258p369s1p' });
+    await expect.poll(() => moving(page)).toBe(0);
+    await drawn(page).click();
+    expect(await moving(page)).toBeGreaterThan(0);
+    await expect.poll(() => moving(page)).toBe(0);
+  });
+
+  test('nothing moves when reduced motion is asked for', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await deal(page, { hand: '234678s33p77p', draws: '1m3p' });
+    expect(await moving(page)).toBe(0);
+    await riichi(page).click();
+    await drawn(page).click();
+    expect(await moving(page)).toBe(0);
+    await win(page).click();
+    await expect(title(page)).toBeVisible();
+    expect(await moving(page)).toBe(0);
+  });
+});
