@@ -177,6 +177,17 @@
   animation-delay: calc(var(--motion-event) + 600ms);
 }
 
+/* With fu the working is read in order, so each line waits for the one before. */
+.working :is(.yaku th, .yaku td, .yaku caption, li, .points-paid, .note) {
+  --build-step: 220ms;
+  animation: rise var(--motion-event) var(--ease-settle) backwards;
+  animation-delay: calc(var(--motion-event) + var(--order, 0) * var(--build-step));
+}
+
+.working.working--shown :is(.yaku th, .yaku td, .yaku caption, li, .points-paid, .note) {
+  animation: none;
+}
+
 /* A refusal slides in, so that the same words twice are seen to be new. */
 .message span {
   animation: rise var(--motion-shift) var(--ease-settle);
@@ -219,7 +230,8 @@
     transition: none !important;
   }
 
-  .call {
+  .call,
+  .working__skip {
     display: none;
   }
 }

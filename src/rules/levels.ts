@@ -160,7 +160,6 @@ const riichiFu: LevelConfig = {
   number: 5,
   name: 'Riichi with fu',
   summary: 'The same game, scored with fu.',
-  available: false,
   scoring: 'fu',
 };
 
