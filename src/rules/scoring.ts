@@ -1,5 +1,6 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
-import { winReadings, type HandKinds, type WinReading } from './analysis';
+import { waitOf, winReadings, type HandKinds, type WinReading } from './analysis';
+import { basePoints, countFu, pairValues, paymentFor, type Fu, type Limit, type Payment } from './fu';
 import { ROUND_WIND, type LevelConfig } from './levels';
 import {
   doraFromIndicator,
@@ -112,27 +113,12 @@ const dragonTriplets = (win: WinReading) => tripletKinds(win).filter(isDragon).l
 const windTriplets = (win: WinReading) => tripletKinds(win).filter(isWind).length;
 const kanCount = (win: WinReading) => meldsOf(win).filter((meld) => meld.type === 'kan').length;
 
-/** Whether the winning tile completed a sequence from either end of two tiles: not 1-2 or 8-9. */
-function twoSidedWait(win: WinReading, winningTile: TileKind): boolean {
-  if (win.shape !== 'standard' || win.completes === 'pair') return false;
-  const meld = win.melds[win.completes]!;
-  if (meld.type !== 'sequence') return false;
-  const [low, , high] = meld.tiles as readonly [TileKind, TileKind, TileKind];
-  return (
-    (winningTile === low && rankOf(low) !== 7) || (winningTile === high && rankOf(low) !== 1)
-  );
-}
-
-/** A dragon, the seat wind or the round wind: a pair that is worth something. */
-const valuedPair = (kind: TileKind, seat?: Wind) =>
-  isDragon(kind) || kind === WIND_TILES[ROUND_WIND] || (seat !== undefined && kind === WIND_TILES[seat]);
-
 function pinfu({ win, winningTile, context }: YakuInput): boolean {
   return (
     win.shape === 'standard' &&
     sequenceStarts(win).length === win.melds.length &&
-    !valuedPair(win.pair, context.seat) &&
-    twoSidedWait(win, winningTile)
+    pairValues(win.pair, context.seat).length === 0 &&
+    waitOf(win, winningTile) === 'open'
   );
 }
 
@@ -320,12 +306,6 @@ export interface ScoredYaku {
   readonly yakuman: boolean;
 }
 
-/** Paid by three imaginary opponents. */
-export interface Payment {
-  readonly each: number;
-  readonly total: number;
-}
-
 export interface Score {
   /** The highest-scoring reading. */
   readonly reading: WinReading;
@@ -336,8 +316,16 @@ export interface Score {
   readonly uradora: number;
   /** How many yakuman; `yaku` then holds only those, and there is no dora. */
   readonly yakuman: number;
-  /** Yaku, dora and uradora together; `YAKUMAN_HAN` for a yakuman, however many. */
+  /**
+   * Yaku, dora and uradora together. For a yakuman, `YAKUMAN_HAN` on the han
+   * table, however many; with fu it is 0, as han then play no part.
+   */
   readonly han: number;
+  /** Counted only where the level scores with fu, and never for a yakuman. */
+  readonly fu?: Fu;
+  /** With fu: the base points, and the limit that set them, if one did. */
+  readonly base?: number;
+  readonly limit?: Limit | null;
   readonly payment: Payment;
   /** Whether the hand would still have a yaku if won from another player's discard. */
   readonly yakuWithoutSelfDraw: boolean;
@@ -376,15 +364,53 @@ function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredY
 
 const countYakuman = (yaku: readonly ScoredYaku[]) => yaku.filter((found) => found.yakuman).length;
 
-/** Several yakuman still count as one on the han table. */
-const totalHan = (yaku: readonly ScoredYaku[]) =>
-  countYakuman(yaku) > 0 ? YAKUMAN_HAN : yaku.reduce((sum, { han }) => sum + han, 0);
-
 const countDora = (tiles: readonly TileKind[], indicators: readonly TileKind[] = []) =>
   indicators.reduce((sum, indicator) => {
     const dora = doraFromIndicator(indicator);
     return sum + tiles.filter((kind) => kind === dora).length;
   }, 0);
+
+type ReadingScore = Omit<Score, 'yakuWithoutSelfDraw'>;
+
+/** What one reading of the hand is worth. */
+function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): ReadingScore {
+  const { win, tiles, winningTile, context } = input;
+  const yaku = yakuOf(input, level, rules);
+  const yakuman = countYakuman(yaku);
+  const counted = level.dora && yakuman === 0;
+  const dora = counted ? countDora(tiles, context.doraIndicators) : 0;
+  const uradora = counted && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
+  const han = yaku.reduce((sum, found) => sum + found.han, 0) + dora + uradora;
+  const scored = { reading: win, yaku, dora, uradora, yakuman };
+
+  if (level.scoring === 'han') {
+    // Several yakuman still count as one on the han table.
+    const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
+    const each = pointsForHan(tableHan);
+    return { ...scored, han: tableHan, payment: { each, total: each * 3 } };
+  }
+
+  const fu =
+    yakuman > 0
+      ? undefined
+      : countFu(win, winningTile, context, yaku.some((found) => found.id === 'pinfu'));
+  const { points, limit } = basePoints(fu?.total ?? 0, han, yakuman);
+  return {
+    ...scored,
+    han: yakuman > 0 ? 0 : han,
+    ...(fu && { fu }),
+    base: points,
+    limit,
+    payment: paymentFor(points, context.seat ?? 'east'),
+  };
+}
+
+/** Most points first; then a yakuman over a counted hand, then han, then fu. */
+const compareScores = (a: ReadingScore, b: ReadingScore) =>
+  a.payment.total - b.payment.total ||
+  a.yakuman - b.yakuman ||
+  a.han - b.han ||
+  (a.fu?.total ?? 0) - (b.fu?.total ?? 0);
 
 /**
  * Scores a complete hand, whose concealed tiles include the winning tile.
@@ -400,33 +426,17 @@ export function scoreHand(
   const wins = winReadings(hand, winningTile, level);
   const tiles = [...hand.concealed, ...(hand.kans ?? []).flatMap((k) => [k, k, k, k])];
 
-  // On a tie the first reading stands, except that more yakuman are told over fewer.
-  let best: { reading: WinReading; yaku: ScoredYaku[]; han: number } | null = null;
+  // On a tie the first reading stands.
+  let best: ReadingScore | null = null;
   for (const win of wins) {
-    const yaku = yakuOf({ win, tiles, winningTile, context }, level, rules);
-    const han = totalHan(yaku);
-    const better =
-      !best || han > best.han || (han === best.han && countYakuman(yaku) > countYakuman(best.yaku));
-    if (better) best = { reading: win, yaku, han };
+    const score = scoreReading({ win, tiles, winningTile, context }, level, rules);
+    if (!best || compareScores(score, best) > 0) best = score;
   }
   if (!best) return null;
 
-  // The same for every reading, so they never change which one is best.
-  const yakuman = countYakuman(best.yaku);
-  const counted = level.dora && yakuman === 0;
-  const dora = counted ? countDora(tiles, context.doraIndicators) : 0;
-  const uradora = counted && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
-  const han = best.han + dora + uradora;
-
   const fromDiscard = { ...context, selfDrawn: false };
-  const each = pointsForHan(han);
   return {
     ...best,
-    dora,
-    uradora,
-    yakuman,
-    han,
-    payment: { each, total: each * 3 },
     yakuWithoutSelfDraw: wins.some(
       (win) => yakuOf({ win, tiles, winningTile, context: fromDiscard }, level, rules).length > 0,
     ),

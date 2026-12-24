@@ -286,3 +286,105 @@
     --tile-width: min(2.25rem, (100cqw - 3rem) / 17);
   }
 }
+
+/* Level 5: the working, in the order it is worked. */
+.working {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  width: 100%;
+}
+
+.working__skip {
+  margin-block: calc(var(--space-3) * -1);
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.working__tables {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-5) var(--space-6);
+  width: 100%;
+}
+
+.working .yaku {
+  width: min(100%, 20rem);
+}
+
+.working caption {
+  padding-bottom: var(--space-1);
+  color: var(--accent);
+  font-family: var(--font-display);
+  text-align: left;
+}
+
+.fu {
+  font-size: var(--text-small);
+}
+
+.fu th {
+  line-height: 1.3;
+}
+
+.fu td {
+  padding-left: var(--space-3);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.fu tfoot :is(th, td) {
+  font-size: var(--text-body);
+}
+
+.fu__tiles {
+  --tile-width: 1.125rem;
+
+  display: flex;
+  gap: 1px;
+  margin-top: var(--space-1);
+}
+
+.working__steps {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 27rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-wrap: balance;
+}
+
+.points-paid__split {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.points-paid__split p {
+  display: grid;
+  justify-items: center;
+  max-width: 9rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.points-paid__split strong {
+  font-size: clamp(2.5rem, 11vw, 3.75rem);
+}
+
+@media (max-height: 30rem) {
+  .working {
+    gap: var(--space-3);
+  }
+
+  /* The big figures stack over their captions again, side by side with the total. */
+  .working .points-paid {
+    grid-auto-flow: row;
+    gap: 0;
+  }
+}

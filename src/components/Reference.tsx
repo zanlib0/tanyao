@@ -16,6 +16,7 @@ import {
 } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { kanFaceDown } from './Kans';
+import { FuGuide } from './FuGuide';
 import { TileGroups } from './TileGroups';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four'];
@@ -171,7 +172,9 @@ export function Reference({
           <p>
             What a hand scores for. Each is worth a number of han.
             {level.yaku.some((id) => YAKU_RULES[id]?.yakuman) &&
-              ' A yakuman is the rare best: it counts as 14 han, and other yaku and dora are not added to it.'}
+              (level.scoring === 'fu'
+                ? ' A yakuman is the rare best: it has a fixed value of its own, several add up, and other yaku and dora are not added.'
+                : ' A yakuman is the rare best: it counts as 14 han, and other yaku and dora are not added to it.')}
           </p>
           <ul className="yaku-guide">
             {level.yaku.map((id) => (
@@ -190,6 +193,7 @@ export function Reference({
           </ul>
         </section>
 
+        {level.scoring === 'fu' ? <FuGuide /> : (
         <section>
           <h3>Points</h3>
           <p>What each of three opponents pays.</p>
@@ -214,6 +218,7 @@ export function Reference({
             </tbody>
           </table>
         </section>
+        )}
       </div>
     </dialog>
   );

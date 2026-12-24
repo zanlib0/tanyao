@@ -9,7 +9,7 @@ import { isComplete } from './analysis';
 const available = LEVELS.filter((level) => level.available);
 
 test('only finished levels can be chosen', () => {
-  expect(available.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi']);
+  expect(available.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi', 'riichi-fu']);
 });
 
 test.each(available)('$name has a rule and a reference entry for each of its yaku', (level) => {

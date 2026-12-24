@@ -172,6 +172,25 @@ export function winReadings(hand: HandKinds, winningTile: TileKind, level: Level
 }
 
 /**
+ * How the winning tile completed its group: an `open` (two-sided), `closed`
+ * (middle) or `edge` (3 onto 1-2, 7 onto 8-9) wait on a sequence, a `single`
+ * wait on the pair, or a `triplet`.
+ */
+export function waitOf(
+  win: Extract<WinReading, { shape: 'standard' }>,
+  winningTile: TileKind,
+): 'open' | 'closed' | 'edge' | 'single' | 'triplet' {
+  if (win.completes === 'pair') return 'single';
+  const { type, tiles } = win.melds[win.completes]!;
+  if (type !== 'sequence') return 'triplet';
+  const low = rankOf(tiles[0]!);
+  if (winningTile === tiles[1]) return 'closed';
+  return (winningTile === tiles[0] && low === 7) || (winningTile === tiles[2] && low === 1)
+    ? 'edge'
+    : 'open';
+}
+
+/**
  * The kinds that would complete a hand that is one tile short, in hand order.
  * A kind the player already holds all four of is not a wait.
  */

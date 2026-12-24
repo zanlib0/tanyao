@@ -15,8 +15,10 @@ import {
   type RoundState,
   type Tile as TileModel,
   type Win,
+  type Wind,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { FuWorking } from './FuWorking';
 
 const GROUP_NAMES = { sequence: 'Sequence', triplet: 'Triplet', kan: 'Kan' } as const;
 
@@ -141,7 +143,7 @@ function Indicators({
   );
 }
 
-function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
+function Scoring({ win, seat, uradora }: { win: Win; seat: Wind; uradora: boolean }) {
   const { score } = win;
   const rows = [
     ...score.yaku.map(({ name, han, times, yakuman }) => ({
@@ -152,6 +154,13 @@ function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
     // Listed even at nothing once turned over, so it is seen to have been counted.
     ...(uradora && !score.yakuman ? [{ name: 'Uradora', value: `${score.uradora} han` }] : []),
   ];
+  const withoutSelfDraw = score.yakuWithoutSelfDraw
+    ? 'Had another player discarded your winning tile, this hand would still have had a yaku.'
+    : 'Had another player discarded your winning tile, this hand would have had no yaku. You could only have won it by drawing the tile yourself.';
+  // Only a level with fu works out base points.
+  if (score.base !== undefined) {
+    return <FuWorking score={score} seat={seat} rows={rows} note={withoutSelfDraw} />;
+  }
   return (
     <>
       <p className="points-paid">
@@ -182,11 +191,7 @@ function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
           Other yaku and dora are not added to it.
         </p>
       )}
-      <p className="note">
-        {score.yakuWithoutSelfDraw
-          ? 'Had another player discarded your winning tile, this hand would still have had a yaku.'
-          : 'Had another player discarded your winning tile, this hand would have had no yaku. You could only have won it by drawing the tile yourself.'}
-      </p>
+      <p className="note">{withoutSelfDraw}</p>
     </>
   );
 }
@@ -295,7 +300,7 @@ export function Result({
           )}
         </div>
       )}
-      {win && <Scoring win={win} uradora={uradora.length > 0} />}
+      {win && <Scoring win={win} seat={state.deal.seat} uradora={uradora.length > 0} />}
       <div className="actions">
         <button type="button" className="button button--primary" onClick={onAgain}>
           Play again

@@ -140,9 +140,6 @@ test('on a narrow phone a long hand stands in two rows of readable tiles', async
 
 test('choosing a level deals a hand, and it is remembered', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '5. Riichi with fu', exact: true }).click({ force: true });
-  await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
-
   await page.getByRole('button', { name: '1. Baby' }).click();
   await expect(hand(page).getByRole('button')).toHaveCount(11);
   await expect(page.getByText('16 draws left', { exact: true })).toBeVisible();
@@ -424,4 +421,74 @@ test('the Kan choice writes names only when all names are shown', async ({ page 
   const dora = page.getByRole('group', { name: 'Dora indicators', exact: true });
   await expect(dora.getByRole('img')).toHaveCount(2);
   await fits(page);
+});
+
+// Seat South. A terminal triplet, a double-sided sequence and a wind pair.
+const FU_HAND: FixedDeal = {
+  seat: 'south',
+  hand: '999m234p56s789s22z',
+  draws: '1z3z4s',
+  doraIndicators: '5m',
+  uraIndicators: '5m',
+};
+
+test.describe('Riichi with fu', () => {
+  test('lists each fu with its reason and says who pays what', async ({ page }) => {
+    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
+    await page.goto('./?level=riichi-fu&seed=1');
+    // Riichi on the second turn, so it is not Double Riichi.
+    await drawn(page).click();
+    await riichi(page).click();
+    await drawn(page).click();
+    await win(page).click();
+
+    const fu = page.getByRole('table', { name: 'Fu' });
+    // 20 + 2 for self-draw + 8 for the 9s + 2 for the seat wind pair = 32.
+    await expect(fu.getByRole('row', { name: /^Every winning hand starts with this 20 fu$/ })).toBeVisible();
+    await expect(fu.getByRole('row', { name: /drew the winning tile yourself 2 fu/ })).toBeVisible();
+    await expect(fu.getByRole('row', { name: /Concealed triplet of 9s, a terminal 8 fu/ })).toBeVisible();
+    await expect(fu.getByRole('row', { name: /Pair of South winds, your seat wind 2 fu/ })).toBeVisible();
+    await expect(fu.getByRole('row', { name: /32 fu, rounded up to the next 10 40 fu/ })).toBeVisible();
+    // Menzen Tsumo, Riichi and Ippatsu at 40 fu: 1280 base.
+    const steps = page.getByRole('list', { name: 'From fu and han to points' });
+    await expect(steps).toContainText('Double 40 fu 5 times');
+    await expect(steps).toContainText('East pays twice that, 2560, rounded up to 2600.');
+    await expect(page.getByText('5200 points in total')).toBeVisible();
+    await fits(page);
+  });
+
+  test('the working can be skipped at once', async ({ page }) => {
+    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
+    await page.goto('./?level=riichi-fu&seed=1');
+    await drawn(page).click();
+    await drawn(page).click();
+    await win(page).click();
+    const building = () =>
+      page.locator('.working').evaluate((node) => node.getAnimations({ subtree: true }).length);
+    expect(await building()).toBeGreaterThan(0);
+    await page.keyboard.press('Shift');
+    expect(await building()).toBe(0);
+    await expect(page.getByRole('button', { name: 'Show it all' })).toHaveCount(0);
+  });
+
+  test('with reduced motion it appears complete', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
+    await page.goto('./?level=riichi-fu&seed=1');
+    await drawn(page).click();
+    await drawn(page).click();
+    await win(page).click();
+    await expect(page.getByRole('table', { name: 'Fu' })).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await expect(page.getByRole('button', { name: 'Show it all' })).toBeHidden();
+  });
+
+  test('the guide explains fu', async ({ page }) => {
+    await page.goto('./?level=riichi-fu&seed=1');
+    await page.getByRole('button', { name: 'Guide' }).click();
+    const guide = page.getByRole('dialog', { name: 'Riichi with fu guide' });
+    await expect(guide.getByRole('heading', { name: 'Fu', exact: true })).toBeVisible();
+    await expect(guide.getByRole('row', { name: '30 fu, 2 han 1000 / 500 1000' })).toBeVisible();
+    await fits(page);
+  });
 });

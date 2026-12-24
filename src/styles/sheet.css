@@ -133,3 +133,13 @@
   margin: 0;
   padding-left: var(--space-4);
 }
+
+.points--wide {
+  width: 100%;
+  max-width: 22rem;
+}
+
+.points--wide :is(th, td) + :is(th, td) {
+  padding-left: var(--space-3);
+  white-space: nowrap;
+}
