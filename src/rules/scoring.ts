@@ -1,14 +1,17 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
 import { winReadings, type HandKinds, type WinReading } from './analysis';
-import type { LevelConfig } from './levels';
+import { ROUND_WIND, type LevelConfig } from './levels';
 import {
   doraFromIndicator,
   isDragon,
   isHonour,
   isTerminal,
   isTerminalOrHonour,
+  isWind,
   rankOf,
   suitOf,
+  WIND_KINDS,
+  WIND_TILES,
   type TileKind,
   type Wind,
 } from './tiles';
@@ -105,6 +108,36 @@ function twinSequences(win: WinReading): number {
 
 const dragonPair = (win: WinReading) => win.shape === 'standard' && isDragon(win.pair);
 const dragonTriplets = (win: WinReading) => tripletKinds(win).filter(isDragon).length;
+
+const windTriplets = (win: WinReading) => tripletKinds(win).filter(isWind).length;
+const kanCount = (win: WinReading) => meldsOf(win).filter((meld) => meld.type === 'kan').length;
+
+/** Whether the winning tile completed a sequence from either end of two tiles: not 1-2 or 8-9. */
+function twoSidedWait(win: WinReading, winningTile: TileKind): boolean {
+  if (win.shape !== 'standard' || win.completes === 'pair') return false;
+  const meld = win.melds[win.completes]!;
+  if (meld.type !== 'sequence') return false;
+  const [low, , high] = meld.tiles as readonly [TileKind, TileKind, TileKind];
+  return (
+    (winningTile === low && rankOf(low) !== 7) || (winningTile === high && rankOf(low) !== 1)
+  );
+}
+
+/** A dragon, the seat wind or the round wind: a pair that is worth something. */
+const valuedPair = (kind: TileKind, seat?: Wind) =>
+  isDragon(kind) || kind === WIND_TILES[ROUND_WIND] || (seat !== undefined && kind === WIND_TILES[seat]);
+
+function pinfu({ win, winningTile, context }: YakuInput): boolean {
+  return (
+    win.shape === 'standard' &&
+    sequenceStarts(win).length === win.melds.length &&
+    !valuedPair(win.pair, context.seat) &&
+    twoSidedWait(win, winningTile)
+  );
+}
+
+const windYakuhai = (win: WinReading, wind: Wind | undefined) =>
+  wind !== undefined && tripletKinds(win).includes(WIND_TILES[wind]);
 
 const GREEN_KINDS: readonly TileKind[] = ['2s', '3s', '4s', '6s', '8s', '6z'];
 
@@ -236,6 +269,18 @@ export const YAKU_RULES: YakuTable = {
     replaces: ['iipeiko', 'chiitoitsu'],
     check: ({ win }) => twinSequences(win) >= 2,
   },
+  pinfu: { name: 'Pinfu', han: 1, check: pinfu },
+  'yakuhai-seat-wind': {
+    name: 'Yakuhai (seat wind)',
+    han: 1,
+    check: ({ win, context }) => windYakuhai(win, context.seat),
+  },
+  'yakuhai-round-wind': {
+    name: 'Yakuhai (round wind)',
+    han: 1,
+    check: ({ win }) => windYakuhai(win, ROUND_WIND),
+  },
+  sankantsu: { name: 'Sankantsu', han: 2, check: ({ win }) => kanCount(win) >= 3 },
   tenhou: yakuman(
     'Tenhou',
     ({ context }) => context.selfDrawn && context.firstDraw === true && context.seat === 'east',
@@ -245,6 +290,25 @@ export const YAKU_RULES: YakuTable = {
   chinroutou: yakuman('Chinroutou', ({ tiles }) => tiles.every(isTerminal)),
   ryuuiisou: yakuman('Ryuuiisou', ({ tiles }) => tiles.every((kind) => GREEN_KINDS.includes(kind))),
   'chuuren-poutou': yakuman('Chuuren Poutou', nineGates),
+  chiihou: yakuman(
+    'Chihou',
+    ({ context }) =>
+      context.selfDrawn &&
+      context.firstDraw === true &&
+      context.seat !== undefined &&
+      context.seat !== 'east',
+  ),
+  'kokushi-musou': yakuman('Kokushi Musou', ({ win }) => win.shape === 'thirteen-orphans'),
+  shousuushii: yakuman(
+    'Shousuushii',
+    ({ win }) => win.shape === 'standard' && WIND_KINDS.includes(win.pair) && windTriplets(win) === 3,
+  ),
+  daisuushii: {
+    ...yakuman('Daisuushii', ({ win }) => windTriplets(win) === 4),
+    replaces: ['shousuushii'],
+  },
+  tsuuiisou: yakuman('Tsuuiisou', ({ tiles }) => tiles.every(isHonour)),
+  suukantsu: yakuman('Suukantsu', ({ win }) => kanCount(win) === 4),
 };
 
 export interface ScoredYaku {
@@ -304,9 +368,10 @@ function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredY
     if (times <= 0) return [];
     return [{ id, name: rule.name, han: rule.han * times, times, yakuman: rule.yakuman === true }];
   });
-  if (found.some((yaku) => yaku.yakuman)) return found.filter((yaku) => yaku.yakuman);
   const replaced = new Set(found.flatMap(({ id }) => rules[id]!.replaces ?? []));
-  return found.filter(({ id }) => !replaced.has(id));
+  const counted = found.filter(({ id }) => !replaced.has(id));
+  const yakumanOnly = counted.filter((yaku) => yaku.yakuman);
+  return yakumanOnly.length > 0 ? yakumanOnly : counted;
 }
 
 const countYakuman = (yaku: readonly ScoredYaku[]) => yaku.filter((found) => found.yakuman).length;

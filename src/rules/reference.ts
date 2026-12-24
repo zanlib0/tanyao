@@ -1,5 +1,6 @@
 /** What the reference panel says about each yaku. A level shows the ones on its list. */
 import type { LevelConfig } from './levels';
+import { parseTiles } from './notation';
 import type { TileKind } from './tiles';
 import type { YakuId } from './yaku';
 
@@ -131,6 +132,26 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
       'Two pairs of identical sequences. Scored instead of Iipeiko and Chiitoitsu.',
     example: '445566m 112233s 66z',
   },
+  pinfu: {
+    explanation:
+      'Four sequences, a pair that scores nothing (not a dragon, your seat wind or the round wind), and a wait open at both ends.',
+    example: '234m 567m 345p 678s 22p',
+  },
+  'yakuhai-seat-wind': {
+    explanation:
+      'A triplet of your own seat wind. The wind marked Seat above the table is yours: here it is East.',
+    example: '111z 234m 456p 789s 55m',
+  },
+  'yakuhai-round-wind': {
+    explanation:
+      'A triplet of the round wind, which is always East here. If you sit East, an East triplet counts for both, 2 han.',
+    example: '111z 234m 456p 789s 55m',
+  },
+  sankantsu: {
+    explanation:
+      'Three Kans in one hand.',
+    example: '2222m 3333p 4444s 567m 99p',
+  },
   tenhou: {
     explanation:
       'As East, complete your hand on the very first draw, with no Kan.',
@@ -161,7 +182,55 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
       'Nine Gates: 1112345678999 in one suit and any one more tile of it, with no Kan.',
     example: '1112345678999s 5s',
   },
+  chiihou: {
+    explanation:
+      'Sitting South, West or North, complete your hand on the very first draw, with no Kan.',
+    example: '123m 456m 789p 555s 44m',
+  },
+  'kokushi-musou': {
+    explanation:
+      'Thirteen Orphans: one of each 1, 9, wind and dragon, and a second of any one of them.',
+    example: '19m 19p 19s 1234z 567z 7z',
+  },
+  shousuushii: {
+    explanation:
+      'Three wind triplets and a pair of the fourth wind.',
+    example: '111z 222z 333z 44z 123m',
+  },
+  daisuushii: {
+    explanation:
+      'Triplets of all four winds.',
+    example: '111z 222z 333z 444z 99p',
+  },
+  tsuuiisou: {
+    explanation:
+      'Winds and dragons only, as melds or as Seven Pairs.',
+    example: '111z 222z 555z 666z 77z',
+  },
+  suukantsu: {
+    explanation:
+      'Four Kans in one hand.',
+    example: '2222m 3333p 4444s 1111z 99p',
+  },
 };
+
+/** An example as a hand: a group of four identical tiles is a closed Kan. */
+export function exampleHand(notation: string): { concealed: TileKind[]; kans: TileKind[] } {
+  const groups = notation.split(' ').map(parseTiles);
+  const isKan = (group: TileKind[]) => group.length === 4 && new Set(group).size === 1;
+  return {
+    concealed: groups.filter((group) => !isKan(group)).flat(),
+    kans: groups.filter(isKan).map((group) => group[0]!),
+  };
+}
+
+/** The four winds in turn order, which is also the order dora runs through them. */
+export const WIND_EXAMPLE = '1234z';
+
+export const THIRTEEN_ORPHANS_EXAMPLE = '19m 19p 19s 1234z 567z 7z';
+
+/** The dora example that shows the winds wrapping round, for levels that have them. */
+export const WIND_DORA_EXAMPLE: readonly [indicator: TileKind, dora: TileKind] = ['4z', '1z'];
 
 /** The example of a yaku that fits the level's hand. */
 export function yakuExample(level: LevelConfig, id: YakuId): string {

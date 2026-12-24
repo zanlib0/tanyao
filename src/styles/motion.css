@@ -49,6 +49,15 @@
   }
 }
 
+/* A Kan turns over the next dora indicator. */
+.status__dora .piece + .piece .tile__body {
+  animation: turn var(--motion-event) ease-in-out var(--motion-travel) backwards;
+}
+
+.status__dora .piece + .piece .tile__body::after {
+  animation: uncover var(--motion-event) linear var(--motion-travel) backwards;
+}
+
 /* Uradora are turned over once the hand has come apart. */
 .indicators__item--turned .tile__body {
   animation: turn var(--motion-event) ease-in-out calc(var(--motion-event) + 200ms) backwards;

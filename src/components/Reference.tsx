@@ -5,6 +5,9 @@ import {
   KAN_EXAMPLE,
   SEVEN_PAIRS_EXAMPLE,
   shapeExample,
+  THIRTEEN_ORPHANS_EXAMPLE,
+  WIND_DORA_EXAMPLE,
+  WIND_EXAMPLE,
   YAKU_REFERENCE,
   YAKU_RULES,
   yakuExample,
@@ -42,6 +45,7 @@ export function Reference({
   showNames: boolean;
   onClose: () => void;
 }) {
+  const winds = level.seats.length > 1;
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
@@ -81,18 +85,53 @@ export function Reference({
               <TileGroups notation={SEVEN_PAIRS_EXAMPLE} showNames={showNames} />
             </>
           )}
+          {level.thirteenOrphans && (
+            <>
+              <p>
+                So do Thirteen Orphans: one of each 1, 9, wind and dragon, and a second of any one
+                of them.
+              </p>
+              <TileGroups notation={THIRTEEN_ORPHANS_EXAMPLE} showNames={showNames} />
+            </>
+          )}
         </section>
+
+        {winds && (
+          <section>
+            <h3>Winds</h3>
+            <p>
+              The four wind tiles each show one character. In turn order they are East, South, West
+              and North. Winds and dragons are the honours: they make triplets and pairs, never
+              sequences.
+            </p>
+            <TileGroups notation={WIND_EXAMPLE} showNames={showNames} />
+            <ul className="wind-guide">
+              <li>
+                <strong>Seat wind</strong> is where you sit, a new one each hand.
+              </li>
+              <li>
+                <strong>Round wind</strong> is always East here.
+              </li>
+              <li>
+                A triplet of either is Yakuhai. A pair of either rules out Pinfu.
+              </li>
+              <li>East and South get one draw more than West and North.</li>
+            </ul>
+          </section>
+        )}
 
         {level.dora && (
           <section>
             <h3>Dora</h3>
             <p>
               The dora is the tile after the indicator: 9 goes back to 1, and the dragons run Green,
-              Red, White, then Green again. Each one in your hand adds 1 han, but it is not a yaku. A
+              Red, White, then Green again.
+              {winds && ' The winds run East, South, West, North, then East again.'} Each one in your hand adds 1 han, but it is not a yaku. A
               win after Riichi also turns over the uradora indicator.
+              {level.kanDora && ' Every Kan turns over one more indicator, and one more uradora.'}
             </p>
             <ul className="dora-guide">
-              {DORA_EXAMPLES.map(([indicator, dora]) => (
+              {[...DORA_EXAMPLES, ...(winds ? [WIND_DORA_EXAMPLE] : [])].map(([indicator, dora]) => (
                 <li key={indicator}>
                   <Tile kind={indicator} showName={showNames} />
                   <span>means</span>
