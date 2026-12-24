@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { explainIncomplete, isComplete, readHand, winningTiles, winReadings, type Reading } from './analysis';
-import { getLevel, type LevelConfig } from './levels';
+import { getLevel, type LevelConfig, type LevelId } from './levels';
 import { formatTiles, parseTiles } from './notation';
 import { createRandom } from './random';
 import { isHonour, rankOf, sortKinds, suitOf, type TileKind } from './tiles';
@@ -248,5 +248,36 @@ describe('random complete hands are recognised', () => {
       const label = `${formatTiles(built.concealed)} + kans ${kans.join(' ')}`;
       expect(isComplete(built, level), label).toBe(true);
     }
+  });
+});
+
+describe('a near miss of another shape', () => {
+  const message = (notation: string, level: LevelId) =>
+    explainIncomplete({ concealed: parseTiles(notation) }, getLevel(level)).message;
+
+  test('six pairs are told as pairs', () => {
+    expect(message('1133m5577p2299s56z', 'junior')).toBe(
+      'You have no melds and a pair. You still need four melds. For Seven Pairs you have 6 different pairs and need seven.',
+    );
+  });
+
+  test('four of a kind count as one pair', () => {
+    expect(message('1111m5577p2299s66z', 'junior')).toContain(
+      'For Seven Pairs you have 6 different pairs and need seven. Four of a kind count as one pair.',
+    );
+  });
+
+  test('the orphans still needed are named', () => {
+    expect(message('19m19p19s12345z555m', 'riichi')).toContain(
+      'For Thirteen Orphans you still need (Green) hatsu, (Red) chun.',
+    );
+    expect(message('19m19p19s1234567z5m', 'riichi')).toContain(
+      'you still need a second of one of them.',
+    );
+  });
+
+  test('not in a level without the shape, nor for an ordinary hand', () => {
+    expect(message('19m19p19s12345z555m', 'family')).not.toContain('Orphans');
+    expect(message('123m456p789s1177z2p', 'junior')).not.toContain('Seven Pairs');
   });
 });

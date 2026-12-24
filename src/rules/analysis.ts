@@ -3,6 +3,7 @@
  * and why a hand is not complete. Works on tile kinds, not physical tiles.
  */
 import type { LevelConfig } from './levels';
+import { tileName } from './names';
 import {
   ALL_KINDS,
   COPIES_PER_KIND,
@@ -261,5 +262,31 @@ export function explainIncomplete(hand: HandKinds, level: LevelConfig): Incomple
 
   const pairPart = hasPair ? ' and a pair' : missing > 0 ? ' and no pair' : '';
   const need = needs.length > 0 ? ` You still need ${needs.join(' and ')}.` : '';
-  return { melds, hasPair, message: `You have ${have}${pairPart}.${need}` };
+  const other = nearOtherShape(hand, level);
+  return { melds, hasPair, message: `You have ${have}${pairPart}.${need}${other}` };
+}
+
+/** From how many pairs, or different orphans, the hand looks to be going for that shape. */
+const NEAR_SEVEN_PAIRS = 5;
+const NEAR_THIRTEEN_ORPHANS = 10;
+
+/** For a hand going for Seven Pairs or Thirteen Orphans, melds are not what is missing. */
+function nearOtherShape(hand: HandKinds, level: LevelConfig): string {
+  if (hand.kans?.length || hand.concealed.length !== 14) return '';
+  const counts = count(hand.concealed);
+
+  const orphans = ORPHAN_KINDS.filter((kind) => counts[kindIndex(kind)]! > 0);
+  if (level.thirteenOrphans && orphans.length >= NEAR_THIRTEEN_ORPHANS) {
+    const lacking = ORPHAN_KINDS.filter((kind) => !orphans.includes(kind));
+    const still =
+      lacking.length > 0 ? lacking.map(tileName).join(', ') : 'a second of one of them';
+    return ` For Thirteen Orphans you still need ${still}.`;
+  }
+
+  const pairs = counts.filter((n) => n >= 2).length;
+  if (level.sevenPairs && pairs >= NEAR_SEVEN_PAIRS) {
+    const four = counts.includes(COPIES_PER_KIND) ? ' Four of a kind count as one pair.' : '';
+    return ` For Seven Pairs you have ${pairs} different pairs and need seven.${four}`;
+  }
+  return '';
 }

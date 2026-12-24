@@ -60,7 +60,8 @@ export function Table({
   const travel = useTravel(root);
   const { state, notice, dispatch, dismiss } = useRound(level, deal, travel);
   const kanButton = useRef<HTMLButtonElement>(null);
-  const kanCancelled = useRef(false);
+  /** Focus goes back to "Kan" when the choice closes, chosen or cancelled. */
+  const kanChoiceClosed = useRef(false);
   const [guide, setGuide] = useState(false);
   const over = state.phase === 'won' || state.phase === 'drawn-out';
   const left = drawsLeft(state);
@@ -83,8 +84,8 @@ export function Table({
   }, [showNames, over, state.kans.length, rows, choosing]);
 
   useLayoutEffect(() => {
-    if (choice || !kanCancelled.current) return;
-    kanCancelled.current = false;
+    if (choice || !kanChoiceClosed.current) return;
+    kanChoiceClosed.current = false;
     kanButton.current?.focus();
   }, [choice]);
 
@@ -218,9 +219,12 @@ export function Table({
               <KanChoice
                 kinds={choice}
                 showNames={showNames}
-                onChoose={(kind) => dispatch({ type: 'kan', kind })}
+                onChoose={(kind) => {
+                  kanChoiceClosed.current = true;
+                  dispatch({ type: 'kan', kind });
+                }}
                 onCancel={() => {
-                  kanCancelled.current = true;
+                  kanChoiceClosed.current = true;
                   dismiss();
                 }}
               />

@@ -17,6 +17,10 @@ npm run build      # static site in dist/, served from /tanyao/
 npm run preview    # serve the build at http://localhost:4173/tanyao/
 ```
 
+A hand can be dealt again from its address, e.g.
+`/tanyao/?level=riichi&seed=123`. The level is `baby`, `junior`, `family`,
+`riichi` or `riichi-fu`.
+
 ## Checks
 
 ```sh
@@ -49,11 +53,11 @@ browser tests alone.
 
 ## Adding a level
 
-The levels are data in `src/rules/levels.ts`. To finish one, add its yaku to
-`YAKU_RULES` (`scoring.ts`) and `YAKU_REFERENCE` (`reference.ts`), add any new
-moves to `round.ts`, and set `available: true`. A yakuman is a rule with
-`yakuman: true`: it stands alone, without ordinary yaku or dora. Tests check that an available
-level has every entry.
+The levels are data in `src/rules/levels.ts`, and every one listed there can be
+played. A new one also needs its yaku in `YAKU_RULES` (`scoring.ts`) and
+`YAKU_REFERENCE` (`reference.ts`), and any new moves in `round.ts`. A yakuman is
+a rule with `yakuman: true`: it stands alone, without ordinary yaku or dora.
+Tests check that each level has every entry.
 
 ## Chosen tiles in browser tests
 

@@ -68,12 +68,8 @@
   cursor: pointer;
 }
 
-.level:hover:not([aria-disabled]) {
+.level:hover {
   background: rgb(243 236 217 / 0.06);
-}
-
-.level[aria-disabled] {
-  cursor: default;
 }
 
 .level__number {
@@ -110,21 +106,9 @@
   color: var(--accent);
 }
 
-.level[aria-disabled] :is(.level__name, .level__number) {
-  color: var(--mist);
-}
-
-.level[aria-disabled] .level__note {
-  color: var(--mist);
-}
-
 .level__emblem {
   display: flex;
   gap: 1px;
-}
-
-.level[aria-disabled] .level__emblem {
-  opacity: 0.4;
 }
 
 @media (orientation: landscape) and (min-width: 44rem) {
