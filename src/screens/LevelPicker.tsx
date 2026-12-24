@@ -46,8 +46,7 @@ export function LevelPicker({
             <button
               type="button"
               className="level"
-              aria-disabled={!level.available || undefined}
-              onClick={() => level.available && onChoose(level.id)}
+              onClick={() => onChoose(level.id)}
               aria-describedby={`level-${level.id}`}
               aria-label={`${level.number}. ${level.name}`}
             >
@@ -57,7 +56,6 @@ export function LevelPicker({
               <span className="level__text" id={`level-${level.id}`}>
                 <span className="level__title">
                   <span className="level__name">{level.name}</span>
-                  {!level.available && <span className="level__note">Not yet available</span>}
                   {level.id === last && <span className="level__note">Played last</span>}
                 </span>
                 <span className="level__summary">{level.summary}</span>

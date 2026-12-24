@@ -69,7 +69,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   honitsu: {
     explanation:
-      'Tiles of one suit, with at least one honour.',
+      'Only one suit and honours, with at least one honour.',
     example: '123s 567s 999s 777z 66z',
   },
   chinitsu: {
@@ -139,7 +139,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   'yakuhai-seat-wind': {
     explanation:
-      'A triplet of your own seat wind. The wind marked Seat above the table is yours: here it is East.',
+      'A triplet of your own seat wind. The wind marked Seat above the table is yours. In the example it is East.',
     example: '111z 234m 456p 789s 55m',
   },
   'yakuhai-round-wind': {

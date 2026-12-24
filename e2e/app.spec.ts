@@ -115,8 +115,10 @@ test('with two Kans to choose from, the player picks one', async ({ page }) => {
   await expect(kanButton).toBeFocused();
 
   await kanButton.click();
-  await choice.getByRole('button', { name: `Kan of ${name('2p')}` }).click();
+  await choice.getByRole('button', { name: `Kan of ${name('2p')}` }).press('Enter');
   await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(1);
+  // By keyboard, focus is not lost with the choice.
+  await expect(kanButton).toBeFocused();
   await kanButton.click();
   await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(2);
   await kanButton.click();

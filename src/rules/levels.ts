@@ -11,8 +11,6 @@ export interface LevelConfig {
   readonly name: string;
   /** What the level is, or adds to the one before, in the picker. */
   readonly summary: string;
-  /** Whether the level is finished and can be chosen. */
-  readonly available: boolean;
   /** Kinds in play, four of each. */
   readonly kinds: readonly TileKind[];
   /** Tiles held before drawing. */
@@ -97,7 +95,6 @@ const baby: LevelConfig = {
   number: 1,
   name: 'Baby',
   summary: 'Three suits. Make three melds and a pair.',
-  available: true,
   kinds: SUITED_KINDS,
   handSize: 10,
   melds: 3,
@@ -119,7 +116,6 @@ const junior: LevelConfig = {
   number: 2,
   name: 'Junior',
   summary: 'Adds dragons, longer hands, Seven Pairs and dora.',
-  available: true,
   kinds: [...SUITED_KINDS, ...DRAGON_KINDS],
   handSize: 13,
   melds: 4,
@@ -134,7 +130,6 @@ const family: LevelConfig = {
   number: 3,
   name: 'Family',
   summary: 'Adds the closed Kan and many more yaku.',
-  available: true,
   closedKan: true,
   yaku: FAMILY_YAKU,
 };
@@ -145,7 +140,6 @@ const riichi: LevelConfig = {
   number: 4,
   name: 'Riichi',
   summary: 'Adds winds, a seat wind and Thirteen Orphans.',
-  available: true,
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,

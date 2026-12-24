@@ -6,20 +6,19 @@ import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
 
-const available = LEVELS.filter((level) => level.available);
 
-test('only finished levels can be chosen', () => {
-  expect(available.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi', 'riichi-fu']);
+test('there are five levels', () => {
+  expect(LEVELS.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi', 'riichi-fu']);
 });
 
-test.each(available)('$name has a rule and a reference entry for each of its yaku', (level) => {
+test.each(LEVELS)('$name has a rule and a reference entry for each of its yaku', (level) => {
   for (const id of level.yaku) {
     expect(YAKU_RULES[id]).toBeDefined();
     expect(YAKU_REFERENCE[id]).toBeDefined();
   }
 });
 
-describe.each(available)('the $name examples', (level) => {
+describe.each(LEVELS)('the $name examples', (level) => {
   test.each(level.yaku)('for %s has it', (id) => {
     const hand = exampleHand(yakuExample(level, id));
     const tiles = hand.concealed;

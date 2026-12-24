@@ -2,7 +2,6 @@
 import {
   dealRound,
   fixedDeal,
-  getLevel,
   isLevelId,
   type Deal,
   type FixedDeal,
@@ -12,11 +11,8 @@ import {
 
 declare global {
   interface Window {
-    /**
-     * Set by browser tests before the app loads, so the first hands dealt use
-     * chosen tiles. It may name an unfinished level, to check layouts.
-     */
-    tanyaoTest?: { readonly level?: LevelId; readonly deals: readonly FixedDeal[] };
+    /** Set by browser tests before the app loads, so the first hands dealt use chosen tiles. */
+    tanyaoTest?: { readonly deals: readonly FixedDeal[] };
   }
 }
 
@@ -50,12 +46,11 @@ export function rememberLevel(level: LevelId): void {
 
 export const newSeed = () => Math.floor(Math.random() * 1_000_000);
 
-/** The round named by `?level=baby&seed=123`, if it names one that can be played. */
+/** The round named by `?level=baby&seed=123`, if it names a level. */
 export function roundFromUrl(search: string): Pick<RoundSpec, 'level' | 'seed'> | null {
   const params = new URLSearchParams(search);
   const level = params.get('level');
   if (!level || !isLevelId(level)) return null;
-  if (!getLevel(level).available && testHook()?.level !== level) return null;
   const seed = Number(params.get('seed') ?? NaN);
   return { level, seed: Number.isInteger(seed) ? seed : newSeed() };
 }
