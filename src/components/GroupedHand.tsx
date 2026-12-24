@@ -44,12 +44,10 @@ function orphanFamilies(win: Grouped) {
 export function GroupedHand({
   win,
   label,
-  showNames,
   still = false,
 }: {
   win: Grouped;
   label: string;
-  showNames: boolean;
   /** A picture of a hand past, whose tiles do not travel. */
   still?: boolean;
 }) {
@@ -61,7 +59,7 @@ export function GroupedHand({
   const tiles = laid.flatMap((group) => group.tiles);
   const kans = reading.shape === 'standard' ? reading.melds.filter((m) => m.type === 'kan') : [];
   const show = (tile: TileModel, faceDown: boolean, tabIndex: number) => {
-    const props = { drawn: tile.id === win.winningTile.id, showName: showNames, tabIndex };
+    const props = { drawn: tile.id === win.winningTile.id, tabIndex };
     return still ? (
       <Tile key={tile.id} kind={faceDown ? undefined : tile.kind} faceDown={faceDown} {...props} />
     ) : (

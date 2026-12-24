@@ -51,6 +51,7 @@ const READY: FixedDeal = { hand: '345p666s78s99p', draws: '1m2m6s' };
 
 test('a hand of best discards, with a Riichi that could have been declared', async ({ page }) => {
   await open(page, READY);
+  await page.getByText('Names on hover').click();
   await tsumogiri(page, 2);
   await button(page, 'Win').click();
   await expect(summary(page)).toContainText('100% hand efficiency');
@@ -81,10 +82,10 @@ test('a hand of best discards, with a Riichi that could have been declared', asy
   await expect(useful.getByRole('img')).toHaveCount(3);
   await expect(useful).toHaveText('×2 unseen×1 unseen×4 unseen');
   await expect(review(page).getByRole('region', { name: 'Best' })).toHaveCount(0);
-  // Names can be asked for here as anywhere.
+  // Names follow the switch here as anywhere.
   await useful.getByRole('img').first().focus();
   await page.keyboard.press('ArrowRight');
-  await expect(review(page).locator('.tile__name--float')).toHaveText(name('6s'));
+  await expect(review(page).locator('.tile__name')).toHaveText(name('6s'));
   await fits(page);
   await rows(page).first().click();
   await expect(rows(page).first()).toHaveAttribute('aria-expanded', 'false');
@@ -199,7 +200,8 @@ test('a win before any discard leaves nothing to review', async ({ page }) => {
 });
 
 test('nothing of the review is there during play', async ({ page }) => {
-  await open(page, { hand: '345p666s789s9p', draws: '9p1m2m' });
+  // Every draw thrown straight back is a best discard, so nothing is told.
+  await open(page, { hand: '345p666s78s99p', draws: '1m2m3m4m' });
   await tsumogiri(page, 3);
   // Everything in the page, shown or only read out.
   const said = await page.evaluate(() =>
@@ -208,7 +210,7 @@ test('nothing of the review is there during play', async ({ page }) => {
       ...[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')),
     ].join(' '),
   );
-  expect(said).not.toMatch(/efficien|useful|missed|from ready|\bbest\b/i);
+  expect(said).not.toMatch(/efficien|useful|missed|from ready|\bbest\b|complete hand/i);
   await expect(page.locator('.review, .review-summary')).toHaveCount(0);
 });
 

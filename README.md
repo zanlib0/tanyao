@@ -41,7 +41,8 @@ browser tests alone.
   parts, `src/tiles/` the `Tile` component and the art.
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
   their hand in (`order`), the URL, remembered level and test walls (`session`),
-  and the review's history entry (`useReviewHistory`).
+  what is shown after a discard that was not the best (`useFeedback`), and the
+  review's history entry (`useReviewHistory`).
 - `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
   stylesheet takes them from there.
 - `src/motion/travel.ts`: moves tiles between places. Any element with

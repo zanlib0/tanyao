@@ -3,7 +3,7 @@ import { Tile } from '../tiles/Tile';
 import { kanFaceDown } from './Kans';
 
 /** An illustration: tiles from notation, with a gap at each space. Four alike are a Kan. */
-export function TileGroups({ notation, showNames }: { notation: string; showNames: boolean }) {
+export function TileGroups({ notation }: { notation: string}) {
   return (
     <span className="groups">
       {notation.split(' ').map((group, index) => {
@@ -18,7 +18,6 @@ export function TileGroups({ notation, showNames }: { notation: string; showName
                   key={at}
                   kind={down ? undefined : kind}
                   faceDown={down}
-                  showName={showNames}
                   tabIndex={index + at === 0 ? 0 : -1}
                 />
               );

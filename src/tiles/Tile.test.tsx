@@ -15,7 +15,7 @@ test('a face is labelled with its name', () => {
 });
 
 test('a face-down tile gives nothing away', () => {
-  const html = renderToStaticMarkup(<Tile kind="7z" faceDown showName />);
+  const html = renderToStaticMarkup(<Tile kind="7z" faceDown />);
   expect(html).toContain('aria-label="face-down tile"');
   expect(html).not.toContain('chun');
   expect(html).not.toContain('<img');

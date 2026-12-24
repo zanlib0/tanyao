@@ -11,6 +11,7 @@ import {
 import { getLevel, type LevelId } from './rules';
 import { LevelPicker } from './screens/LevelPicker';
 import { Table } from './screens/Table';
+import { NamesOnHover } from './tiles/names';
 
 function initialRound(): RoundSpec | null {
   const named = typeof window === 'undefined' ? null : roundFromUrl(window.location.search);
@@ -19,7 +20,7 @@ function initialRound(): RoundSpec | null {
 
 export function App() {
   const [round, setRound] = useState(initialRound);
-  const [showNames, setShowNames] = useState(false);
+  const [namesOnHover, setNamesOnHover] = useState(false);
 
   useEffect(() => {
     if (round) rememberLevel(round.level);
@@ -55,17 +56,18 @@ export function App() {
     return <LevelPicker last={typeof window === 'undefined' ? null : lastLevel()} onChoose={choose} />;
   }
   return (
-    <Table
-      key={`${round.level}:${round.seed}:${round.hand}`}
-      level={level}
-      deal={deal}
-      showNames={showNames}
-      onShowNames={setShowNames}
-      onAgain={() => setRound({ level: round.level, seed: newSeed(), hand: round.hand + 1 })}
-      onLevels={() => {
-        window.history.pushState(null, '', urlFor(null));
-        setRound(null);
-      }}
-    />
+    <NamesOnHover value={namesOnHover}>
+      <Table
+        key={`${round.level}:${round.seed}:${round.hand}`}
+        level={level}
+        deal={deal}
+        onNamesOnHover={setNamesOnHover}
+        onAgain={() => setRound({ level: round.level, seed: newSeed(), hand: round.hand + 1 })}
+        onLevels={() => {
+          window.history.pushState(null, '', urlFor(null));
+          setRound(null);
+        }}
+      />
+    </NamesOnHover>
   );
 }

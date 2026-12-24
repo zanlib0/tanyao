@@ -8,6 +8,8 @@
   --ivory: #f3ecd9;
   --mist: #b7c8bd;
   --accent: #e9b265;
+  /* A discard that cost something. */
+  --hurt: rgb(216 62 44 / 0.92);
   --ink: #132620;
   --tooltip: #0a1915;
 

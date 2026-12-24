@@ -8,11 +8,9 @@ export const kanFaceDown = (index: number) => index === 1 || index === 2;
 /** The closed Kans, set apart from the hand. */
 export function Kans({
   kans,
-  showNames,
   tabIndex,
 }: {
   kans: readonly (readonly TileModel[])[];
-  showNames: boolean;
   /** For a place among all the Kan tiles, when the caller rows them with others. */
   tabIndex?: (index: number) => number;
 }): ReactNode {
@@ -23,7 +21,6 @@ export function Kans({
           key={tile.id}
           tile={tile}
           faceDown={kanFaceDown(index)}
-          showName={showNames}
           tabIndex={tabIndex?.(at * 4 + index) ?? 0}
         />
       ))}

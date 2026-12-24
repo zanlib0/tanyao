@@ -8,7 +8,7 @@ export function NamesSwitch({ on, onChange }: { on: boolean; onChange: (on: bool
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className="switch__track" aria-hidden="true" />
-      Show all names
+      Names on hover
     </label>
   );
 }

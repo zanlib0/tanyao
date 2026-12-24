@@ -16,7 +16,7 @@ export function Hand({
   hand,
   drawn,
   order,
-  showNames,
+  best,
   onDiscard,
   onArrange,
 }: {
@@ -24,7 +24,8 @@ export function Hand({
   drawn: Tile | null;
   /** The ids of the tiles placed in the hand, left to right. */
   order: readonly number[];
-  showNames: boolean;
+  /** The tiles that would have been better to discard, for a while after. */
+  best: { readonly ids: readonly number[]; readonly leaving: boolean } | null;
   onDiscard: (tile: Tile) => void;
   /** Moves a tile to a position in the hand; null leaves the order as it is. */
   onArrange: (id: number, to: number | null, say?: string) => void;
@@ -106,7 +107,7 @@ export function Hand({
       key={tile.id}
       tile={tile}
       drawn={tile.id === drawn?.id}
-      showName={showNames}
+      mark={best?.ids.includes(tile.id) ? (best.leaving ? 'leaving' : 'best') : undefined}
       hushed={dragging}
       tabIndex={tabIndex}
       onPress={() => onDiscard(tile)}
