@@ -125,10 +125,18 @@
   animation-delay: 900ms;
 }
 
+/* With room to spare the discards reach lower, so the call does too. */
+@media (min-width: 60rem) and (min-height: 45rem) {
+  .call--riichi {
+    top: 70%;
+  }
+}
+
+/* On a phone on its side: under Win, clear of it and of the discards. */
 @media (max-height: 30rem) {
   .call--riichi {
-    top: 38%;
-    left: 70%;
+    top: 60%;
+    left: 80%;
   }
 }
 

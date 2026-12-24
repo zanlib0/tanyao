@@ -492,3 +492,95 @@ test.describe('Riichi with fu', () => {
     await fits(page);
   });
 });
+
+/** How many of the player's own tiles are off screen or under something else. */
+const covered = (page: Page) =>
+  page.evaluate(
+    () =>
+      [...document.querySelectorAll('.holding .tile')].filter((tile) => {
+        const box = tile.querySelector('.tile__box')!.getBoundingClientRect();
+        const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return !top || !tile.contains(top);
+      }).length,
+  );
+
+const KANS: FixedDeal = { seat: 'south', hand: '1111z2222p5555s9m', draws: '7z', replacements: '3m4m5m' };
+
+test.describe('small screens', () => {
+  const phone = { width: 360, height: 740 };
+  const onItsSide = { width: 740, height: 360 };
+
+  for (const size of [phone, onItsSide]) {
+    test(`the indicator is called an indicator at ${size.width} wide`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('./?level=riichi&seed=4');
+      await expect(page.getByText('Dora indicator', { exact: true })).toBeVisible();
+      await expect(page.locator('.status__label span')).toBeVisible();
+      await fits(page);
+    });
+  }
+
+  test('a Kan can be chosen by pressing it, on a phone on its side', async ({ page }) => {
+    await page.setViewportSize(onItsSide);
+    await dealWith(page, 'riichi', KANS);
+    await page.getByRole('button', { name: 'Kan', exact: true }).click();
+    await page.getByRole('button', { name: `Kan of ${name('2p')}` }).click();
+    await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(1);
+  });
+
+  test('with names and several Kans, nothing covers the hand or the Kans', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await dealWith(page, 'riichi', KANS);
+    await page.getByText('Show all names').click();
+    const kan = page.getByRole('button', { name: 'Kan', exact: true });
+    const choice = page.getByRole('group', { name: 'Which Kan?' });
+    for (const count of [1, 2, 3]) {
+      await kan.click();
+      if (count < 3) {
+        await expect.poll(() => covered(page)).toBe(0);
+        await choice.getByRole('button', { name: /^Kan of/ }).first().click();
+      }
+      await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(count);
+      await expect.poll(() => covered(page)).toBe(0);
+    }
+  });
+
+  test('the fu build-up is followed down the page', async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
+    await page.goto('./?level=riichi-fu&seed=1');
+    await drawn(page).click();
+    await drawn(page).click();
+    await win(page).click();
+    await expect(page.locator('.working .note')).toBeInViewport({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
+  });
+});
+
+test('a double press on "Play again" discards nothing from the new hand', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await deal(page, { hand: '345p666s789s9p', draws: '9p' });
+  // Where the drawn tile will be in the new hand.
+  const spot = (await drawn(page).boundingBox())!;
+  await win(page).click();
+  const again = page.getByRole('button', { name: 'Play again' });
+  await again.evaluate(
+    (button, box) =>
+      Object.assign(button.style, {
+        position: 'fixed',
+        left: `${box.x}px`,
+        top: `${box.y}px`,
+        width: `${box.width}px`,
+        height: `${box.height}px`,
+        padding: '0',
+      }),
+    spot,
+  );
+  await page.mouse.dblclick(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await expect(hand(page).getByRole('button')).toHaveCount(11);
+  await expect(discards(page)).toHaveCount(0);
+  // A press of its own still discards.
+  await drawn(page).click();
+  await expect(discards(page)).toHaveCount(1);
+});

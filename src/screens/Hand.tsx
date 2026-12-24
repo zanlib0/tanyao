@@ -27,7 +27,15 @@ export function Hand({
     tiles[Math.min(at, tiles.length - 1)]?.focus();
   }, [hand, drawn]);
 
-  const noteKeyboard = (event: MouseEvent) => {
+  /** Whether a press has begun on this hand, and not on the screen before it. */
+  const pressedHere = useRef(false);
+  const press = (event: MouseEvent) => {
+    // A double press on "Play again" must not throw a tile out of the new hand.
+    if (event.detail > 1 && !pressedHere.current) {
+      event.stopPropagation();
+      return;
+    }
+    pressedHere.current = true;
     // A click with no pointer behind it came from the keyboard.
     if (event.detail !== 0) return;
     const tiles = [...root.current!.querySelectorAll('button.tile')];
@@ -36,7 +44,7 @@ export function Hand({
 
   const count = hand.length + (drawn ? 1 : 0);
   return (
-    <div ref={root} onClickCapture={noteKeyboard}>
+    <div ref={root} onClickCapture={press}>
       <Roving className="hand" label="Your hand" count={count} start={count - 1}>
         {(tabIndex) => (
           <>

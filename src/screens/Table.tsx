@@ -68,6 +68,20 @@ export function Table({
   const choice = notice?.reason.code === 'kan-choose' ? notice.reason.kinds : null;
   const replacements = state.deal.replacements.slice(state.kans.length);
 
+  // A new hand starts at the top, wherever the last page was scrolled to.
+  // A block body: in newer browsers scrollTo returns a promise, which is not a cleanup.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Names and Kans can make a phone's page longer than its screen, and the calls
+  // stay at the foot. Scrolled to the end, they cover none of the hand or Kans.
+  const rows = Math.ceil(state.discards.length / 6);
+  const choosing = choice !== null;
+  useLayoutEffect(() => {
+    if (showNames && !over) window.scrollTo(0, document.documentElement.scrollHeight);
+  }, [showNames, over, state.kans.length, rows, choosing]);
+
   useLayoutEffect(() => {
     if (choice || !kanCancelled.current) return;
     kanCancelled.current = false;
@@ -125,8 +139,9 @@ export function Table({
         )}
         {!over && indicators.length > 0 && (
           <div className="status__item status__dora" role="group" aria-label="Dora indicators">
-            <span>
-              Dora<span className="status__long"> indicators</span>
+            {/* Never just "Dora": the dora is the tile after the one shown. */}
+            <span className="status__label">
+              Dora <span>{indicators.length > 1 ? 'indicators' : 'indicator'}</span>
             </span>
             {indicators.map((tile) => (
               <Piece key={tile.id} tile={tile} showName={showNames} />
