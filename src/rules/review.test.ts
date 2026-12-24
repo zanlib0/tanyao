@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
 import { formatTiles } from './notation';
-import { reviewRound, type Outcome, type ReviewEntry } from './review';
+import { handEfficiency, reviewRound, type Outcome, type ReviewEntry } from './review';
 import { act, startRound, type Action, type RoundState } from './round';
 import type { Tile, TileKind } from './tiles';
 import { fixedDeal, type FixedDeal } from './wall';
@@ -227,6 +227,16 @@ describe('seen tiles', () => {
 });
 
 describe('hand efficiency', () => {
+  test('is 100 only when every discard was the best, and 0 only when none scored', () => {
+    const best = Array<number>(11).fill(1);
+    // 99.52 on average, which would round up.
+    expect(handEfficiency([...best, 33 / 35])).toBe(99);
+    expect(handEfficiency([...best, 1])).toBe(100);
+    expect(handEfficiency([...Array<number>(11).fill(0), 0.05])).toBe(1);
+    expect(handEfficiency([0, 0])).toBe(0);
+    expect(handEfficiency([])).toBeNull();
+  });
+
   test('is the average of the scored discards', () => {
     // 100%, then 2 of 6: keeping the second 9p leaves only its two unseen copies.
     let state = turn(start({ hand: NOBETAN, draws: '9p9p' }), '9p');
