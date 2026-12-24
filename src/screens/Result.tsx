@@ -2,7 +2,16 @@ import { useEffect, useRef, type CSSProperties } from 'react';
 import { Call } from '../components/Call';
 import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
-import { tileName, type MissedWin, type RoundState, type Win } from '../rules';
+import {
+  doraFromIndicator,
+  revealedIndicators,
+  revealedUradora,
+  tileName,
+  type MissedWin,
+  type RoundState,
+  type Tile as TileModel,
+  type Win,
+} from '../rules';
 import { Tile } from '../tiles/Tile';
 
 const GROUP_NAMES = { sequence: 'Sequence', triplet: 'Triplet', kan: 'Kan' } as const;
@@ -16,10 +25,11 @@ function groupName(win: Win, index: number): string {
 
 function WinningHand({ win, showNames }: { win: Win; showNames: boolean }) {
   const tiles = win.groups.flat();
+  const { reading } = win.score;
   return (
     <Roving className="reveal" label="Winning hand" count={tiles.length}>
-      {(tabIndex) =>
-        win.groups.map((group, index) => (
+      {(tabIndex) => {
+        const groups = win.groups.map((group, index) => (
           <div className="reveal__group" key={index} data-group={index}>
             <div className="group">
               {group.map((tile) => (
@@ -34,14 +44,60 @@ function WinningHand({ win, showNames }: { win: Win; showNames: boolean }) {
             </div>
             <span className="reveal__label">{groupName(win, index)}</span>
           </div>
-        ))
-      }
+        ));
+        // In a long hand the pair wraps with the last meld, never on its own.
+        if (reading.shape !== 'standard' || reading.melds.length < 4) return groups;
+        return [
+          ...groups.slice(0, -2),
+          <div className="reveal__tail" key="tail">
+            {groups.slice(-2)}
+          </div>,
+        ];
+      }}
     </Roving>
   );
 }
 
-function Scoring({ win }: { win: Win }) {
+function Indicators({
+  label,
+  tiles,
+  hidden,
+  showNames,
+}: {
+  label: string;
+  tiles: readonly TileModel[];
+  /** Turned over only now. */
+  hidden?: boolean;
+  showNames: boolean;
+}) {
+  return (
+    <div
+      className={hidden ? 'indicators__item indicators__item--turned' : 'indicators__item'}
+      role="group"
+      aria-label={`${label} indicators`}
+    >
+      <span>{label} indicator</span>
+      {tiles.map((tile) => (
+        <span className="indicators__row" key={tile.id}>
+          <Piece tile={tile} showName={showNames} />
+          <span>for {tileName(doraFromIndicator(tile.kind))}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
   const { score } = win;
+  const rows = [
+    ...score.yaku.map(({ name, han, times }) => ({
+      name: times > 1 ? `${name} × ${times}` : name,
+      han,
+    })),
+    ...(score.dora > 0 ? [{ name: 'Dora', han: score.dora }] : []),
+    // Listed even at nothing once turned over, so it is seen to have been counted.
+    ...(uradora ? [{ name: 'Uradora', han: score.uradora }] : []),
+  ];
   return (
     <>
       <p className="points-paid">
@@ -52,15 +108,15 @@ function Scoring({ win }: { win: Win }) {
       </p>
       <table className="yaku" aria-label="Yaku">
         <tbody>
-          {score.yaku.map((yaku, index) => (
-            <tr key={yaku.id} style={{ '--order': index } as CSSProperties}>
-              <th scope="row">{yaku.name}</th>
-              <td>{yaku.han} han</td>
+          {rows.map((row, index) => (
+            <tr key={row.name} style={{ '--order': index } as CSSProperties}>
+              <th scope="row">{row.name}</th>
+              <td>{row.han} han</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
-          <tr style={{ '--order': score.yaku.length } as CSSProperties}>
+          <tr style={{ '--order': rows.length } as CSSProperties}>
             <th scope="row">Total</th>
             <td>{score.han} han</td>
           </tr>
@@ -121,6 +177,8 @@ export function Result({
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   const { win } = state;
+  const dora = revealedIndicators(state);
+  const uradora = revealedUradora(state);
   return (
     <div className="result">
       <div className="result__head">
@@ -142,7 +200,15 @@ export function Result({
           )}
         </Roving>
       )}
-      {win && <Scoring win={win} />}
+      {dora.length > 0 && (
+        <div className="indicators">
+          <Indicators label="Dora" tiles={dora} showNames={showNames} />
+          {uradora.length > 0 && (
+            <Indicators label="Uradora" tiles={uradora} hidden showNames={showNames} />
+          )}
+        </div>
+      )}
+      {win && <Scoring win={win} uradora={uradora.length > 0} />}
       <div className="actions">
         <button type="button" className="button button--primary" onClick={onAgain}>
           Play again

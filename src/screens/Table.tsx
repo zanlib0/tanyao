@@ -61,7 +61,14 @@ export function Table({
   return (
     <main
       ref={root}
-      className={['table', over && 'table--over', showNames && 'table--named'].filter(Boolean).join(' ')}
+      className={[
+        'table',
+        level.melds > 3 && 'table--long',
+        over && 'table--over',
+        showNames && 'table--named',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       style={{ '--hand-size': level.handSize } as React.CSSProperties}
       // A held key must not discard tile after tile.
       onKeyDownCapture={(event) => {
@@ -85,7 +92,7 @@ export function Table({
             <Tile kind={WIND_TILES[deal.seat]} showName={showNames} />
           </div>
         )}
-        {indicators.length > 0 && (
+        {!over && indicators.length > 0 && (
           <div className="status__item" role="group" aria-label="Dora indicators">
             <span>Dora indicators</span>
             {indicators.map((tile) => (

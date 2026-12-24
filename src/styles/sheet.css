@@ -109,3 +109,20 @@
     border-radius: 1rem 0 0 1rem;
   }
 }
+
+.dora-guide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dora-guide li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--mist);
+  font-size: var(--text-small);
+}

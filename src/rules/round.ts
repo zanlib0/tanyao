@@ -128,6 +128,12 @@ export function revealedIndicators(state: RoundState): readonly Tile[] {
   return state.level.dora ? state.deal.doraIndicators.slice(0, 1) : [];
 }
 
+/** The uradora indicators, turned only once a hand is won after Riichi. */
+export function revealedUradora(state: RoundState): readonly Tile[] {
+  if (!state.win || !state.riichi || !state.level.dora) return [];
+  return state.deal.uraIndicators.slice(0, revealedIndicators(state).length);
+}
+
 const accept = (state: RoundState): ActionResult => ({ ok: true, state });
 
 const refuse = (reason: RefusalReason, message: string): ActionResult => ({
@@ -249,7 +255,12 @@ function declareWin(state: RoundState, drawn: Tile): ActionResult {
   const score = scoreHand(
     hand,
     drawn.kind,
-    { selfDrawn: true, riichi: state.riichi !== null },
+    {
+      selfDrawn: true,
+      riichi: state.riichi !== null,
+      doraIndicators: kindsOf(revealedIndicators(state)),
+      uraIndicators: kindsOf(state.deal.uraIndicators.slice(0, revealedIndicators(state).length)),
+    },
     state.level,
   );
   if (!score) {

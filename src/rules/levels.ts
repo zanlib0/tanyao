@@ -119,7 +119,7 @@ const junior: LevelConfig = {
   number: 2,
   name: 'Junior',
   summary: 'Adds dragons, longer hands, Seven Pairs and dora.',
-  available: false,
+  available: true,
   kinds: [...SUITED_KINDS, ...DRAGON_KINDS],
   handSize: 13,
   melds: 4,

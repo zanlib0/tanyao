@@ -399,3 +399,52 @@
     row-gap: 0;
   }
 }
+
+/*
+ * Four melds on a narrow, upright screen: the hand takes two rows, so tiles stay
+ * big enough to read and tap. The drawn tile ends the last row, set apart.
+ */
+@media (orientation: portrait) {
+  @container (max-width: 35.99rem) {
+    .table--long .near {
+      --hand-tile: min(3.25rem, (100cqw - 0.75rem) / 7.6, 7.5dvh);
+    }
+
+    .table--long .river {
+      --tile-width: min(2.25rem, 4.6dvh);
+
+      width: calc(7.4 * var(--tile-width));
+      min-height: calc(3 * (var(--tile-width) * 1.5) + var(--space-4));
+    }
+
+    .table--long .hand {
+      --tile-width: var(--hand-tile);
+
+      flex-flow: row wrap;
+      justify-content: center;
+      align-items: flex-start;
+      align-content: flex-start;
+      gap: var(--space-4) 1px;
+      /* Seven tiles to a row; the half tile more is the drawn tile's gap. */
+      width: calc(7.5 * var(--tile-width) + 8px);
+      min-height: calc(2 * (var(--tile-width) * 1.43) + var(--space-4) + var(--space-2));
+      margin-inline: auto;
+    }
+
+    .table--long .hand__held {
+      display: contents;
+    }
+
+    .table--long .hand__held::after {
+      display: none;
+    }
+
+    .table--long .hand__drawn {
+      order: 3;
+      width: var(--tile-width);
+      min-height: 0;
+      margin-left: calc(var(--tile-width) * 0.5 - 1px);
+      padding-top: 0;
+    }
+  }
+}
