@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
 import { formatTiles } from './notation';
-import { act, drawsLeft, revealedIndicators, revealedUradora, startRound, type Action, type Refusal, type RoundState } from './round';
+import { act, drawsLeft, kanOptions, revealedIndicators, revealedUradora, startRound, type Action, type Refusal, type RoundState } from './round';
 import type { Tile } from './tiles';
 import { dealRound, fixedDeal, type FixedDeal } from './wall';
 
@@ -164,7 +164,7 @@ describe('Riichi', () => {
     expect(state.riichi).toBeNull();
     state = tsumogiri(state);
     expect(state.choosingRiichi).toBe(false);
-    expect(state.riichi).toEqual({ turn: 1 });
+    expect(state.riichi).toMatchObject({ turn: 1 });
     expect(state.discards[0]!.riichi).toBe(true);
     state = play(state, draw, win);
     expect(state.win!.score.yaku.map((y) => y.id)).toEqual(['menzen-tsumo', 'riichi', 'tanyao']);
@@ -251,5 +251,153 @@ describe('dora in a Junior round', () => {
     state = play(state, discard(state.drawn!), draw, win);
     expect(revealedUradora(state)).toEqual([]);
     expect(state.win!.score).toMatchObject({ dora: 3, uradora: 0 });
+  });
+});
+
+describe('closed Kan', () => {
+  const family = getLevel('family');
+  const kan: Action = { type: 'kan' };
+  const yakuIds = (state: RoundState) => state.win!.score.yaku.map((yaku) => yaku.id);
+  // Ready on 6s and 9s, with three 1m.
+  const READY = '111m234p567p78s99p';
+
+  const playTurns = (state: RoundState, turns: number) => {
+    for (let turn = 0; turn < turns; turn++) state = tsumogiri(play(state, draw));
+    return state;
+  };
+
+  test('four tiles are set aside and a replacement drawn without using a draw', () => {
+    let state = play(start({ hand: READY, draws: '1m', replacements: '5z' }, family), draw);
+    const replacement = state.deal.replacements[0]!;
+    state = play(state, kan);
+    expect(state.kans.map(kinds)).toEqual(['1111m']);
+    expect(kinds(state.hand)).toBe('23456799p78s');
+    expect(state.drawn).toEqual(replacement);
+    expect(state.phase).toBe('awaiting-discard');
+    expect(state.drawsUsed).toBe(1);
+    expect(drawsLeft(state)).toBe(16);
+    state = tsumogiri(state);
+    expect(state.discards).toMatchObject([{ turn: 1 }]);
+  });
+
+  test('a Kan may use four tiles already held, and the drawn tile joins the hand', () => {
+    const state = play(start({ hand: '1111m234p567p8s99p', draws: '7s' }, family), draw, kan);
+    expect(state.kans.map(kinds)).toEqual(['1111m']);
+    expect(kinds(state.hand)).toBe('23456799p78s');
+  });
+
+  test('a Rinshan win, with the Kan among the groups', () => {
+    const state = play(start({ hand: READY, draws: '1m', replacements: '6s' }, family), draw, kan, win);
+    expect(yakuIds(state)).toEqual(['menzen-tsumo', 'rinshan']);
+    expect(state.win!.groups.map(kinds)).toEqual(['1111m', '234p', '567p', '678s', '99p']);
+    expect(new Set(state.win!.groups.flat().map((tile) => tile.id)).size).toBe(15);
+  });
+
+  test('with more than one Kan possible, the player chooses', () => {
+    let state = play(start({ hand: '1111m2222p567s9s9p', draws: '7z' }, family), draw);
+    expect(kanOptions(state)).toEqual(['1m', '2p']);
+    expect(refusal(state, kan).reason).toEqual({ code: 'kan-choose', kinds: ['1m', '2p'] });
+    state = play(state, { type: 'kan', kind: '2p' });
+    expect(state.kans.map(kinds)).toEqual(['2222p']);
+    expect(kanOptions(state)).toEqual(['1m']);
+    state = play(state, kan);
+    expect(state.kans.map(kinds)).toEqual(['2222p', '1111m']);
+  });
+
+  test('without four identical tiles it is refused', () => {
+    const state = play(start({ hand: READY, draws: '5z' }, family), draw);
+    expect(refusal(state, kan)).toMatchObject({
+      reason: { code: 'kan-none' },
+      message: 'A Kan needs four identical tiles in your hand.',
+    });
+    expect(refusal(state, { type: 'kan', kind: '1m' }).reason).toEqual({ code: 'kan-none' });
+  });
+
+  test('levels without Kan refuse it', () => {
+    const state = play(start({ hand: '111345666p9s', draws: '1p' }), draw);
+    expect(refusal(state, kan).reason).toEqual({ code: 'kan-not-in-level' });
+  });
+
+  test('refused while choosing a Riichi discard', () => {
+    const state = play(start({ hand: READY, draws: '1m' }, family), draw, riichi);
+    expect(refusal(state, kan).reason).toEqual({ code: 'kan-choosing-riichi' });
+  });
+
+  test('refused when no draws remain', () => {
+    let state = playTurns(start({ hand: '1111m47m258p369s1p' }, family), 16);
+    state = play(state, draw);
+    expect(drawsLeft(state)).toBe(0);
+    expect(refusal(state, kan).reason).toEqual({ code: 'kan-no-draws-left' });
+  });
+
+  test('after Riichi, the drawn tile may make a Kan that keeps the waits', () => {
+    let state = play(start({ hand: READY, draws: '5z1m', replacements: '6s' }, family), draw, riichi);
+    state = play(state, discard(state.drawn!), draw, kan, win);
+    // The Kan ends Ippatsu; Riichi on the first turn stays Double Riichi.
+    expect(yakuIds(state)).toEqual(['menzen-tsumo', 'rinshan', 'double-riichi']);
+  });
+
+  test('after Riichi, a Kan that changes the winning tiles is refused', () => {
+    // 3334m waits on 2m, 4m and 5m; without the three 3s only on 4m.
+    let state = play(start({ hand: '3334m789p789s555z', draws: '1p3m' }, family), draw, riichi);
+    state = play(state, discard(state.drawn!), draw);
+    expect(kanOptions(state)).toEqual([]);
+    expect(refusal(state, kan).reason).toEqual({ code: 'kan-changes-waits', kind: '3m' });
+  });
+
+  test('after Riichi, only the tile just drawn may make a Kan', () => {
+    let state = play(start({ hand: '1111m23m567p789s9p', draws: '5z7z' }, family), draw, riichi);
+    state = play(state, discard(state.drawn!), draw);
+    expect(refusal(state, kan).reason).toEqual({ code: 'kan-not-drawn-tile' });
+  });
+
+  test('Ippatsu is a win on the first draw after Riichi', () => {
+    let state = play(start({ hand: READY, draws: '5z6s' }, family), draw, riichi);
+    state = play(state, discard(state.drawn!), draw, win);
+    expect(yakuIds(state)).toEqual(['menzen-tsumo', 'ippatsu', 'double-riichi']);
+
+    state = play(start({ hand: READY, draws: '5z7z6s' }, family), draw, riichi);
+    state = play(tsumogiri(play(state, discard(state.drawn!), draw)), draw, win);
+    expect(yakuIds(state)).not.toContain('ippatsu');
+  });
+
+  test('a Kan after Riichi cancels Ippatsu even if the win comes later', () => {
+    let state = play(start({ hand: READY, draws: '5z1m', replacements: '7z' }, family), draw, riichi);
+    state = play(state, discard(state.drawn!), draw, kan);
+    expect(state.riichi).toMatchObject({ ippatsu: false });
+  });
+
+  test('Double Riichi needs the first turn and no earlier Kan', () => {
+    let state = tsumogiri(play(start({ hand: READY, draws: '5z7z6s' }, family), draw));
+    state = play(state, draw, riichi);
+    state = play(state, discard(state.drawn!), draw, win);
+    expect(yakuIds(state)).toEqual(['menzen-tsumo', 'riichi', 'ippatsu']);
+
+    state = play(start({ hand: READY, draws: '1m6s', replacements: '5z' }, family), draw, kan, riichi);
+    state = play(state, discard(state.drawn!), draw, win);
+    expect(yakuIds(state)).toEqual(['menzen-tsumo', 'riichi', 'ippatsu']);
+  });
+
+  test('Haitei is a win on the last draw', () => {
+    let state = playTurns(start({ hand: READY, draws: '5555z6666z7777z2222m6s' }, family), 16);
+    state = play(state, draw, win);
+    expect(yakuIds(state)).toEqual(['menzen-tsumo', 'haitei']);
+  });
+
+  test('Tenhou is a win on the first draw, but not after a Kan', () => {
+    let state = play(start({ hand: READY, draws: '6s' }, family), draw, win);
+    expect(yakuIds(state)).toEqual(['tenhou']);
+    state = play(start({ hand: READY, draws: '1m', replacements: '6s' }, family), draw, kan, win);
+    expect(yakuIds(state)).not.toContain('tenhou');
+  });
+
+  test('a Kan from a complete hand is remembered as a missed win', () => {
+    let state = play(start({ hand: '1111m23m567p678s9p', draws: '9p' }, family), draw);
+    const drawn = state.drawn!;
+    state = play(state, kan);
+    expect(state.missedWins).toMatchObject([
+      { turn: 1, winningTile: drawn, discarded: null, kan: '1m', kans: [] },
+    ]);
+    expect(state.missedWins[0]!.tiles).toHaveLength(14);
   });
 });

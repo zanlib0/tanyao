@@ -51,7 +51,8 @@ browser tests alone.
 
 The levels are data in `src/rules/levels.ts`. To finish one, add its yaku to
 `YAKU_RULES` (`scoring.ts`) and `YAKU_REFERENCE` (`reference.ts`), add any new
-moves to `round.ts`, and set `available: true`. Tests check that an available
+moves to `round.ts`, and set `available: true`. A yakuman is a rule with
+`yakuman: true`: it stands alone, without ordinary yaku or dora. Tests check that an available
 level has every entry.
 
 ## Chosen tiles in browser tests

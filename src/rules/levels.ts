@@ -134,7 +134,7 @@ const family: LevelConfig = {
   number: 3,
   name: 'Family',
   summary: 'Adds the closed Kan and many more yaku.',
-  available: false,
+  available: true,
   closedKan: true,
   yaku: FAMILY_YAKU,
 };

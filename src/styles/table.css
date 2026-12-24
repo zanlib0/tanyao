@@ -108,6 +108,73 @@
   gap: 1px;
 }
 
+.wall__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1) var(--space-5);
+}
+
+/* The replacement tiles, set apart from the wall as in the dead wall. */
+.wall__dead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.wall__replacements {
+  display: flex;
+  gap: 1px;
+  /* Holds its place as the tiles are taken. */
+  width: calc(4 * var(--tile-width) + 3px);
+}
+
+/* The hand, with any Kans set apart from it. */
+.holding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kans {
+  --tile-width: min(var(--hand-width) * 0.8, (100cqw - 3rem) / 9);
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* Above the hand when the two are stacked. */
+.holding .kans {
+  order: -1;
+}
+
+.actions--choose {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kan-choice {
+  --tile-width: 1.25rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+
+.kan-choice > span {
+  display: inline-flex;
+  pointer-events: none;
+}
+
 /* The near edge of the table: what the player touches. */
 .near {
   display: flex;
@@ -125,7 +192,7 @@
   text-wrap: balance;
 }
 
-.near > div:not(.actions) {
+.near > .holding {
   align-self: stretch;
 }
 
@@ -209,10 +276,29 @@
   font-size: var(--text-large);
 }
 
-/* Wide enough for the drawn tile to sit beside the hand. */
+/* Wide enough for the drawn tile to sit beside the hand, and the Kans beside that. */
 @container (min-width: 36rem) {
+  .near {
+    --hand-tile: min(var(--hand-max), (100cqw - 2rem) / (var(--row-tiles) + 1.6), 10.5dvh);
+  }
+
+  .holding {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+    gap: calc(var(--hand-tile) * 0.6);
+  }
+
+  .holding .kans {
+    --tile-width: var(--hand-tile);
+
+    order: 0;
+    flex-wrap: nowrap;
+    gap: calc(var(--hand-tile) * 0.3);
+  }
+
   .hand {
-    --tile-width: min(var(--hand-max), (100cqw - 2rem) / (var(--hand-size) + 1.6), 10.5dvh);
+    --tile-width: var(--hand-tile);
 
     flex-direction: row;
     justify-content: center;
@@ -303,14 +389,47 @@
     position: absolute;
     top: 6.5rem;
     left: 0;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: 10rem 1fr 10rem;
+    gap: var(--space-2) 0;
     padding-inline: var(--space-3);
     pointer-events: none;
   }
 
   .near .actions .button {
-    flex: 0 1 10rem;
+    grid-column: 1;
+    max-width: none;
     pointer-events: auto;
+  }
+
+  /* Riichi and Kan under one thumb, Win under the other. */
+  .near .actions .button--win {
+    grid-area: 1 / 3;
+  }
+
+  /* The choice lies over the river, on a plate of its own. */
+  .near .actions--choose {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+    top: 6rem;
+    left: 50%;
+    width: max-content;
+    max-width: 100%;
+    min-height: 6rem;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius);
+    background: var(--cloth-deep);
+    box-shadow: var(--shadow-float);
+    transform: translateX(-50%);
+  }
+
+  .holding .kans {
+    padding-bottom: var(--space-2);
+  }
+
+  .wall__foot {
+    gap: var(--space-4);
   }
 
   .message {
@@ -361,7 +480,7 @@
   margin-left: var(--space-3);
 }
 
-.table--named :is(.hand, .river) .piece {
+.table--named :is(.hand, .river, .kans) .piece {
   min-width: 2.75rem;
   justify-content: center;
 }
@@ -417,6 +536,10 @@
       min-height: calc(3 * (var(--tile-width) * 1.5) + var(--space-4));
     }
 
+    .table--long .kans {
+      --tile-width: min(var(--hand-tile) * 0.75, (100cqw - 2rem) / 9.5);
+    }
+
     .table--long .hand {
       --tile-width: var(--hand-tile);
 
@@ -446,5 +569,55 @@
       margin-left: calc(var(--tile-width) * 0.5 - 1px);
       padding-top: 0;
     }
+  }
+}
+
+/* With names out a Kan still stays on one line; its face-down tiles need no room for a name. */
+.kan {
+  flex-wrap: nowrap;
+}
+
+.table--named .kans .piece:has(.tile--back) {
+  min-width: 0;
+}
+
+@media (max-height: 30rem) and (min-width: 36rem) {
+  /* The name sits beside the indicator, clear of the wall below. */
+  .table--named .status .tile {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .table--named .status .tile__name {
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  /* Too wide for one line: the Kans take the next. */
+  .table--named .holding {
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
+  }
+
+  .table--named .holding .kans {
+    flex-wrap: wrap;
+  }
+
+  /* Kans with names leave no room beside the river, so the calls take their own row. */
+  .table--named .near:has(.kans) .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+    padding-block: var(--space-1);
+    background: var(--cloth-deep);
+  }
+
+  .table--named .near:has(.kans) .actions .button {
+    flex: 0 1 10rem;
   }
 }

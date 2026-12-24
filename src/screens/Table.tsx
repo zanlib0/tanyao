@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Call } from '../components/Call';
+import { KanChoice } from '../components/KanChoice';
+import { Kans } from '../components/Kans';
 import { NamesSwitch } from '../components/NamesSwitch';
 import { Piece } from '../components/Piece';
 import { Reference } from '../components/Reference';
@@ -26,9 +28,11 @@ const drawsText = (left: number) =>
 function announcement(state: RoundState): string {
   if (state.phase !== 'awaiting-discard') return '';
   const last = state.discards.at(-1);
+  const kan = state.rinshan ? state.kans.at(-1) : undefined;
   return [
-    last && `Discarded ${tileName(last.tile.kind)}.`,
-    state.drawn && `Drew ${tileName(state.drawn.kind)}.`,
+    kan && `Kan of ${tileName(kan[0]!.kind)}.`,
+    !kan && last && `Discarded ${tileName(last.tile.kind)}.`,
+    state.drawn && `${kan ? 'Replacement tile' : 'Drew'} ${tileName(state.drawn.kind)}.`,
     `${drawsText(drawsLeft(state))}.`,
   ]
     .filter(Boolean)
@@ -52,11 +56,21 @@ export function Table({
 }) {
   const root = useRef<HTMLElement>(null);
   const travel = useTravel(root);
-  const { state, notice, dispatch } = useRound(level, deal, travel);
+  const { state, notice, dispatch, dismiss } = useRound(level, deal, travel);
+  const kanButton = useRef<HTMLButtonElement>(null);
+  const kanCancelled = useRef(false);
   const [guide, setGuide] = useState(false);
   const over = state.phase === 'won' || state.phase === 'drawn-out';
   const left = drawsLeft(state);
   const indicators = revealedIndicators(state);
+  const choice = notice?.reason.code === 'kan-choose' ? notice.reason.kinds : null;
+  const replacements = state.deal.replacements.slice(state.kans.length);
+
+  useLayoutEffect(() => {
+    if (choice || !kanCancelled.current) return;
+    kanCancelled.current = false;
+    kanButton.current?.focus();
+  }, [choice]);
 
   return (
     <main
@@ -69,7 +83,13 @@ export function Table({
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ '--hand-size': level.handSize } as React.CSSProperties}
+      // A Kan is four tiles where three were, and stands a little apart.
+      style={
+        {
+          '--hand-size': level.handSize,
+          '--row-tiles': level.handSize + state.kans.length * 1.5,
+        } as React.CSSProperties
+      }
       // A held key must not discard tile after tile.
       onKeyDownCapture={(event) => {
         if (event.repeat && event.key === 'Enter') event.preventDefault();
@@ -119,11 +139,24 @@ export function Table({
                 <Piece key={tile.id} tile={tile} faceDown />
               ))}
             </div>
-            <p className="wall__count">{drawsText(left)}</p>
+            <div className="wall__foot">
+              <p className="wall__count">{drawsText(left)}</p>
+              {level.closedKan && (
+                <div className="wall__dead" aria-hidden="true">
+                  <span>Kan tiles</span>
+                  <div className="wall__replacements">
+                    {replacements.map((tile) => (
+                      <Piece key={tile.id} tile={tile} faceDown />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <River discards={state.discards} showNames={showNames} />
           {state.riichi && state.riichi.turn === state.discards.at(-1)?.turn && <Call word="Riichi" />}
+          {state.rinshan && <Call key={state.kans.length} word="Kan" />}
 
           <div className="near">
             <p className="message" role="status">
@@ -135,26 +168,58 @@ export function Table({
                 <span>Riichi declared. Your hand is locked.</span>
               ) : null}
             </p>
-            <Hand
-              hand={state.hand}
-              drawn={state.drawn}
-              showNames={showNames}
-              onDiscard={(tile) => dispatch({ type: 'discard', tileId: tile.id })}
-            />
-            <div className="actions">
-              <button
-                type="button"
-                className="button button--call"
-                onClick={() =>
-                  dispatch({ type: state.choosingRiichi ? 'cancel-riichi' : 'riichi' })
-                }
-              >
-                {state.choosingRiichi ? 'Cancel Riichi' : 'Riichi'}
-              </button>
-              <button type="button" className="button button--call" onClick={() => dispatch({ type: 'win' })}>
-                Win
-              </button>
+            <div className="holding">
+              <Hand
+                hand={state.hand}
+                drawn={state.drawn}
+                showNames={showNames}
+                onDiscard={(tile) => dispatch({ type: 'discard', tileId: tile.id })}
+              />
+              {state.kans.length > 0 && (
+                <div className="kans">
+                  <Kans kans={state.kans} showNames={showNames} />
+                </div>
+              )}
             </div>
+            {choice ? (
+              <KanChoice
+                kinds={choice}
+                onChoose={(kind) => dispatch({ type: 'kan', kind })}
+                onCancel={() => {
+                  kanCancelled.current = true;
+                  dismiss();
+                }}
+              />
+            ) : (
+              <div className="actions">
+                <button
+                  type="button"
+                  className="button button--call"
+                  onClick={() =>
+                    dispatch({ type: state.choosingRiichi ? 'cancel-riichi' : 'riichi' })
+                  }
+                >
+                  {state.choosingRiichi ? 'Cancel Riichi' : 'Riichi'}
+                </button>
+                {level.closedKan && (
+                  <button
+                    ref={kanButton}
+                    type="button"
+                    className="button button--call button--kan"
+                    onClick={() => dispatch({ type: 'kan' })}
+                  >
+                    Kan
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="button button--call button--win"
+                  onClick={() => dispatch({ type: 'win' })}
+                >
+                  Win
+                </button>
+              </div>
+            )}
           </div>
         </>
       )}

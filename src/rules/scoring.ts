@@ -5,9 +5,12 @@ import {
   doraFromIndicator,
   isDragon,
   isHonour,
+  isTerminal,
   isTerminalOrHonour,
+  rankOf,
   suitOf,
   type TileKind,
+  type Wind,
 } from './tiles';
 import type { YakuId } from './yaku';
 
@@ -15,6 +18,17 @@ import type { YakuId } from './yaku';
 export interface WinContext {
   readonly selfDrawn: boolean;
   readonly riichi: boolean;
+  /** Riichi on the first turn, with no Kan before it. */
+  readonly doubleRiichi?: boolean;
+  /** The first draw after Riichi, with no Kan since. */
+  readonly ippatsu?: boolean;
+  /** The last draw of the hand. */
+  readonly haitei?: boolean;
+  /** A Kan replacement tile. */
+  readonly rinshan?: boolean;
+  /** The first draw of the hand, with no Kan. */
+  readonly firstDraw?: boolean;
+  readonly seat?: Wind;
   /** The dora indicators turned face up. */
   readonly doraIndicators?: readonly TileKind[];
   /** Counted only after Riichi. */
@@ -37,7 +51,12 @@ export interface YakuRule {
   readonly check: (input: YakuInput) => boolean | number;
   /** Yaku that are not also scored when this one is. */
   readonly replaces?: readonly YakuId[];
+  /** Stands alone: ordinary yaku and dora are not counted beside it. */
+  readonly yakuman?: boolean;
 }
+
+/** What a yakuman counts as, on the han table. */
+export const YAKUMAN_HAN = 14;
 
 export type YakuTable = Readonly<Partial<Record<YakuId, YakuRule>>>;
 
@@ -66,6 +85,43 @@ const outsideHand = (win: WinReading, has: (kind: TileKind) => boolean) =>
   sequenceStarts(win).length > 0 &&
   groupsOf(win).every((group) => group.some(has));
 
+/** Triplets and kans that no discard completed: the winning tile's own only if self-drawn. */
+const concealedTriplets = (win: WinReading, context: WinContext): number =>
+  meldsOf(win).filter(
+    (meld, index) =>
+      meld.type === 'kan' ||
+      (meld.type === 'triplet' &&
+        (context.selfDrawn || (win.shape === 'standard' && win.completes !== index))),
+  ).length;
+
+/** How many pairs of identical sequences there are. */
+function twinSequences(win: WinReading): number {
+  const starts = sequenceStarts(win);
+  return [...new Set(starts)].reduce(
+    (pairs, start) => pairs + Math.floor(starts.filter((other) => other === start).length / 2),
+    0,
+  );
+}
+
+const dragonPair = (win: WinReading) => win.shape === 'standard' && isDragon(win.pair);
+const dragonTriplets = (win: WinReading) => tripletKinds(win).filter(isDragon).length;
+
+const GREEN_KINDS: readonly TileKind[] = ['2s', '3s', '4s', '6s', '8s', '6z'];
+
+/** 1112345678999 of one suit, and any tile of that suit, all in hand. */
+function nineGates({ win, tiles }: YakuInput): boolean {
+  if (win.shape !== 'standard' || win.melds.some((meld) => meld.type === 'kan')) return false;
+  if (tiles.some(isHonour) || suitsIn(tiles).size !== 1) return false;
+  return ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).every(
+    (rank) =>
+      tiles.filter((kind) => rankOf(kind) === rank).length >= (rank === 1 || rank === 9 ? 3 : 1),
+  );
+}
+
+function yakuman(name: string, check: YakuRule['check']): YakuRule {
+  return { name, han: YAKUMAN_HAN, yakuman: true, check };
+}
+
 /** A level scores the entries named in its `yaku` list. */
 export const YAKU_RULES: YakuTable = {
   'menzen-tsumo': { name: 'Menzen Tsumo', han: 1, check: ({ context }) => context.selfDrawn },
@@ -78,7 +134,7 @@ export const YAKU_RULES: YakuTable = {
   'yakuhai-dragon': {
     name: 'Yakuhai',
     han: 1,
-    check: ({ win }) => tripletKinds(win).filter(isDragon).length,
+    check: ({ win }) => dragonTriplets(win),
   },
   chanta: { name: 'Chanta', han: 2, check: ({ win }) => outsideHand(win, isTerminalOrHonour) },
   'sanshoku-doujun': {
@@ -118,6 +174,77 @@ export const YAKU_RULES: YakuTable = {
     replaces: ['honitsu'],
     check: ({ tiles }) => suitsIn(tiles).size === 1 && !tiles.some(isHonour),
   },
+  ippatsu: {
+    name: 'Ippatsu',
+    han: 1,
+    check: ({ context }) => context.riichi && context.ippatsu === true,
+  },
+  haitei: {
+    name: 'Haitei',
+    han: 1,
+    check: ({ context }) => context.selfDrawn && context.haitei === true,
+  },
+  rinshan: {
+    name: 'Rinshan Kaihou',
+    han: 1,
+    check: ({ context }) => context.selfDrawn && context.rinshan === true,
+  },
+  iipeiko: { name: 'Iipeiko', han: 1, check: ({ win }) => twinSequences(win) >= 1 },
+  'double-riichi': {
+    name: 'Double Riichi',
+    han: 2,
+    replaces: ['riichi'],
+    check: ({ context }) => context.riichi && context.doubleRiichi === true,
+  },
+  honroutou: {
+    name: 'Honroutou',
+    han: 2,
+    replaces: ['chanta'],
+    check: ({ tiles }) => tiles.every(isTerminalOrHonour),
+  },
+  'sanshoku-doukou': {
+    name: 'Sanshoku Doukou',
+    han: 2,
+    check: ({ win }) => {
+      const triplets = tripletKinds(win).filter((kind) => !isHonour(kind));
+      return triplets.some((triplet) =>
+        (['m', 'p', 's'] as const).every((suit) =>
+          triplets.includes(`${triplet[0]}${suit}` as TileKind),
+        ),
+      );
+    },
+  },
+  'san-ankou': {
+    name: 'San Ankou',
+    han: 2,
+    check: ({ win, context }) => concealedTriplets(win, context) >= 3,
+  },
+  shousangen: {
+    name: 'Shousangen',
+    han: 2,
+    check: ({ win }) => dragonPair(win) && dragonTriplets(win) === 2,
+  },
+  junchan: {
+    name: 'Junchan',
+    han: 3,
+    replaces: ['chanta'],
+    check: ({ win }) => outsideHand(win, isTerminal),
+  },
+  ryanpeiko: {
+    name: 'Ryanpeiko',
+    han: 3,
+    replaces: ['iipeiko', 'chiitoitsu'],
+    check: ({ win }) => twinSequences(win) >= 2,
+  },
+  tenhou: yakuman(
+    'Tenhou',
+    ({ context }) => context.selfDrawn && context.firstDraw === true && context.seat === 'east',
+  ),
+  suuankou: yakuman('Suuankou', ({ win, context }) => concealedTriplets(win, context) === 4),
+  daisangen: yakuman('Daisangen', ({ win }) => dragonTriplets(win) === 3),
+  chinroutou: yakuman('Chinroutou', ({ tiles }) => tiles.every(isTerminal)),
+  ryuuiisou: yakuman('Ryuuiisou', ({ tiles }) => tiles.every((kind) => GREEN_KINDS.includes(kind))),
+  'chuuren-poutou': yakuman('Chuuren Poutou', nineGates),
 };
 
 export interface ScoredYaku {
@@ -126,6 +253,7 @@ export interface ScoredYaku {
   readonly han: number;
   /** How many times the hand has it: three dragon triplets are Yakuhai three times. */
   readonly times: number;
+  readonly yakuman: boolean;
 }
 
 /** Paid by three imaginary opponents. */
@@ -142,7 +270,9 @@ export interface Score {
   /** Han from dora and from uradora. They are not yaku. */
   readonly dora: number;
   readonly uradora: number;
-  /** Yaku, dora and uradora together. */
+  /** How many yakuman; `yaku` then holds only those, and there is no dora. */
+  readonly yakuman: number;
+  /** Yaku, dora and uradora together; `YAKUMAN_HAN` for a yakuman, however many. */
   readonly han: number;
   readonly payment: Payment;
   /** Whether the hand would still have a yaku if won from another player's discard. */
@@ -151,7 +281,7 @@ export interface Score {
 
 /** Lowest han that earns each number of points, highest first. */
 export const HAN_TABLE: readonly (readonly [han: number, points: number])[] = [
-  [14, 8000],
+  [YAKUMAN_HAN, 8000],
   [11, 6000],
   [8, 4000],
   [6, 3000],
@@ -171,13 +301,19 @@ function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredY
     const rule = rules[id];
     if (!rule) return [];
     const times = Number(rule.check(input));
-    return times > 0 ? [{ id, name: rule.name, han: rule.han * times, times }] : [];
+    if (times <= 0) return [];
+    return [{ id, name: rule.name, han: rule.han * times, times, yakuman: rule.yakuman === true }];
   });
+  if (found.some((yaku) => yaku.yakuman)) return found.filter((yaku) => yaku.yakuman);
   const replaced = new Set(found.flatMap(({ id }) => rules[id]!.replaces ?? []));
   return found.filter(({ id }) => !replaced.has(id));
 }
 
-const totalHan = (yaku: readonly ScoredYaku[]) => yaku.reduce((sum, { han }) => sum + han, 0);
+const countYakuman = (yaku: readonly ScoredYaku[]) => yaku.filter((found) => found.yakuman).length;
+
+/** Several yakuman still count as one on the han table. */
+const totalHan = (yaku: readonly ScoredYaku[]) =>
+  countYakuman(yaku) > 0 ? YAKUMAN_HAN : yaku.reduce((sum, { han }) => sum + han, 0);
 
 const countDora = (tiles: readonly TileKind[], indicators: readonly TileKind[] = []) =>
   indicators.reduce((sum, indicator) => {
@@ -199,17 +335,22 @@ export function scoreHand(
   const wins = winReadings(hand, winningTile, level);
   const tiles = [...hand.concealed, ...(hand.kans ?? []).flatMap((k) => [k, k, k, k])];
 
+  // On a tie the first reading stands, except that more yakuman are told over fewer.
   let best: { reading: WinReading; yaku: ScoredYaku[]; han: number } | null = null;
   for (const win of wins) {
     const yaku = yakuOf({ win, tiles, winningTile, context }, level, rules);
     const han = totalHan(yaku);
-    if (!best || han > best.han) best = { reading: win, yaku, han };
+    const better =
+      !best || han > best.han || (han === best.han && countYakuman(yaku) > countYakuman(best.yaku));
+    if (better) best = { reading: win, yaku, han };
   }
   if (!best) return null;
 
   // The same for every reading, so they never change which one is best.
-  const dora = level.dora ? countDora(tiles, context.doraIndicators) : 0;
-  const uradora = level.dora && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
+  const yakuman = countYakuman(best.yaku);
+  const counted = level.dora && yakuman === 0;
+  const dora = counted ? countDora(tiles, context.doraIndicators) : 0;
+  const uradora = counted && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
   const han = best.han + dora + uradora;
 
   const fromDiscard = { ...context, selfDrawn: false };
@@ -218,6 +359,7 @@ export function scoreHand(
     ...best,
     dora,
     uradora,
+    yakuman,
     han,
     payment: { each, total: each * 3 },
     yakuWithoutSelfDraw: wins.some(

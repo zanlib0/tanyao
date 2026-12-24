@@ -9,6 +9,8 @@ export interface YakuReference {
   readonly example: string;
   /** The same for a level of three melds, where the yaku is on such a level. */
   readonly short?: string;
+  /** Said as well in a level that also scores this other yaku. */
+  readonly beside?: { readonly yaku: YakuId; readonly note: string };
 }
 
 export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = {
@@ -54,6 +56,10 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     explanation:
       'Four triplets and a pair, with no sequences.',
     example: '444m 999s 777m 555p 22s',
+    beside: {
+      yaku: 'suuankou',
+      note: 'Here a four-triplet hand you draw yourself is always Suuankou instead: every triplet in it is concealed, and the yakuman stands alone. So Toitoi never appears in your results.',
+    },
   },
   chiitoitsu: {
     explanation:
@@ -70,6 +76,91 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
       'Tiles of one suit only, with no honours.',
     example: '123s 567s 678s 999s 33s',
   },
+  ippatsu: {
+    explanation:
+      'Win on your first draw after declaring Riichi. A Kan in between cancels it.',
+    example: '123m 456m 789p 555s 44m',
+  },
+  haitei: {
+    explanation:
+      'Win on the last draw of the hand.',
+    example: '123m 456m 789p 555s 44m',
+  },
+  rinshan: {
+    explanation:
+      'Win on the replacement tile you take after a Kan.',
+    example: '123m 456m 789p 555s 44m',
+  },
+  iipeiko: {
+    explanation:
+      'The same sequence twice, in one suit.',
+    example: '223344m 567p 789s 55p',
+  },
+  'double-riichi': {
+    explanation:
+      'Declare Riichi on your very first turn, with no Kan before it. Scored instead of Riichi.',
+    example: '123m 345p 678p 789s 99m',
+  },
+  honroutou: {
+    explanation:
+      'Only 1s, 9s and honours. As Seven Pairs it comes with Chiitoitsu.',
+    example: '11m 99m 11p 99p 11s 55z 77z',
+  },
+  'sanshoku-doukou': {
+    explanation:
+      'The same triplet in all three suits.',
+    example: '333m 333p 333s 456m 99p',
+  },
+  'san-ankou': {
+    explanation:
+      'Three triplets made from your own draws. A closed Kan counts.',
+    example: '111m 444p 777s 234m 99p',
+  },
+  shousangen: {
+    explanation:
+      'Two dragon triplets and a pair of the third dragon. The two triplets also score Yakuhai.',
+    example: '666z 555z 77z 123m 456p',
+  },
+  junchan: {
+    explanation:
+      'Every meld and the pair has a 1 or a 9, and at least one meld is a sequence. Scored instead of Chanta.',
+    example: '123m 789m 99m 123s 111p',
+  },
+  ryanpeiko: {
+    explanation:
+      'Two pairs of identical sequences. Scored instead of Iipeiko and Chiitoitsu.',
+    example: '445566m 112233s 66z',
+  },
+  tenhou: {
+    explanation:
+      'As East, complete your hand on the very first draw, with no Kan.',
+    example: '123m 456m 789p 555s 44m',
+  },
+  suuankou: {
+    explanation:
+      'Four concealed triplets or Kans. A four-triplet hand you draw yourself is always this, so you will not see Toitoi here.',
+    example: '444m 999s 333p 777m 22s',
+  },
+  daisangen: {
+    explanation:
+      'Triplets of all three dragons.',
+    example: '555z 666z 777z 123m 99p',
+  },
+  chinroutou: {
+    explanation:
+      'Only 1s and 9s.',
+    example: '111m 999m 999s 111p 99p',
+  },
+  ryuuiisou: {
+    explanation:
+      'Only the all-green tiles: 2, 3, 4, 6 and 8 of bamboo and the Green dragon. The dragon is not required.',
+    example: '222s 234s 666s 888s 66z',
+  },
+  'chuuren-poutou': {
+    explanation:
+      'Nine Gates: 1112345678999 in one suit and any one more tile of it, with no Kan.',
+    example: '1112345678999s 5s',
+  },
 };
 
 /** The example of a yaku that fits the level's hand. */
@@ -82,6 +173,9 @@ export function yakuExample(level: LevelConfig, id: YakuId): string {
 export function shapeExample(level: LevelConfig): string {
   return level.melds === 3 ? '345p 666s 789s 99p' : '123m 345p 666s 789s 99p';
 }
+
+/** A closed Kan as it is set down: the two middle tiles face down. */
+export const KAN_EXAMPLE: TileKind = '7z';
 
 export const SEVEN_PAIRS_EXAMPLE = '33m 88m 22p 66p 44s 99s 77z';
 

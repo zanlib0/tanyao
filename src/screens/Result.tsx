@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { Call } from '../components/Call';
+import { kanFaceDown, Kans } from '../components/Kans';
 import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
 import {
@@ -32,10 +33,11 @@ function WinningHand({ win, showNames }: { win: Win; showNames: boolean }) {
         const groups = win.groups.map((group, index) => (
           <div className="reveal__group" key={index} data-group={index}>
             <div className="group">
-              {group.map((tile) => (
+              {group.map((tile, at) => (
                 <Piece
                   key={tile.id}
                   tile={tile}
+                  faceDown={group.length === 4 && kanFaceDown(at)}
                   drawn={tile.id === win.winningTile.id}
                   showName={showNames}
                   tabIndex={tabIndex(tiles.indexOf(tile))}
@@ -90,13 +92,13 @@ function Indicators({
 function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
   const { score } = win;
   const rows = [
-    ...score.yaku.map(({ name, han, times }) => ({
+    ...score.yaku.map(({ name, han, times, yakuman }) => ({
       name: times > 1 ? `${name} × ${times}` : name,
-      han,
+      value: yakuman ? 'Yakuman' : `${han} han`,
     })),
-    ...(score.dora > 0 ? [{ name: 'Dora', han: score.dora }] : []),
+    ...(score.dora > 0 ? [{ name: 'Dora', value: `${score.dora} han` }] : []),
     // Listed even at nothing once turned over, so it is seen to have been counted.
-    ...(uradora ? [{ name: 'Uradora', han: score.uradora }] : []),
+    ...(uradora && !score.yakuman ? [{ name: 'Uradora', value: `${score.uradora} han` }] : []),
   ];
   return (
     <>
@@ -111,7 +113,7 @@ function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
           {rows.map((row, index) => (
             <tr key={row.name} style={{ '--order': index } as CSSProperties}>
               <th scope="row">{row.name}</th>
-              <td>{row.han} han</td>
+              <td>{row.value}</td>
             </tr>
           ))}
         </tbody>
@@ -122,6 +124,12 @@ function Scoring({ win, uradora }: { win: Win; uradora: boolean }) {
           </tr>
         </tfoot>
       </table>
+      {score.yakuman > 0 && (
+        <p className="note">
+          {score.yakuman > 1 ? 'Several yakuman still count as 14 han.' : 'A yakuman counts as 14 han.'}{' '}
+          Other yaku and dora are not added to it.
+        </p>
+      )}
       <p className="note">
         {score.yakuWithoutSelfDraw
           ? 'Had another player discarded your winning tile, this hand would still have had a yaku.'
@@ -138,12 +146,28 @@ function Missed({ missed, showNames }: { missed: readonly MissedWin[]; showNames
       <h2>{missed.length === 1 ? 'A win you passed by' : 'Wins you passed by'}</h2>
       <ul>
         {missed.map((miss) => (
-          <li key={miss.turn}>
+          <li key={`${miss.turn} ${miss.kan ?? 'discard'}`}>
             <p>
-              On draw {miss.turn} your hand was complete with {tileName(miss.winningTile.kind)}. You
-              discarded {tileName(miss.discarded.kind)}.
+              On draw {miss.turn} your hand was complete with {tileName(miss.winningTile.kind)}. You{' '}
+              {miss.discarded
+                ? `discarded ${tileName(miss.discarded.kind)}`
+                : `declared a Kan of ${tileName(miss.kan!)}`}
+              .
             </p>
             <span className="missed__tiles">
+              {miss.kans.map((kan) => (
+                <span className="group missed__kan" key={kan[0]!.id}>
+                  {kan.map((tile, index) => (
+                    <Tile
+                      key={tile.id}
+                      kind={kanFaceDown(index) ? undefined : tile.kind}
+                      faceDown={kanFaceDown(index)}
+                      showName={showNames}
+                      tabIndex={-1}
+                    />
+                  ))}
+                </span>
+              ))}
               {miss.tiles.map((tile, index) => (
                 <Tile
                   key={tile.id}
@@ -190,13 +214,24 @@ export function Result({
       {win ? (
         <WinningHand win={win} showNames={showNames} />
       ) : (
-        <Roving className="reveal reveal--unfinished" label="Your final hand" count={state.hand.length}>
+        <Roving
+          className="reveal reveal--unfinished"
+          label="Your final hand"
+          count={state.hand.length + state.kans.length * 4}
+        >
           {(tabIndex) => (
-            <div className="group">
-              {state.hand.map((tile, index) => (
-                <Piece key={tile.id} tile={tile} showName={showNames} tabIndex={tabIndex(index)} />
-              ))}
-            </div>
+            <>
+              <div className="group">
+                {state.hand.map((tile, index) => (
+                  <Piece key={tile.id} tile={tile} showName={showNames} tabIndex={tabIndex(index)} />
+                ))}
+              </div>
+              <Kans
+                kans={state.kans}
+                showNames={showNames}
+                tabIndex={(index) => tabIndex(state.hand.length + index)}
+              />
+            </>
           )}
         </Roving>
       )}

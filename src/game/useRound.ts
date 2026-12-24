@@ -1,9 +1,18 @@
 /** One round in React state. All play goes through `dispatch`. */
 import { useCallback, useRef, useState } from 'react';
-import { act, startRound, type Action, type Deal, type LevelConfig, type RoundState } from '../rules';
+import {
+  act,
+  startRound,
+  type Action,
+  type Deal,
+  type LevelConfig,
+  type RefusalReason,
+  type RoundState,
+} from '../rules';
 
 export interface Notice {
   readonly text: string;
+  readonly reason: RefusalReason;
   /** Changes with every refusal, so the same words twice still register. */
   readonly id: number;
 }
@@ -30,7 +39,8 @@ export function useRound(level: LevelConfig, deal: Deal, onChange: () => void) {
     (action: Action) => {
       const result = act(latest.current, action);
       if (!result.ok) {
-        setNotice((previous) => ({ text: result.refusal.message, id: (previous?.id ?? 0) + 1 }));
+        const { message: text, reason } = result.refusal;
+        setNotice((previous) => ({ text, reason, id: (previous?.id ?? 0) + 1 }));
         return;
       }
       onChange();
@@ -41,5 +51,7 @@ export function useRound(level: LevelConfig, deal: Deal, onChange: () => void) {
     [onChange],
   );
 
-  return { state, notice, dispatch };
+  const dismiss = useCallback(() => setNotice(null), []);
+
+  return { state, notice, dispatch, dismiss };
 }

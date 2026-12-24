@@ -2,14 +2,17 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
   DORA_EXAMPLES,
   HAN_TABLE,
+  KAN_EXAMPLE,
   SEVEN_PAIRS_EXAMPLE,
   shapeExample,
   YAKU_REFERENCE,
   YAKU_RULES,
   yakuExample,
   type LevelConfig,
+  type YakuId,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { kanFaceDown } from './Kans';
 import { TileGroups } from './TileGroups';
 
 const WORDS = ['no', 'one', 'two', 'three', 'four'];
@@ -22,6 +25,11 @@ function walk(event: KeyboardEvent<HTMLElement>) {
   const tiles = [...row.querySelectorAll<HTMLElement>('.tile')];
   event.preventDefault();
   tiles[(tiles.indexOf(event.target as HTMLElement) + step + tiles.length) % tiles.length]?.focus();
+}
+
+function besideNote(level: LevelConfig, id: YakuId) {
+  const beside = YAKU_REFERENCE[id]?.beside;
+  return beside && level.yaku.includes(beside.yaku) ? beside.note : null;
 }
 
 /** The level's shape, yaku and points. Mounted only while open. */
@@ -95,16 +103,48 @@ export function Reference({
           </section>
         )}
 
+        {level.closedKan && (
+          <section>
+            <h3>Closed Kan</h3>
+            <p>
+              Four identical tiles in your hand can be declared as a Kan. It counts as a triplet, and
+              you take a replacement tile that does not use up a draw. You need at least one draw
+              remaining. After Riichi, only the tile you just drew can make a Kan, and only if your
+              winning tiles stay the same. The middle two are turned face down:
+            </p>
+            <span className="groups">
+              <span className="group">
+                {[0, 1, 2, 3].map((index) => (
+                  <Tile
+                    key={index}
+                    kind={kanFaceDown(index) ? undefined : KAN_EXAMPLE}
+                    faceDown={kanFaceDown(index)}
+                    showName={showNames}
+                  />
+                ))}
+              </span>
+            </span>
+          </section>
+        )}
+
         <section>
           <h3>Yaku</h3>
-          <p>What a hand scores for. Each is worth a number of han.</p>
+          <p>
+            What a hand scores for. Each is worth a number of han.
+            {level.yaku.some((id) => YAKU_RULES[id]?.yakuman) &&
+              ' A yakuman is the rare best: it counts as 14 han, and other yaku and dora are not added to it.'}
+          </p>
           <ul className="yaku-guide">
             {level.yaku.map((id) => (
               <li key={id}>
                 <h4>
-                  {YAKU_RULES[id]?.name} <span className="han">{YAKU_RULES[id]?.han} han</span>
+                  {YAKU_RULES[id]?.name}{' '}
+                  <span className="han">
+                    {YAKU_RULES[id]?.yakuman ? 'Yakuman' : `${YAKU_RULES[id]?.han} han`}
+                  </span>
                 </h4>
                 <p>{YAKU_REFERENCE[id]?.explanation}</p>
+                {besideNote(level, id) && <p>{besideNote(level, id)}</p>}
                 <TileGroups notation={yakuExample(level, id)} showNames={showNames} />
               </li>
             ))}

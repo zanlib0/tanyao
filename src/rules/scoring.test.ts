@@ -26,7 +26,7 @@ const ids = (result: ReturnType<typeof score>) => result!.yaku.map((yaku) => yak
 describe('Baby yaku', () => {
   test("the sheet's 345p666s789s99p has terminals, so only Menzen Tsumo", () => {
     const result = score('345p666s789s99p', '9p')!;
-    expect(result.yaku).toEqual([{ id: 'menzen-tsumo', name: 'Menzen Tsumo', han: 1, times: 1 }]);
+    expect(result.yaku).toEqual([{ id: 'menzen-tsumo', name: 'Menzen Tsumo', han: 1, times: 1, yakuman: false }]);
     expect(result.payment).toEqual({ each: 300, total: 900 });
     expect(result.yakuWithoutSelfDraw).toBe(false);
   });
@@ -89,7 +89,7 @@ describe('choosing among readings', () => {
       tanyao: { name: 'Twice', han: 2, replaces: ['menzen-tsumo'], check: () => 2 },
     };
     const result = score(hand, '1m', {}, baby, replacing)!;
-    expect(result.yaku).toEqual([{ id: 'tanyao', name: 'Twice', han: 4, times: 2 }]);
+    expect(result.yaku).toEqual([{ id: 'tanyao', name: 'Twice', han: 4, times: 2, yakuman: false }]);
   });
 });
 
@@ -113,7 +113,7 @@ describe('Junior yaku', () => {
     ['Ittsu', '123456789s555m22p', '2p', { ittsu: 2 }],
     ['Toitoi', '444m999s777m555p22s', '2s', { toitoi: 2 }],
     ['Chiitoitsu', '2277s115588p44m66z', '6z', { chiitoitsu: 2 }],
-    // The green dragon triplet of the pair is not there: red is a triplet, green the pair.
+    // The red dragon triplet is also Yakuhai.
     ['Honitsu', '123567999s77766z', '6z', { honitsu: 3, 'yakuhai-dragon': 1 }],
     ['Chinitsu', '12356677899933s', '3s', { chinitsu: 6 }],
   ])('%s', (_, hand, winning, expected) => {
@@ -179,5 +179,128 @@ describe('Junior yaku', () => {
     expect(result.dora).toBe(3);
     expect(ids(result)).toEqual(['menzen-tsumo']);
     expect(result.yakuWithoutSelfDraw).toBe(false);
+  });
+});
+
+describe('Family yaku', () => {
+  const family = getLevel('family');
+  const at = (hand: string, winning: TileKind, context: Partial<WinContext> = {}) =>
+    score(hand, winning, context, family)!;
+  const han = (result: Score) => Object.fromEntries(result.yaku.map((y) => [y.id, y.han]));
+  const tsumo = { 'menzen-tsumo': 1 };
+  // Nothing but Menzen Tsumo on its own.
+  const PLAIN = '123m456m789p555s44m';
+
+  test.each<[string, string, TileKind, Partial<WinContext>, Record<string, number>]>([
+    ['Ippatsu', PLAIN, '4m', { riichi: true, ippatsu: true }, { riichi: 1, ippatsu: 1 }],
+    ['Haitei', PLAIN, '4m', { haitei: true }, { haitei: 1 }],
+    ['Rinshan Kaihou', PLAIN, '4m', { rinshan: true }, { rinshan: 1 }],
+    ['Double Riichi', PLAIN, '4m', { riichi: true, doubleRiichi: true }, { 'double-riichi': 2 }],
+    ['Iipeiko', '112233m456p789s55p', '5p', {}, { iipeiko: 1 }],
+    [
+      'Sanshoku Doukou',
+      '333m333p333s456m99p',
+      '9p',
+      {},
+      { 'sanshoku-doukou': 2, 'san-ankou': 2 },
+    ],
+    ['San Ankou', '111m444p777s234m99p', '9p', {}, { 'san-ankou': 2 }],
+    ['Shousangen', '666555z77z123m456p', '4p', {}, { shousangen: 2, 'yakuhai-dragon': 2 }],
+    ['Honroutou as seven pairs', '1199m1199p11s6677z', '7z', {}, { chiitoitsu: 2, honroutou: 2 }],
+    ['Junchan', '12378999m123s111p', '1p', {}, { junchan: 3 }],
+    ['Ryanpeiko', '445566m112233s66z', '6z', {}, { ryanpeiko: 3 }],
+  ])('%s', (_, hand, winning, context, expected) => {
+    expect(han(at(hand, winning, context))).toEqual({ ...tsumo, ...expected });
+  });
+
+  test.each<[string, string, TileKind, Partial<WinContext>, string]>([
+    ['not the first draw after Riichi', PLAIN, '4m', { riichi: true }, 'ippatsu'],
+    ['draws still left', PLAIN, '4m', {}, 'haitei'],
+    ['a tile from the wall', PLAIN, '4m', {}, 'rinshan'],
+    ['Riichi later than the first turn', PLAIN, '4m', { riichi: true }, 'double-riichi'],
+    ['the same sequence in two suits', '123m123p456p789s55p', '5p', {}, 'iipeiko'],
+    ['the third triplet a number off', '333m333p444s456m99p', '9p', {}, 'sanshoku-doukou'],
+    ['two triplets', '111m444p234s234m99p', '9p', {}, 'san-ankou'],
+    ['no dragon pair', '123m456p555666z44s', '4s', {}, 'shousangen'],
+    ['a pair of 2s', '1199m1199p1122s66z', '6z', {}, 'honroutou'],
+    ['an honour in place of a terminal', '12378999m123s777z', '7z', {}, 'junchan'],
+    ['one pair of identical sequences', '445566m123s456s66z', '6z', {}, 'ryanpeiko'],
+    ['not the first draw', PLAIN, '4m', { seat: 'east' }, 'tenhou'],
+    ['not East', PLAIN, '4m', { firstDraw: true, seat: 'south' }, 'tenhou'],
+    ['a sequence among the triplets', '444m999s333p234m22s', '2s', {}, 'suuankou'],
+    ['one dragon as the pair', '555666z77z123m456p', '4p', {}, 'daisangen'],
+    ['an honour among the terminals', '111m99m999s111p777z', '9m', {}, 'chinroutou'],
+    ['a 7 of bamboo', '222234666777s66z', '6z', {}, 'ryuuiisou'],
+    ['only two 1s', '11223345678999p', '9p', {}, 'chuuren-poutou'],
+  ])('near miss: %s', (_, hand, winning, context, id) => {
+    expect(ids(at(hand, winning, context))).not.toContain(id);
+  });
+
+  test.each<[string, string, TileKind, Partial<WinContext>, string]>([
+    ['won from a discard', PLAIN, '4m', { selfDrawn: false }, 'menzen-tsumo'],
+    ['Riichi never declared', PLAIN, '4m', {}, 'riichi'],
+    ['a pair of dragons only', '123m456m789p555s77z', '7z', {}, 'yakuhai-dragon'],
+    ['melds and a pair', PLAIN, '4m', {}, 'chiitoitsu'],
+  ])('near miss: %s', (_, hand, winning, context, id) => {
+    expect(ids(at(hand, winning, context))).not.toContain(id);
+  });
+
+  test.each<[string, string, TileKind, Partial<WinContext>, string[]]>([
+    ['Tenhou', PLAIN, '4m', { firstDraw: true, seat: 'east' }, ['tenhou']],
+    ['Suuankou', '444m999s333p777m22s', '2s', {}, ['suuankou']],
+    ['Daisangen', '555666777z123m99p', '9p', {}, ['daisangen']],
+    ['Chinroutou', '11199m999s111999p', '9m', {}, ['suuankou', 'chinroutou']],
+    ['Ryuuiisou', '222234666888s66z', '6z', {}, ['ryuuiisou']],
+    ['Ryuuiisou without the dragon', '222234666888s33s', '3s', {}, ['ryuuiisou']],
+    ['Nine Gates', '11123456789995p', '5p', {}, ['chuuren-poutou']],
+    ['Nine Gates on another wait', '11123456789991p', '1p', {}, ['chuuren-poutou']],
+  ])('%s', (_, hand, winning, context, expected) => {
+    const result = at(hand, winning, { ...context, doraIndicators: ['8p'], riichi: true });
+    // A yakuman stands alone: no ordinary yaku and no dora.
+    expect(ids(result)).toEqual(expected);
+    expect(result).toMatchObject({ yakuman: expected.length, han: 14, dora: 0, uradora: 0 });
+    expect(result.payment).toEqual({ each: 8000, total: 24000 });
+  });
+
+  test('an ordinary hand is no yakuman', () => {
+    expect(at(PLAIN, '4m').yakuman).toBe(0);
+  });
+
+  test('a closed Kan counts as a concealed triplet', () => {
+    const kan = scoreHand(
+      { concealed: parseTiles('444p777s234m99p'), kans: ['1m'] },
+      '9p',
+      { selfDrawn: true, riichi: false },
+      family,
+    )!;
+    expect(ids(kan)).toEqual(['menzen-tsumo', 'san-ankou']);
+  });
+
+  test('Nine Gates cannot hold a Kan', () => {
+    const kan = scoreHand(
+      { concealed: parseTiles('23456789995p'), kans: ['1p'] },
+      '5p',
+      { selfDrawn: true, riichi: false },
+      family,
+    )!;
+    expect(ids(kan)).not.toContain('chuuren-poutou');
+  });
+
+  test('without self-draw, a triplet completed by the winning tile is not concealed', () => {
+    // On the triplet only two stay concealed, so nothing is left.
+    expect(at('111m444p777s234m99p', '7s').yakuWithoutSelfDraw).toBe(false);
+    // On the pair all three do.
+    expect(at('111m444p777s234m99p', '9p').yakuWithoutSelfDraw).toBe(true);
+    // Suuankou is lost, San Ankou and Toitoi remain.
+    expect(at('444m999s333p777m22s', '4m').yakuWithoutSelfDraw).toBe(true);
+  });
+
+  test('Haitei, Rinshan and Tenhou need self-draw', () => {
+    const context = { haitei: true, rinshan: true, firstDraw: true, seat: 'east' } as const;
+    expect(at(PLAIN, '4m', context).yakuWithoutSelfDraw).toBe(false);
+  });
+
+  test('four triplets are Suuankou here, and Toitoi never shows', () => {
+    expect(ids(at('444m999s777m555p22s', '2s'))).toEqual(['suuankou']);
   });
 });
