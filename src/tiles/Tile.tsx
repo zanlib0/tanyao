@@ -23,6 +23,8 @@ export interface TileProps {
   hushed?: boolean;
   /** Makes the tile a button. A long press shows the name and does not call this. */
   onPress?: () => void;
+  /** Only a picture, as inside a button: no name, no focus, nothing read out. */
+  picture?: boolean;
   /** What a button tile does, read out in place of the tile's name. */
   label?: string;
   /** Face-up tiles are focusable so the name can be read; override for roving focus. */
@@ -38,6 +40,7 @@ export function Tile({
   drawn = false,
   showName = false,
   hushed = false,
+  picture = false,
   onPress,
   label: action,
   tabIndex = 0,
@@ -150,6 +153,14 @@ export function Tile({
       )}
     </>
   );
+
+  if (picture) {
+    return (
+      <span className={className} aria-hidden="true">
+        {content}
+      </span>
+    );
+  }
 
   if (onPress) {
     return (

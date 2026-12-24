@@ -30,7 +30,13 @@ export function App() {
   useEffect(() => {
     const onPop = () => {
       const named = roundFromUrl(window.location.search);
-      setRound((previous) => named && { ...named, hand: (previous?.hand ?? 0) + 1 });
+      setRound((previous) => {
+        // Still at the same hand, as on the way back from its review.
+        if (previous && named?.level === previous.level && named.seed === previous.seed) {
+          return previous;
+        }
+        return named && { ...named, hand: (previous?.hand ?? 0) + 1 };
+      });
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);

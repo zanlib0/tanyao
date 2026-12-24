@@ -574,13 +574,13 @@
 }
 
 /*
- * Four melds on a narrow, upright screen: the hand takes two rows, so tiles stay
- * big enough to read and tap. The drawn tile ends the last row, set apart.
+ * A narrow, upright screen: the hand takes two rows, so tiles stay big enough to
+ * read and tap. The drawn tile ends the last row, set apart.
  */
 @media (orientation: portrait) {
   @container (max-width: 35.99rem) {
-    .table--long .near {
-      --hand-tile: min(3.25rem, (100cqw - 0.75rem) / 7.6, 7.5dvh);
+    .table .near {
+      --hand-tile: min(3.25rem, (100cqw - 0.75rem) / (var(--per-row) + 0.6), 7.5dvh);
     }
 
     .table--long .river {
@@ -594,7 +594,7 @@
       --tile-width: min(var(--hand-tile) * 0.75, (100cqw - 2rem) / 9.5);
     }
 
-    .table--long .hand {
+    .table .hand {
       --tile-width: var(--hand-tile);
 
       flex-flow: row wrap;
@@ -602,25 +602,25 @@
       align-items: flex-start;
       align-content: flex-start;
       gap: var(--space-4) 1px;
-      /* Seven tiles to a row; the half tile more is the drawn tile's gap. */
-      width: calc((min(7, var(--row-hand)) + 0.5) * var(--tile-width) + 8px);
+      /* Half the hand to a row; the half tile more is the drawn tile's gap. */
+      width: calc((min(var(--per-row), var(--row-hand)) + 0.5) * var(--tile-width) + 8px);
       min-height: calc(2 * (var(--tile-width) * 1.43) + var(--space-4) + var(--space-2));
       margin-inline: auto;
     }
 
-    .table--long .hand__held {
+    .table .hand__held {
       display: contents;
     }
 
-    .table--long .hand__held::after {
+    .table .hand__held::after {
       display: none;
     }
 
-    .table--long .hand__drawn:empty {
+    .table .hand__drawn:empty {
       display: none;
     }
 
-    .table--long .hand__drawn {
+    .table .hand__drawn {
       order: 3;
       width: var(--tile-width);
       min-height: 0;

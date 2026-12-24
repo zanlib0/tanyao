@@ -123,6 +123,8 @@ export function Table({
       style={
         {
           '--hand-size': level.handSize,
+          // For a hand in two rows: half of it, the drawn tile included.
+          '--per-row': Math.ceil((level.handSize + 1) / 2),
           '--row-tiles': level.handSize + state.kans.length * 1.5,
           // Each Kan takes three tiles' places out of the hand.
           '--row-hand': level.handSize - state.kans.length * 3,
@@ -180,7 +182,13 @@ export function Table({
       </div>
 
       {over ? (
-        <Result state={state} showNames={showNames} onAgain={onAgain} onLevels={onLevels} />
+        <Result
+          state={state}
+          showNames={showNames}
+          onAgain={onAgain}
+          onLevels={onLevels}
+          onGuide={() => setGuide(true)}
+        />
       ) : (
         <>
           <div className="wall">
