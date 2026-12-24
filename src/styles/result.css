@@ -96,46 +96,6 @@
   text-wrap: balance;
 }
 
-.missed {
-  --tile-width: min(1.75rem, (100cqw - 2rem) / 15);
-
-  display: grid;
-  gap: var(--space-3);
-  width: min(100%, 34rem);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--hairline);
-}
-
-.missed h2 {
-  font-size: var(--text-large);
-}
-
-.missed ul {
-  display: grid;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.missed li {
-  display: grid;
-  gap: var(--space-3);
-  font-size: var(--text-small);
-}
-
-.missed__kan {
-  margin-right: var(--space-2);
-}
-
-.missed__tiles {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 1px 1px;
-  row-gap: var(--space-3);
-}
-
 .table--named .reveal {
   row-gap: var(--space-4);
 }
@@ -144,11 +104,11 @@
   font-size: 0.6875rem;
 }
 
-.table--named :is(.reveal, .missed__tiles) .piece {
+.table--named .reveal .piece {
   justify-content: center;
 }
 
-.table--named :is(.reveal, .missed__tiles) .tile {
+.table--named .reveal .tile {
   min-width: 2.75rem;
 }
 
@@ -402,4 +362,52 @@
     grid-auto-flow: row;
     gap: 0;
   }
+}
+
+/* How the discards went: a figure, a line or two, and the way to look closer. */
+.review-summary {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  width: min(100%, 24rem);
+  padding-block: var(--space-3);
+  border-block: 1px solid var(--hairline);
+  text-wrap: balance;
+}
+
+.review-summary .button {
+  margin-top: var(--space-1);
+}
+
+.review-summary__missed {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.review-summary__rest {
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.efficiency {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.efficiency strong {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--ivory);
+  font-variant-numeric: lining-nums;
+}
+
+/* Followed down the page during the build-up, leaving room for the buttons below. */
+.working .review-summary {
+  scroll-margin-bottom: 5.5rem;
 }

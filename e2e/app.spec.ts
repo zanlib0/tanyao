@@ -230,10 +230,7 @@ test('a missed win is told only in the result', async ({ page }) => {
   );
   await drawn(page).click();
   await win(page).click();
-  const missed = page.getByRole('region', { name: 'Missed wins' });
-  await expect(missed).toContainText('On draw 1');
-  await expect(missed).toContainText(`You discarded ${name('9p')}`);
-  await expect(missed.getByRole('img')).toHaveCount(11);
+  await expect(page.getByText('You missed a win on turn 1.')).toBeVisible();
   await fits(page);
 });
 
@@ -556,6 +553,7 @@ test.describe('small screens', () => {
     await drawn(page).click();
     await win(page).click();
     await expect(page.locator('.working .note')).toBeInViewport({ timeout: 10_000 });
+    await expect(page.getByRole('button', { name: 'Review your discards' })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
   });
 });

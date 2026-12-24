@@ -1,0 +1,363 @@
+/* The discard review: a screen of its own, laid over the result. */
+.review {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: radial-gradient(110% 75% at 50% 20%, var(--cloth-lit), var(--cloth) 55%, var(--cloth-deep));
+  color: var(--ivory);
+}
+
+.review[open] {
+  animation: appear var(--motion-shift) var(--ease-settle);
+}
+
+/* The result beneath keeps its place. */
+html:has(.review[open]) {
+  overflow: hidden;
+}
+
+.review__inner {
+  --tile-width: 2rem;
+
+  container-type: inline-size;
+  width: min(100%, 44rem);
+  margin: 0 auto;
+  padding: 0 var(--space-3) var(--space-6);
+}
+
+.review__head {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  padding: var(--space-1) 0;
+  background: var(--cloth);
+}
+
+.review__head h2 {
+  font-size: var(--text-large);
+  text-align: center;
+}
+
+.review__head .button {
+  padding-inline: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.review__top {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding-block: var(--space-2) var(--space-4);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.review__means {
+  max-width: 24rem;
+  color: var(--mist);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+
+.review__riichi {
+  max-width: 28rem;
+  margin-top: var(--space-2);
+  font-size: var(--text-small);
+  line-height: 1.3;
+}
+
+.review__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  border-top: 1px solid var(--hairline);
+  /* Clear of the header when scrolled to. */
+  scroll-margin-top: 3.5rem;
+}
+
+.row:last-child {
+  border-bottom: 1px solid var(--hairline);
+}
+
+.row__button {
+  display: grid;
+  grid-template-columns: 3.6rem 2.1rem 1fr auto 0.5rem;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-1) var(--space-1);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.row__button:hover {
+  background: rgb(243 236 217 / 0.05);
+}
+
+.row__button:focus-visible {
+  outline-offset: -2px;
+}
+
+.row__turn {
+  color: var(--mist);
+}
+
+.row__moved {
+  --tile-width: 1.5rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.row__outcome {
+  --tile-width: 1.25rem;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+/* A best discard is quiet, so that the others are found. */
+.row--best :is(.row__what, .row__outcome),
+.row--forced .row__what,
+.row--last .row__what,
+.row--no-choice .row__what {
+  color: var(--mist);
+}
+
+.row--missed-win {
+  background: rgb(233 178 101 / 0.1);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* "Kan of" needs more than the tile's column. */
+.row--kan .row__button {
+  grid-template-columns: 3.6rem auto 1fr auto 0.5rem;
+}
+
+.row--missed-win .row__what {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.row__chevron {
+  width: 0.4rem;
+  height: 0.4rem;
+  border: solid var(--mist);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform var(--motion-shift) var(--ease-settle);
+}
+
+.row__button[aria-expanded='true'] .row__chevron {
+  transform: rotate(225deg);
+}
+
+.row__detail {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-1) var(--space-4);
+  animation: rise var(--motion-shift) 60ms var(--ease-settle) backwards;
+}
+
+.row__label {
+  margin-bottom: calc(var(--space-2) * -1);
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.row__detail .reveal {
+  --tile-width: min(2.25rem, (100cqw - 3rem) / 9);
+}
+
+/* It is not being revealed now. */
+.row__detail .reveal__label {
+  animation: none;
+}
+
+.held {
+  --tile-width: min(2.25rem, (100cqw - 1.5rem) / (var(--hand-size) + 1.8));
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: var(--space-4);
+  /* Room for the mark under the drawn tile. */
+  padding-bottom: var(--space-2);
+}
+
+.held__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) 1px;
+}
+
+.held__drawn {
+  margin-left: calc(var(--tile-width) * 0.4);
+}
+
+.held__kans {
+  --tile-width: 1.625rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Half the hand to a line where one would make the tiles too small. */
+@container (max-width: 30rem) {
+  .held {
+    --tile-width: min(2.25rem, (100cqw - 1rem) / (var(--per-row) + 0.6));
+  }
+
+  .held__tiles {
+    width: calc((var(--per-row) + 0.4) * var(--tile-width) + var(--per-row) * 1px + 2px);
+  }
+}
+
+.sides {
+  display: grid;
+  gap: var(--space-4);
+  justify-self: stretch;
+}
+
+@container (min-width: 36rem) {
+  .sides:has(.side + .side) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.side {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px dashed var(--hairline);
+}
+
+.side__head {
+  --tile-width: 1.625rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+}
+
+.side__head span:last-child {
+  color: var(--mist);
+}
+
+.useful {
+  --tile-width: 1.75rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: calc(var(--columns) * (var(--tile-width) + var(--space-2)));
+}
+
+.useful__tile {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  color: var(--mist);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* None left to draw: faded, and it says so with a nought. */
+.useful__tile--gone .tile {
+  opacity: 0.45;
+}
+
+.also {
+  --tile-width: 1.625rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--mist);
+  font-size: var(--text-small);
+}
+
+.table--named .review .tile__name {
+  font-size: 0.6875rem;
+}
+
+.table--named .review :is(.held, .useful, .also, .side__head, .reveal) .tile {
+  min-width: 2.75rem;
+}
+
+.table--named .review .held__tiles {
+  justify-content: center;
+  width: auto;
+}
+
+.table--named .review .reveal__group .group {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.table--named .review .useful {
+  max-width: none;
+}
+
+/* A phone on its side: the figure sits beside what it means, leaving room for rows. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .review__head {
+    padding-block: 0;
+  }
+
+  .review__top {
+    grid-template-columns: auto minmax(0, 24rem);
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--space-4);
+    padding-block: var(--space-1) var(--space-2);
+  }
+
+  .review__riichi {
+    grid-column: 1 / -1;
+    max-width: none;
+    margin-top: 0;
+  }
+}

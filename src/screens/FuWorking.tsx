@@ -30,6 +30,7 @@ export function FuWorking({
   seat,
   rows,
   note,
+  after,
 }: {
   score: Score;
   seat: Wind;
@@ -37,6 +38,8 @@ export function FuWorking({
   rows: readonly { name: string; value: string }[];
   /** Said last, once the points are known. */
   note: string;
+  /** Shown along with the note, so as to add no step to the build-up. */
+  after: (order: number) => ReactNode;
 }): ReactNode {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -144,6 +147,7 @@ export function FuWorking({
       <p className="note" style={at(paidAt + 1)}>
         {note}
       </p>
+      {after(paidAt + 1)}
     </div>
   );
 }

@@ -105,6 +105,23 @@ export function Reference({
           </p>
         </section>
 
+        <section>
+          <h3>Reviewing your discards</h3>
+          <p>
+            After a hand, each discard is measured by the useful tiles it kept: the unseen tiles that
+            would bring you closer to ready. Ready means one tile would complete your hand. A step
+            back leaves you further from ready than you needed to be.
+          </p>
+          <p>
+            The usual terms are ukeire for useful tiles, tenpai for ready, and shanten for how far
+            from ready you are.
+          </p>
+          <p>
+            This counts only the next useful tile. Experienced players sometimes step back for a
+            better wait or a more valuable hand.
+          </p>
+        </section>
+
         {winds && (
           <section>
             <h3>Winds</h3>

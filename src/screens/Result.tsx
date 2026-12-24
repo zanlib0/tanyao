@@ -1,114 +1,24 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Call } from '../components/Call';
-import { kanFaceDown, Kans } from '../components/Kans';
+import { GroupedHand } from '../components/GroupedHand';
+import { Kans } from '../components/Kans';
 import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
+import { useReviewHistory } from '../game/useReviewHistory';
 import {
   doraFromIndicator,
-  isDragon,
-  isTerminal,
-  isWind,
   revealedIndicators,
   revealedUradora,
+  reviewRound,
   tileName,
-  type MissedWin,
   type RoundState,
   type Tile as TileModel,
   type Win,
   type Wind,
 } from '../rules';
-import { Tile } from '../tiles/Tile';
 import { FuWorking } from './FuWorking';
-
-const GROUP_NAMES = { sequence: 'Sequence', triplet: 'Triplet', kan: 'Kan' } as const;
-
-function groupName(win: Win, index: number): string {
-  const { reading } = win.score;
-  if (reading.shape !== 'standard') return win.groups[index]!.length === 2 ? 'Pair' : '';
-  const meld = reading.melds[index];
-  return meld ? GROUP_NAMES[meld.type] : 'Pair';
-}
-
-/**
- * Thirteen single tiles and a pair would only be scattered, so they are laid out
- * by family: terminals, winds, dragons.
- */
-function orphanFamilies(win: Win) {
-  const tiles = win.groups.flat();
-  const doubled = win.score.reading.shape === 'thirteen-orphans' ? win.score.reading.pair : null;
-  return (
-    [
-      ['Terminals', tiles.filter((tile) => isTerminal(tile.kind))],
-      ['Winds', tiles.filter((tile) => isWind(tile.kind))],
-      ['Dragons', tiles.filter((tile) => isDragon(tile.kind))],
-    ] as const
-  ).map(([name, family]) => ({
-    tiles: family,
-    label: family.some((tile) => tile.kind === doubled) ? `${name}, with the pair` : name,
-  }));
-}
-
-function WinningHand({ win, showNames }: { win: Win; showNames: boolean }) {
-  const { reading } = win.score;
-  const orphans = reading.shape === 'thirteen-orphans';
-  const laid = orphans
-    ? orphanFamilies(win)
-    : win.groups.map((group, index) => ({ tiles: group, label: groupName(win, index) }));
-  const tiles = laid.flatMap((group) => group.tiles);
-  const kans = reading.shape === 'standard' ? reading.melds.filter((m) => m.type === 'kan') : [];
-  return (
-    <Roving
-      className={[
-        'reveal',
-        kans.length > 2 && 'reveal--kans',
-        orphans && 'reveal--orphans',
-      ]
-        .filter(Boolean)
-        .join(' ')}
-      label="Winning hand"
-      count={tiles.length}
-    >
-      {(tabIndex) => {
-        const groups = laid.map(({ tiles: group, label }, index) => (
-          <div className="reveal__group" key={index} data-group={index}>
-            <div className="group">
-              {group.map((tile, at) => (
-                <Piece
-                  key={tile.id}
-                  tile={tile}
-                  faceDown={!orphans && group.length === 4 && kanFaceDown(at)}
-                  drawn={tile.id === win.winningTile.id}
-                  showName={showNames}
-                  tabIndex={tabIndex(tiles.indexOf(tile))}
-                />
-              ))}
-            </div>
-            <span className="reveal__label">{label}</span>
-          </div>
-        ));
-        // Four groups of four are laid two to a line, the pair ending the second.
-        if (kans.length > 2) {
-          return [
-            <div className="reveal__tail" key="head">
-              {groups.slice(0, 2)}
-            </div>,
-            <div className="reveal__tail" key="tail">
-              {groups.slice(2)}
-            </div>,
-          ];
-        }
-        // In a long hand the pair wraps with the last meld, never on its own.
-        if (reading.shape !== 'standard' || reading.melds.length < 4) return groups;
-        return [
-          ...groups.slice(0, -2),
-          <div className="reveal__tail" key="tail">
-            {groups.slice(-2)}
-          </div>,
-        ];
-      }}
-    </Roving>
-  );
-}
+import { Review } from './Review';
+import { ReviewSummary } from './ReviewSummary';
 
 function Indicators({
   label,
@@ -143,7 +53,18 @@ function Indicators({
   );
 }
 
-function Scoring({ win, seat, uradora }: { win: Win; seat: Wind; uradora: boolean }) {
+function Scoring({
+  win,
+  seat,
+  uradora,
+  after,
+}: {
+  win: Win;
+  seat: Wind;
+  uradora: boolean;
+  /** What follows the scoring, given its place in the order things appear. */
+  after: (order: number) => ReactNode;
+}) {
   const { score } = win;
   const rows = [
     ...score.yaku.map(({ name, han, times, yakuman }) => ({
@@ -159,7 +80,9 @@ function Scoring({ win, seat, uradora }: { win: Win; seat: Wind; uradora: boolea
     : 'Had another player discarded your winning tile, this hand would have had no yaku. You could only have won it by drawing the tile yourself.';
   // Only a level with fu works out base points.
   if (score.base !== undefined) {
-    return <FuWorking score={score} seat={seat} rows={rows} note={withoutSelfDraw} />;
+    return (
+      <FuWorking score={score} seat={seat} rows={rows} note={withoutSelfDraw} after={after} />
+    );
   }
   return (
     <>
@@ -192,53 +115,8 @@ function Scoring({ win, seat, uradora }: { win: Win; seat: Wind; uradora: boolea
         </p>
       )}
       <p className="note">{withoutSelfDraw}</p>
+      {after(0)}
     </>
-  );
-}
-
-function Missed({ missed, showNames }: { missed: readonly MissedWin[]; showNames: boolean }) {
-  if (missed.length === 0) return null;
-  return (
-    <section className="missed" aria-label="Missed wins">
-      <h2>{missed.length === 1 ? 'A win you passed by' : 'Wins you passed by'}</h2>
-      <ul>
-        {missed.map((miss) => (
-          <li key={`${miss.turn} ${miss.kan ?? 'discard'}`}>
-            <p>
-              On draw {miss.turn} your hand was complete with {tileName(miss.winningTile.kind)}. You{' '}
-              {miss.discarded
-                ? `discarded ${tileName(miss.discarded.kind)}`
-                : `declared a Kan of ${tileName(miss.kan!)}`}
-              .
-            </p>
-            <span className="missed__tiles">
-              {miss.kans.map((kan) => (
-                <span className="group missed__kan" key={kan[0]!.id}>
-                  {kan.map((tile, index) => (
-                    <Tile
-                      key={tile.id}
-                      kind={kanFaceDown(index) ? undefined : tile.kind}
-                      faceDown={kanFaceDown(index)}
-                      showName={showNames}
-                      tabIndex={-1}
-                    />
-                  ))}
-                </span>
-              ))}
-              {miss.tiles.map((tile, index) => (
-                <Tile
-                  key={tile.id}
-                  kind={tile.kind}
-                  drawn={tile.id === miss.winningTile.id}
-                  showName={showNames}
-                  tabIndex={index === 0 ? 0 : -1}
-                />
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -247,11 +125,13 @@ export function Result({
   showNames,
   onAgain,
   onLevels,
+  onGuide,
 }: {
   state: RoundState;
   showNames: boolean;
   onAgain: () => void;
   onLevels: () => void;
+  onGuide: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // To the heading, not to a button: a repeated key press must not start a new hand.
@@ -260,7 +140,21 @@ export function Result({
     heading.current?.focus({ preventScroll: true });
   }, []);
 
+  // Looked back on only now that the hand is over.
+  const review = useMemo(() => reviewRound(state), [state]);
+  const { reviewing, open, close } = useReviewHistory();
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const reviewed = useRef(false);
+  // Back from the review, to where it was opened from and nowhere else.
+  useLayoutEffect(() => {
+    if (!reviewing && reviewed.current) reviewButton.current?.focus({ preventScroll: true });
+    reviewed.current = reviewing;
+  }, [reviewing]);
+
   const { win } = state;
+  const summary = (order: number) => (
+    <ReviewSummary review={review} order={order} button={reviewButton} onReview={open} />
+  );
   const dora = revealedIndicators(state);
   const uradora = revealedUradora(state);
   return (
@@ -272,7 +166,7 @@ export function Result({
         {win && <Call word="Tsumo" />}
       </div>
       {win ? (
-        <WinningHand win={win} showNames={showNames} />
+        <GroupedHand win={win} label="Winning hand" showNames={showNames} />
       ) : (
         <Roving
           className="reveal reveal--unfinished"
@@ -303,7 +197,11 @@ export function Result({
           )}
         </div>
       )}
-      {win && <Scoring win={win} seat={state.deal.seat} uradora={uradora.length > 0} />}
+      {win ? (
+        <Scoring win={win} seat={state.deal.seat} uradora={uradora.length > 0} after={summary} />
+      ) : (
+        summary(0)
+      )}
       <div className="actions">
         <button type="button" className="button button--primary" onClick={onAgain}>
           Play again
@@ -312,7 +210,9 @@ export function Result({
           Change level
         </button>
       </div>
-      <Missed missed={state.missedWins} showNames={showNames} />
+      {reviewing && (
+        <Review review={review} showNames={showNames} onBack={close} onGuide={onGuide} />
+      )}
     </div>
   );
 }

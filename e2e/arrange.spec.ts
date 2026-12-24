@@ -362,3 +362,27 @@ test('a small wobble is still a press', async ({ page }) => {
   await page.mouse.up();
   await expect(discards(page)).toHaveCount(1);
 });
+
+test('on a narrow phone Baby stands in two rows, and a tile is dragged between them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  const boxes = await hand(page)
+    .locator('.tile__box')
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+  expect(boxes).toHaveLength(11);
+  expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(2);
+  expect(Math.min(...boxes.map((box) => box.width))).toBeGreaterThanOrEqual(44);
+
+  const before = await shown(page);
+  const mouse = await pointer(page, 'mouse');
+  // The first of the top row onto the second of the bottom row.
+  await mouse.down(await middle(page, '9s'));
+  await mouse.move(await middle(page, '4s'));
+  await mouse.up();
+  const after = await shown(page);
+  expect(after.indexOf(name('9s'))).toBe(before.indexOf(name('4s')));
+  expect(await discards(page).count()).toBe(0);
+});

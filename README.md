@@ -36,12 +36,12 @@ browser tests alone.
 
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
-- `src/screens/`: the level picker, and the table with its river, hand and
-  result. `src/components/` holds the smaller parts, `src/tiles/` the `Tile`
-  component and the art.
+- `src/screens/`: the level picker, and the table with its river, hand, result
+  and the discard review that opens from it. `src/components/` holds the smaller
+  parts, `src/tiles/` the `Tile` component and the art.
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
-  their hand in (`order`), and the URL, remembered level and test walls
-  (`session`).
+  their hand in (`order`), the URL, remembered level and test walls (`session`),
+  and the review's history entry (`useReviewHistory`).
 - `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
   stylesheet takes them from there.
 - `src/motion/travel.ts`: moves tiles between places. Any element with
