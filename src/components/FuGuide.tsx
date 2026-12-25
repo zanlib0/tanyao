@@ -72,11 +72,11 @@ export function FuGuide() {
             ))}
           </tbody>
         </table>
-        <p>Round the total up to the next 10.</p>
+        <p>Round up to the next 10, except Seven Pairs.</p>
       </section>
       <section>
         <h3>Points</h3>
-        <p>Double the fu twice, then once per han.</p>
+        <p>Double the fu twice, then once per han, up to 2000.</p>
         <Payments label="Hand" rows={counted} />
         <Payments label="Limit" rows={limits} />
       </section>

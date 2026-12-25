@@ -229,7 +229,7 @@ function riichiObstacle(
         hand.concealed.filter((held) => held === kind).length === COPIES_PER_KIND) &&
       isComplete({ concealed: [...hand.concealed, kind], kans: hand.kans }, level),
   );
-    return refuse(
+  return refuse(
     { code: 'riichi-not-ready', discard: discarded.kind, heldOut },
     heldOut.length > 0
       ? `You hold all four ${heldOut.map(tileName).join(' and ')}.`

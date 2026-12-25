@@ -33,7 +33,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123m 456p 789s 777z 22p',
   },
   chanta: {
-    explanation: 'A 1, 9 or honour in every group.',
+    explanation: 'A 1, 9 or honour in every group, with a sequence.',
     example: '123s 789p 111m 789s 77z',
   },
   'sanshoku-doujun': {
@@ -77,7 +77,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '223344m 567p 789s 55p',
   },
   'double-riichi': {
-    explanation: 'Riichi on your first turn. Replaces Riichi.',
+    explanation: 'Riichi on your first turn, before any Kan. Replaces Riichi.',
     example: '123m 345p 678p 789s 99m',
   },
   honroutou: {
@@ -97,7 +97,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '666z 555z 77z 123m 456p',
   },
   junchan: {
-    explanation: 'A 1 or 9 in every group. Replaces Chanta.',
+    explanation: 'A 1 or 9 in every group, with a sequence. Replaces Chanta.',
     example: '123m 789m 99m 123s 111p',
   },
   ryanpeiko: {

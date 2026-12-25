@@ -274,23 +274,13 @@ html:has(.review[open]) {
   color: var(--mist);
 }
 
-/* A phone on its side: the figure sits beside what it means, leaving room for rows. */
+/* A phone on its side: leave room for rows. */
 @media (max-height: 30rem) and (min-width: 36rem) {
   .review__head {
     padding-block: 0;
   }
 
   .review__top {
-    grid-template-columns: auto minmax(0, 24rem);
-    justify-content: center;
-    align-items: center;
-    column-gap: var(--space-4);
     padding-block: var(--space-1) var(--space-2);
-  }
-
-  .review__riichi {
-    grid-column: 1 / -1;
-    max-width: none;
-    margin-top: 0;
   }
 }

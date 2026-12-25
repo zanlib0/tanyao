@@ -122,3 +122,11 @@
   padding-left: var(--space-3);
   white-space: nowrap;
 }
+
+/* The narrowest phones: closer columns, so that the last is not cut off. */
+@media (max-width: 22rem) {
+  .points--wide :is(th, td) + :is(th, td) {
+    padding-left: var(--space-1);
+    white-space: normal;
+  }
+}

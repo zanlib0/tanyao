@@ -124,7 +124,7 @@ test('missed wins and a dead end', async ({ page }) => {
   await openReview(page);
   await expect(rows(page).first()).toHaveAccessibleName(`Turn 1, ${name('3s')}, missed win`);
   await expect(rows(page).nth(4)).toHaveAccessibleName(
-    new RegExp('^Turn 5, .*, no useful tiles left, best is '),
+    new RegExp('^Turn 5, .*, dead end, best is '),
   );
   await rows(page).first().click();
   const whole = review(page).getByRole('group', { name: 'Your complete hand' });

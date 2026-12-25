@@ -31,20 +31,20 @@ export function ReviewSummary({
       aria-label="Your discards"
       style={{ '--order': order } as CSSProperties}
     >
-          {efficiency !== null && (
-            <p className="efficiency">
-              {efficiency}% efficient
-            </p>
-          )}
-          {missedTurns.length > 0 && (
-            <p className="review-summary__missed">
-              Missed {missedTurns.length > 1 ? 'wins' : 'win'}, turn {missedTurns.join(', ')}
-            </p>
-          )}
-          {rest && <p className="review-summary__rest">{rest}</p>}
-          <button ref={button} type="button" className="button" onClick={onReview}>
-            Review
-          </button>
+      {efficiency !== null && (
+        <p className="efficiency">
+          {efficiency}% efficient
+        </p>
+      )}
+      {missedTurns.length > 0 && (
+        <p className="review-summary__missed">
+          Missed {missedTurns.length > 1 ? 'wins' : 'win'}, turn {missedTurns.join(', ')}
+        </p>
+      )}
+      {rest && <p className="review-summary__rest">{rest}</p>}
+      <button ref={button} type="button" className="button" onClick={onReview}>
+        Review
+      </button>
     </section>
   );
 }

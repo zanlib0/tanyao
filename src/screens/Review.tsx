@@ -53,7 +53,7 @@ function describe(entry: ReviewEntry) {
       return {
         what: back ? 'Step back' : 'Dead end',
         instead: best,
-        name: `${named}, ${back ? 'step back' : 'no useful tiles left'}, ${instead}`,
+        name: `${named}, ${back ? 'step back' : 'dead end'}, ${instead}`,
       };
     }
     case 'missed-win':
@@ -137,11 +137,7 @@ function Held({ entry }: { entry: ReviewEntry}) {
 function Detail({ entry }: { entry: ReviewEntry}) {
   const { grade, after, best, win } = entry;
   if (win) {
-    return (
-      <>
-        <GroupedHand win={win} label="Your complete hand" still />
-      </>
-    );
+    return <GroupedHand win={win} label="Your complete hand" still />;
   }
   const better = grade === 'slower' || grade === 'step-back' || grade === 'dead-end';
   const others = (better ? best.slice(1) : grade === 'best' ? best : []).filter(
