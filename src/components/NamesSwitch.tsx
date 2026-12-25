@@ -4,11 +4,12 @@ export function NamesSwitch({ on, onChange }: { on: boolean; onChange: (on: bool
       <input
         type="checkbox"
         role="switch"
+        aria-label="Names on hover"
         checked={on}
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className="switch__track" aria-hidden="true" />
-      Names on hover
+      Names
     </label>
   );
 }

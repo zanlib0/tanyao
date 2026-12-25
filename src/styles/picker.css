@@ -1,66 +1,41 @@
+/* Five steps, each adding to the one before: down the page, or climbing across it. */
 .picker {
-  display: grid;
-  gap: var(--space-5);
-  width: min(100%, 34rem);
-  margin: 0 auto;
-  padding: var(--space-5) var(--space-4);
-}
+  /* The width of every tile. The widest arrangement is five and a half of them. */
+  --tile-width: min(2.5rem, 8.4vw, 4.4dvh);
 
-.picker__head {
   display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  text-align: center;
+  align-content: space-evenly;
+  gap: var(--space-4);
+  width: min(100%, 30rem);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: var(--space-4);
 }
 
 .picker h1 {
-  font-size: var(--text-title);
+  font-size: var(--text-display);
   line-height: 1;
 }
 
-.picker__head p {
-  max-width: 24rem;
-  color: var(--mist);
-  text-wrap: balance;
-}
-
-.picker__hand {
-  --tile-width: min(1.875rem, 6.6vw);
-
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.picker__hand .group {
-  flex-wrap: nowrap;
-}
-
 .levels {
+  display: grid;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.levels li {
-  border-top: 1px solid var(--hairline);
-}
-
-.levels li:last-child {
-  border-bottom: 1px solid var(--hairline);
-}
-
 .level {
-  --tile-width: 1.375rem;
-
   display: grid;
-  grid-template-columns: 2rem 1fr auto;
-  align-items: center;
-  gap: var(--space-3);
+  grid-template:
+    'tiles title' auto
+    'tiles summary' auto / calc(var(--tile-width) * 5.5) 1fr;
+  align-content: center;
+  column-gap: var(--space-3);
   width: 100%;
-  padding: var(--space-3) var(--space-2);
+  padding: 0;
   border: 0;
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
@@ -68,87 +43,145 @@
   cursor: pointer;
 }
 
-.level:hover {
-  background: rgb(243 236 217 / 0.06);
+.level__tiles {
+  display: flex;
+  grid-area: tiles;
+  gap: calc(var(--tile-width) * 0.35);
+  align-self: center;
+  justify-self: center;
+  transition: transform var(--motion-shift) var(--ease-settle);
 }
 
-.level__number {
-  font-family: var(--font-display);
-  font-size: var(--text-large);
-  text-align: center;
-  color: var(--accent);
+.level__tiles .group {
+  flex-wrap: nowrap;
 }
 
-.level__text {
+/* A table seen from above: West, then North and South, then East. */
+.levels__riichi .level__tiles {
   display: grid;
+  grid-template:
+    '. west .'
+    'north . south'
+    '. east .' / auto auto auto;
+  place-items: center;
+  gap: 0;
+}
+
+.levels__riichi .group:nth-child(1) {
+  grid-area: west;
+}
+
+.levels__riichi .group:nth-child(2) {
+  grid-area: north;
+}
+
+.levels__riichi .group:nth-child(3) {
+  grid-area: south;
+}
+
+.levels__riichi .group:nth-child(4) {
+  grid-area: east;
+}
+
+@media (hover: hover) {
+  .level:hover .level__tiles {
+    transform: translateY(-0.4rem);
+  }
 }
 
 .level__title {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-3);
+  grid-area: title;
+  gap: var(--space-2);
+  align-self: end;
+  line-height: 1.2;
 }
 
+.level__number {
+  color: var(--mist);
+}
+
+/* Played last: marked as the drawn tile is. */
 .level__name {
-  font-family: var(--font-display);
-  font-size: var(--text-large);
+  padding-bottom: 0.2rem;
+  border-bottom: 3px solid transparent;
+}
+
+.level[aria-current] .level__name {
+  border-color: var(--accent);
 }
 
 .level__summary {
+  grid-area: summary;
   color: var(--mist);
-  font-size: var(--text-small);
+  line-height: 1.3;
 }
 
-.level__note {
-  font-size: var(--text-small);
-  font-style: italic;
-  color: var(--accent);
-}
-
-.level__emblem {
-  display: flex;
-  gap: 1px;
-}
-
-@media (orientation: landscape) and (min-width: 44rem) {
+/* Wide enough for a staircase. The name of the game sits in the space above it. */
+@media (min-width: 44rem) {
   .picker {
-    grid-template-columns: 1fr 1.15fr;
-    align-items: center;
-    width: min(100%, 68rem);
-    min-height: 100dvh;
-    gap: var(--space-6);
+    --tile-width: min(3.5rem, 4.1vw, 7dvh);
+    --rise: calc(var(--tile-width) * 0.9);
+
+    align-content: center;
+    gap: 0;
+    width: min(100%, 80rem);
+    padding: var(--space-5);
   }
 
-  .picker__hand {
-    --tile-width: min(1.875rem, 2.8vw);
+  .levels {
+    grid-template-columns: 3.6fr 3.6fr 4fr 3.8fr 5.4fr;
+    align-items: end;
   }
-}
 
-@media (max-height: 30rem) and (orientation: landscape) {
-  .picker {
-    grid-template-columns: 0.75fr 1.25fr;
-    gap: var(--space-5);
-    padding-block: var(--space-2);
+  .levels li {
+    margin-bottom: calc(var(--rise) * var(--step));
   }
 
   .level {
-    padding-block: var(--space-1);
+    grid-template: 'tiles' auto 'title' auto 'summary' auto / 1fr;
+    justify-items: center;
+    row-gap: var(--space-2);
+    text-align: center;
   }
 
-  .level__name {
-    font-size: var(--text-body);
+  /* Room for the longest, so that nothing moves when one appears. */
+  .level__summary {
+    max-width: 13rem;
+    min-height: 5.2em;
+    text-wrap: balance;
   }
 }
 
-/* A short phone: close up the list. */
-@media (max-height: 50rem) and (orientation: portrait) {
-  .picker {
-    gap: var(--space-4);
-    padding-block: var(--space-3);
+/* Narrower steps wrap the longest summary to six lines. */
+@media (min-width: 44rem) and (max-width: 64rem) {
+  .level__summary {
+    min-height: 7.8em;
+  }
+}
+
+/* With a pointer, the summary waits to be asked for. Touch always has it. */
+@media (min-width: 44rem) and (hover: hover) {
+  .level__summary {
+    opacity: 0;
+    transition: opacity var(--motion-shift);
   }
 
-  .level {
-    padding-block: var(--space-2);
+  .level:hover .level__summary,
+  .level:focus-visible .level__summary {
+    opacity: 1;
+  }
+}
+
+/* A phone on its side: no height to climb. */
+@media (min-width: 44rem) and (max-height: 30rem) {
+  .picker {
+    --rise: 0rem;
+
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .levels {
+    gap: var(--space-2);
   }
 }

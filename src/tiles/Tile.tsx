@@ -26,6 +26,8 @@ export interface TileProps {
   onPress?: () => void;
   /** Only a picture, as inside a button: no name, no focus, nothing read out. */
   picture?: boolean;
+  /** Keys the tile's surroundings answer to, for `aria-keyshortcuts`. */
+  shortcuts?: string;
   /** What a button tile does, read out in place of the tile's name. */
   label?: string;
   /** Face-up tiles are focusable so the name can be read; override for roving focus. */
@@ -44,6 +46,7 @@ export function Tile({
   picture = false,
   onPress,
   label: action,
+  shortcuts,
   tabIndex = 0,
 }: TileProps) {
   const face = faceDown ? undefined : kind;
@@ -168,6 +171,7 @@ export function Tile({
         className={className}
         aria-label={label}
         aria-pressed={selected || undefined}
+        aria-keyshortcuts={shortcuts}
         tabIndex={tabIndex}
         {...pointerHandlers}
         {...focusHandlers}

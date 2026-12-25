@@ -3,6 +3,7 @@ import { Call } from '../components/Call';
 import { GroupedHand } from '../components/GroupedHand';
 import { Kans } from '../components/Kans';
 import { Piece } from '../components/Piece';
+import { DoraPair } from '../components/DoraPair';
 import { Roving } from '../components/Roving';
 import { useReviewHistory } from '../game/useReviewHistory';
 import {
@@ -10,7 +11,6 @@ import {
   revealedIndicators,
   revealedUradora,
   reviewRound,
-  tileName,
   type RoundState,
   type Tile as TileModel,
   type Win,
@@ -36,15 +36,12 @@ function Indicators({
       role="group"
       aria-label={`${label} indicators`}
     >
-      <span>
-        {label} {tiles.length > 1 ? 'indicators' : 'indicator'}
-      </span>
-      <span className={tiles.length > 1 ? 'indicators__list indicators__list--many' : 'indicators__list'}>
+      <span>{label}</span>
+      <span className="indicators__list">
       {tiles.map((tile) => (
-        <span className="indicators__row" key={tile.id}>
+        <DoraPair key={tile.id} dora={doraFromIndicator(tile.kind)}>
           <Piece tile={tile} />
-          <span>for {tileName(doraFromIndicator(tile.kind))}</span>
-        </span>
+        </DoraPair>
       ))}
       </span>
     </div>
@@ -73,22 +70,19 @@ function Scoring({
     // Listed even at nothing once turned over, so it is seen to have been counted.
     ...(uradora && !score.yakuman ? [{ name: 'Uradora', value: `${score.uradora} han` }] : []),
   ];
-  const withoutSelfDraw = score.yakuWithoutSelfDraw
-    ? 'Had another player discarded your winning tile, this hand would still have had a yaku.'
-    : 'Had another player discarded your winning tile, this hand would have had no yaku. You could only have won it by drawing the tile yourself.';
+  /** No yaku but the self-draw: at a real table, no discard could have won it. */
+  const note = score.yakuWithoutSelfDraw ? null : 'Self-draw only';
   // Only a level with fu works out base points.
   if (score.base !== undefined) {
     return (
-      <FuWorking score={score} seat={seat} rows={rows} note={withoutSelfDraw} after={after} />
+      <FuWorking score={score} seat={seat} rows={rows} note={note} after={after} />
     );
   }
   return (
     <>
       <p className="points-paid">
         <strong>{score.payment.each}</strong>
-        <span>
-          points from each opponent, {score.payment.total} in total
-        </span>
+        <span>each, {score.payment.total} total</span>
       </p>
       <table className="yaku" aria-label="Yaku">
         <tbody>
@@ -106,13 +100,7 @@ function Scoring({
           </tr>
         </tfoot>
       </table>
-      {score.yakuman > 0 && (
-        <p className="note">
-          {score.yakuman > 1 ? 'Several yakuman still count as 14 han.' : 'A yakuman counts as 14 han.'}{' '}
-          Other yaku and dora are not added to it.
-        </p>
-      )}
-      <p className="note">{withoutSelfDraw}</p>
+      {note && <p className="note">{note}</p>}
       {after(0)}
     </>
   );
@@ -121,12 +109,10 @@ function Scoring({
 export function Result({
   state,
   onAgain,
-  onLevels,
   onGuide,
 }: {
   state: RoundState;
   onAgain: () => void;
-  onLevels: () => void;
   onGuide: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -157,7 +143,7 @@ export function Result({
     <div className="result">
       <div className="result__head">
         <h2 ref={heading} tabIndex={-1} className="result__title">
-          {win ? 'Your hand is complete' : 'The draws ran out'}
+          {win ? 'Complete' : 'Out of draws'}
         </h2>
         {win && <Call word="Tsumo" />}
       </div>
@@ -200,9 +186,6 @@ export function Result({
       <div className="actions">
         <button type="button" className="button button--primary" onClick={onAgain}>
           Play again
-        </button>
-        <button type="button" className="button" onClick={onLevels}>
-          Change level
         </button>
       </div>
       {reviewing && (

@@ -12,7 +12,7 @@
 }
 
 .result__title {
-  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  font-size: var(--text-display);
 }
 
 .reveal {
@@ -38,11 +38,6 @@
   flex-wrap: nowrap;
 }
 
-.reveal__label {
-  color: var(--mist);
-  font-size: var(--text-small);
-}
-
 .reveal--unfinished {
   --tile-width: min(2.75rem, (100cqw - 2rem) / var(--hand-size));
 }
@@ -54,12 +49,9 @@
 }
 
 .points-paid strong {
-  font-family: var(--font-display);
-  font-size: clamp(3rem, 14vw, 4.5rem);
-  font-weight: 500;
+  font-size: var(--text-display);
   line-height: 1.05;
   color: var(--accent);
-  font-variant-numeric: lining-nums;
 }
 
 .yaku {
@@ -72,7 +64,6 @@
 .yaku :is(th, td) {
   padding: var(--space-1) 0;
   border-bottom: 1px solid var(--hairline);
-  font-weight: 400;
 }
 
 .yaku th {
@@ -86,13 +77,12 @@
 
 .yaku tfoot :is(th, td) {
   border-bottom: 0;
-  font-weight: 700;
+  color: var(--accent);
 }
 
 .note {
   max-width: 28rem;
   color: var(--mist);
-  font-size: var(--text-small);
   text-wrap: balance;
 }
 
@@ -111,44 +101,19 @@
   align-items: flex-start;
   gap: var(--space-3) var(--space-5);
   color: var(--mist);
-  font-size: var(--text-small);
 }
 
 .indicators__item {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-}
-
-.indicators__row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-/* With several of them, each tile stands over its own dora, side by side. */
 .indicators__list {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-2) var(--space-3);
-}
-
-.indicators__list--many .indicators__row {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-1);
-  max-width: 7rem;
-  line-height: 1.25;
-}
-
-.indicators:has(.indicators__list--many) {
-  flex-direction: column;
-  align-items: center;
-}
-
-.indicators__list--many .indicators__row > span:last-child {
-  text-wrap: balance;
 }
 
 /* Four melds: larger tiles on two rows of a phone, rather than one row of small ones. */
@@ -176,11 +141,6 @@
     --tile-width: min(2.25rem, (100cqw - 3rem) / 17);
   }
 
-  .indicators__item {
-    grid-auto-flow: column;
-    align-items: center;
-  }
-
   .result {
     --tile-width: min(2.25rem, (100cqw - 3rem) / 16);
     justify-content: flex-start;
@@ -192,10 +152,6 @@
     grid-auto-flow: column;
     align-items: baseline;
     gap: var(--space-3);
-  }
-
-  .points-paid strong {
-    font-size: 2.25rem;
   }
 }
 
@@ -239,7 +195,6 @@
 .working__skip {
   margin-block: calc(var(--space-3) * -1);
   color: var(--mist);
-  font-size: var(--text-small);
 }
 
 .working--shown .working__skip {
@@ -247,7 +202,7 @@
 }
 
 /* Room kept below each line as the page follows it; below the last, for the buttons. */
-.working :is(caption, th, td, li, .points-paid) {
+.working :is(th, td, li, .points-paid) {
   scroll-margin-bottom: var(--space-4);
 }
 
@@ -268,18 +223,6 @@
   width: min(100%, 20rem);
 }
 
-.working caption {
-  padding-bottom: var(--space-1);
-  color: var(--accent);
-  font-family: var(--font-display);
-  text-align: left;
-}
-
-/* The fu lines are long, so smaller; the two headings stay the same size. */
-.fu :is(th, td) {
-  font-size: var(--text-small);
-}
-
 .fu th {
   line-height: 1.3;
 }
@@ -288,10 +231,6 @@
   padding-left: var(--space-3);
   vertical-align: top;
   font-variant-numeric: tabular-nums;
-}
-
-.fu tfoot :is(th, td) {
-  font-size: var(--text-body);
 }
 
 .fu__tiles {
@@ -328,10 +267,6 @@
   text-wrap: balance;
 }
 
-.points-paid__split strong {
-  font-size: clamp(2.5rem, 11vw, 3.75rem);
-}
-
 @media (max-height: 30rem) {
   .working {
     gap: var(--space-3);
@@ -350,8 +285,6 @@
   justify-items: center;
   gap: var(--space-2);
   width: min(100%, 24rem);
-  padding-block: var(--space-3);
-  border-block: 1px solid var(--hairline);
   text-wrap: balance;
 }
 
@@ -361,30 +294,10 @@
 
 .review-summary__missed {
   color: var(--accent);
-  font-weight: 700;
 }
 
 .review-summary__rest {
   color: var(--mist);
-  font-size: var(--text-small);
-}
-
-.efficiency {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: var(--space-2);
-  color: var(--mist);
-  font-size: var(--text-small);
-}
-
-.efficiency strong {
-  font-family: var(--font-display);
-  font-size: 2.25rem;
-  font-weight: 500;
-  line-height: 1.05;
-  color: var(--ivory);
-  font-variant-numeric: lining-nums;
 }
 
 /* Followed down the page during the build-up, leaving room for the buttons below. */

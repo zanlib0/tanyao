@@ -76,5 +76,5 @@ public domain (CC0). See `src/tiles/art/SOURCE.md`.
 
 ## Fonts
 
-Alegreya and Alegreya Sans, bundled from the `@fontsource` packages under the
-SIL Open Font License. The licences ship in `public/licences/`.
+Reggae One, bundled from `@fontsource/reggae-one` under the SIL Open Font
+License. The licence ships in `public/licences/`.

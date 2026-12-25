@@ -156,7 +156,7 @@ test.describe('by touch', () => {
 
   test('a long press then a drag closes the name and moves the tile', async ({ page }) => {
     await open(page);
-    await page.getByText('Names on hover').click();
+    await page.getByText('Names', { exact: true }).click();
     const from = await middle(page, '9s');
     const to = await middle(page, '3m');
     const finger = await pointer(page, 'touch');
@@ -284,7 +284,7 @@ test('Escape mid-drag keeps the Riichi choice', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.move(to.x, to.y, { steps: 8 });
   await page.mouse.up();
-  await expect(page.getByRole('status')).toContainText('choose the tile');
+  await expect(page.getByRole('status')).toContainText('Choose a discard');
   await expect(discards(page)).toHaveCount(0);
 });
 

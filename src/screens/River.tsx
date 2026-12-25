@@ -14,7 +14,11 @@ export function River({ discards }: { discards: readonly Discard[]}) {
       {(tabIndex) => (
         <>
           {discards.length === 0 && (
-            <p className="river__empty">Your discards go here, six to a row.</p>
+            <div className="river__row" aria-hidden="true">
+              {Array.from({ length: PER_ROW }, (_, slot) => (
+                <span className="river__slot" key={slot} />
+              ))}
+            </div>
           )}
           {rows.map((row, at) => (
           <div className="river__row" key={at}>

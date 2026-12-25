@@ -20,16 +20,16 @@ const usefulTiles = (count: number) => `${count} useful ${count === 1 ? 'tile' :
 const fromReady = (distance: number) => (distance === 0 ? 'Ready' : `${distance} from ready`);
 
 const UNSCORED = {
-  forced: 'After Riichi',
-  last: 'Last discard',
-  'no-choice': 'No useful tiles left',
+  forced: 'after Riichi',
+  last: 'last discard',
+  'no-choice': 'no useful tiles left',
 } as const;
 
 /** The kind discarded, or made into a Kan. */
 const movedKind = ({ move }: ReviewEntry): TileKind =>
   move.type === 'discard' ? move.tile.kind : move.kind;
 
-/** A row's words: what happened, what would have been better, and both as one name. */
+/** A row's words: what went wrong, what would have been better, and all of it as one name. */
 function describe(entry: ReviewEntry) {
   const { grade, turn, move } = entry;
   const tile = tileName(movedKind(entry));
@@ -41,22 +41,26 @@ function describe(entry: ReviewEntry) {
   switch (grade) {
     case 'best': {
       const what = usefulTiles(entry.after!.count);
-      return { what, outcome: 'Best', name: `${named}, ${what}, best` };
+      return { name: `${named}, ${what}, best` };
     }
     case 'slower': {
       const what = usefulTiles(entry.after!.count);
-      return { what, instead: best, count: best!.count, name: `${named}, ${what}, ${instead} with ${best!.count}` };
+      return { what: `${entry.after!.count} useful`, instead: best, count: best!.count, name: `${named}, ${what}, ${instead} with ${best!.count}` };
     }
     case 'step-back':
     case 'dead-end': {
-      const what = grade === 'step-back' ? 'Step back' : 'No useful tiles left';
-      return { what, instead: best, name: `${named}, ${what.toLowerCase()}, ${instead}` };
+      const back = grade === 'step-back';
+      return {
+        what: back ? 'Step back' : 'Dead end',
+        instead: best,
+        name: `${named}, ${back ? 'step back' : 'dead end'}, ${instead}`,
+      };
     }
     case 'missed-win':
       return { what: 'Missed win', name: `${named}, missed win` };
     default: {
       const what = UNSCORED[grade];
-      return { what, name: `${named}, ${what === 'After Riichi' ? 'after Riichi' : what.toLowerCase()}` };
+      return { name: `${named}, ${what}` };
     }
   }
 }
@@ -77,7 +81,7 @@ function Side({
         <Tile kind={outcome.tile} />
         <strong>{title}</strong>
         <span>
-          {fromReady(outcome.distance)} · {usefulTiles(outcome.count)}
+          {fromReady(outcome.distance)}, {outcome.count} useful
         </span>
       </p>
       <Roving className="useful" label="Useful tiles, with how many are unseen" count={outcome.useful.length}>
@@ -133,12 +137,7 @@ function Held({ entry }: { entry: ReviewEntry}) {
 function Detail({ entry }: { entry: ReviewEntry}) {
   const { grade, after, best, win } = entry;
   if (win) {
-    return (
-      <>
-        <p className="row__label">Your complete hand</p>
-        <GroupedHand win={win} label="Your complete hand" still />
-      </>
-    );
+    return <GroupedHand win={win} label="Your complete hand" still />;
   }
   const better = grade === 'slower' || grade === 'step-back' || grade === 'dead-end';
   const others = (better ? best.slice(1) : grade === 'best' ? best : []).filter(
@@ -147,13 +146,11 @@ function Detail({ entry }: { entry: ReviewEntry}) {
   return (
     <>
       <Held entry={entry} />
-      <div className="sides">
-        <Side title="Yours" outcome={after!} />
-        {better && <Side title="Best" outcome={best[0]!} />}
-      </div>
+      <Side title="Yours" outcome={after!} />
+      {better && <Side title="Best" outcome={best[0]!} />}
       {others.length > 0 && (
         <p className="also">
-          <span>{better ? 'Also best' : 'Just as good'}</span>
+          <span>Also best</span>
           {others.map((outcome) => (
             <Tile key={outcome.tile} kind={outcome.tile} />
           ))}
@@ -172,10 +169,15 @@ function Row({
   open: boolean;
   onToggle: () => void;
 }) {
-  const { what, outcome, instead, count, name } = describe(entry);
+  const { what, instead, count, name } = describe(entry);
   const { move, turn } = entry;
   return (
-    <li className={`row row--${entry.grade} row--${move.type}`}>
+    // Nothing went wrong: a chip, so that the rows left are the ones to look at.
+    <li
+      className={['row', `row--${entry.grade}`, !what && 'row--chip', open && 'row--open']
+        .filter(Boolean)
+        .join(' ')}
+    >
       <button
         type="button"
         className="row__button"
@@ -183,22 +185,17 @@ function Row({
         aria-expanded={open}
         onClick={onToggle}
       >
-        <span className="row__turn">Turn {turn}</span>
+        <span className="row__turn">{turn}</span>
         <span className="row__moved">
-          {move.type === 'kan' && <span>Kan of</span>}
+          {move.type === 'kan' && <span>Kan</span>}
           <Tile kind={movedKind(entry)} sideways={move.type === 'discard' && move.riichi} picture />
         </span>
-        <span className="row__what">{what}</span>
-        <span className="row__outcome">
-          {outcome}
-          {instead && (
-            <>
-              best <Tile kind={instead.tile} picture />
-              {count !== undefined && `, ${count}`}
-            </>
-          )}
-        </span>
-        <span className="row__chevron" aria-hidden="true" />
+        {what && <span className="row__what">{what}</span>}
+        {instead && (
+          <span className="row__outcome">
+            best <Tile kind={instead.tile} picture /> {count}
+          </span>
+        )}
       </button>
       {open && (
         <div className="row__detail">
@@ -229,7 +226,7 @@ export function Review({
   const list = useRef<HTMLOListElement>(null);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
   /** Where the rows stood before one was opened or closed. */
-  const before = useRef<{ tops: number[]; at: number } | null>(null);
+  const before = useRef<{ places: DOMRect[]; at: number } | null>(null);
 
   useEffect(() => {
     const element = dialog.current!;
@@ -240,7 +237,7 @@ export function Review({
   const rows = () => [...list.current!.children] as HTMLElement[];
 
   const toggle = (at: number) => {
-    before.current = { tops: rows().map((row) => row.getBoundingClientRect().top), at };
+    before.current = { places: rows().map((row) => row.getBoundingClientRect()), at };
     setOpen((was) => {
       const next = new Set(was);
       if (!next.delete(at)) next.add(at);
@@ -257,9 +254,11 @@ export function Review({
     const still = reducedMotion();
     if (!still) {
       all.slice(from.at + 1).forEach((row, index) => {
-        const by = from.tops[from.at + 1 + index]! - row.getBoundingClientRect().top;
-        if (!by) return;
-        row.animate([{ transform: `translateY(${by}px)` }, { transform: 'translateY(0)' }], {
+        const was = from.places[from.at + 1 + index]!;
+        const is = row.getBoundingClientRect();
+        const [x, y] = [was.left - is.left, was.top - is.top];
+        if (!x && !y) return;
+        row.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: 'none' }], {
           duration: 200,
           easing: 'cubic-bezier(0.22, 0.8, 0.24, 1)',
         });
@@ -286,10 +285,10 @@ export function Review({
       <div className="review__inner">
         <header className="review__head">
           <button type="button" className="button button--quiet" onClick={onBack}>
-            Back to result
+            Back
           </button>
           <h2 id="review-title" ref={heading} tabIndex={-1}>
-            Your discards
+            Discards
           </h2>
           <button type="button" className="button button--quiet" onClick={onGuide}>
             Guide
@@ -298,19 +297,11 @@ export function Review({
 
         <div className="review__top">
           {efficiency !== null && (
-            <>
-              <p className="efficiency">
-                <strong>{efficiency}%</strong> <span>hand efficiency</span>
-              </p>
-              <p className="review__means">
-                How many useful tiles your discards kept open. It ignores the value of your hand.
-              </p>
-            </>
+            <p className="efficiency">{efficiency}% efficient</p>
           )}
           {riichiMissed !== null && (
             <p className="review__riichi">
-              You were ready on turn {riichiMissed} and could have declared Riichi, which adds at
-              least 1 han to most winning hands.
+              Riichi was open from turn {riichiMissed}
             </p>
           )}
         </div>

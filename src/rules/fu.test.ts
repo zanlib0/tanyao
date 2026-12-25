@@ -74,7 +74,7 @@ describe('the cases the requirements name', () => {
 
   test('a closed Kan of terminals is 32 fu, of simples 16', () => {
     const hand = '234m567p345s99s';
-    expect(lines(hand, '2m', {}, ['1m'])).toContainEqual([32, 'Closed Kan of 1s, a terminal']);
+    expect(lines(hand, '2m', {}, ['1m'])).toContainEqual([32, 'Closed Kan of 1s']);
     expect(lines('123m567p345s99s', '1m', {}, ['2m'])).toContainEqual([16, 'Closed Kan of 2s']);
   });
 
@@ -82,11 +82,11 @@ describe('the cases the requirements name', () => {
     const hand = (pair: string) => `234m567m345p666s${pair}`;
     expect(lines(hand('11z'), '2m', { seat: 'east' })).toContainEqual([
       4,
-      'Pair of East winds, both your seat wind and the round wind',
+      'Seat and round wind pair',
     ]);
-    expect(lines(hand('11z'), '2m')).toContainEqual([2, 'Pair of East winds, the round wind']);
-    expect(lines(hand('22z'), '2m')).toContainEqual([2, 'Pair of South winds, your seat wind']);
-    expect(lines(hand('77z'), '2m')).toContainEqual([2, 'Pair of Red dragons']);
+    expect(lines(hand('11z'), '2m')).toContainEqual([2, 'Round wind pair']);
+    expect(lines(hand('22z'), '2m')).toContainEqual([2, 'Seat wind pair']);
+    expect(lines(hand('77z'), '2m')).toContainEqual([2, 'Dragon pair']);
     expect(fuOf(hand('33z'), '2m').sum).toBe(26);
   });
 });
@@ -107,16 +107,16 @@ describe('waits, judged from the group the winning tile completes', () => {
 
   test('a triplet finished by the winning tile adds no wait fu', () => {
     expect(lines('234m567m345p666s55z', '6s')).toEqual([
-      [20, 'Every winning hand starts with this'],
-      [2, 'You drew the winning tile yourself'],
+      [20, 'Base'],
+      [2, 'Self-draw'],
       [4, 'Concealed triplet of 6s'],
-      [2, 'Pair of White dragons'],
+      [2, 'Dragon pair'],
     ]);
   });
 
   test('a triplet of honours is 8 fu', () => {
-    expect(lines('234m567m345p333z88s', '2m')).toContainEqual([8, 'Concealed triplet of West winds, an honour']);
-    expect(lines('234m567m345p999s88s', '2m')).toContainEqual([8, 'Concealed triplet of 9s, a terminal']);
+    expect(lines('234m567m345p333z88s', '2m')).toContainEqual([8, 'Concealed triplet of West winds']);
+    expect(lines('234m567m345p999s88s', '2m')).toContainEqual([8, 'Concealed triplet of 9s']);
   });
 });
 
@@ -213,17 +213,17 @@ describe('the payment in words', () => {
 
   test('doubling, then who pays', () => {
     const told = words('south', THIRTY, '2m');
-    expect(told).toContain('Double 30 fu 4 times');
+    expect(told).toContain('30 fu doubled 4 times');
     expect(told).toContain('480');
-    expect(told).toContain('East pays twice that, 960, rounded up to 1000.');
-    expect(told).toContain('The other two pay 480, rounded up to 500.');
-    expect(words('east', THIRTY, '2m', { seat: 'east' })).toContain('each opponent pays twice that');
+    expect(told).toContain('East pays double: 960, rounded up to 1000');
+    expect(told).toContain('Others pay 480, rounded up to 500');
+    expect(words('east', THIRTY, '2m', { seat: 'east' })).toContain('Each pays double');
   });
 
   test('a limit, and a yakuman', () => {
     expect(words('south', '234m567m111s444p88s', '2m', { doraIndicators: ['3p'] })).toContain('mangan');
     expect(words('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] })).toContain(
-      '8 han is baiman',
+      'Baiman, 8 han',
     );
     expect(words('south', '111z222z333z444z99p', '9p')).toContain('2 yakuman');
   });
