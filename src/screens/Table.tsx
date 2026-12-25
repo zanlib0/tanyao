@@ -25,10 +25,13 @@ import { Hand } from './Hand';
 import { Result } from './Result';
 import { River } from './River';
 
-const drawsText = (left: number) =>
-  left === 0 ? 'This is your last draw' : `${left} ${left === 1 ? 'draw' : 'draws'} left`;
+const drawsText = (left: number) => (left === 0 ? 'Last draw' : `${left} left`);
 
-const MISSED = 'You had a complete hand.';
+/** Heard without the wall in sight, so said in full. */
+const spokenDraws = (left: number) =>
+  left === 0 ? 'Last draw' : `${left} ${left === 1 ? 'draw' : 'draws'} left`;
+
+const MISSED = 'Missed win';
 
 /** The same words for every turn, so they can never hint. */
 function announcement(state: RoundState): string {
@@ -40,7 +43,7 @@ function announcement(state: RoundState): string {
     kan && state.level.kanDora && `New dora indicator ${tileName(revealedIndicators(state).at(-1)!.kind)}.`,
     !kan && last && `Discarded ${tileName(last.tile.kind)}.`,
     state.drawn && `${kan ? 'Replacement tile' : 'Drew'} ${tileName(state.drawn.kind)}.`,
-    `${drawsText(drawsLeft(state))}.`,
+    `${spokenDraws(drawsLeft(state))}.`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -168,7 +171,7 @@ export function Table({
           <div className="status__item status__dora" role="group" aria-label="Dora indicators">
             {/* Never just "Dora": the dora is the tile after the one shown. */}
             <span className="status__label">
-              Dora <span>{indicators.length > 1 ? 'indicators' : 'indicator'}</span>
+              Dora after
             </span>
             {indicators.map((tile) => (
               <Piece key={tile.id} tile={tile} />
@@ -182,7 +185,6 @@ export function Table({
         <Result
           state={state}
           onAgain={onAgain}
-          onLevels={onLevels}
           onGuide={() => setGuide(true)}
         />
       ) : (
@@ -202,7 +204,7 @@ export function Table({
                   }
                   aria-hidden="true"
                 >
-                  <span>Kan tiles</span>
+                  <span>Kan</span>
                   <div className="wall__replacements">
                     {replacements.map((tile) => (
                       <Piece key={tile.id} tile={tile} faceDown />
@@ -224,9 +226,10 @@ export function Table({
               ) : missed && !missed.leaving ? (
                 <span>{MISSED}</span>
               ) : state.choosingRiichi ? (
-                <span>Riichi: now choose the tile to discard.</span>
+                <span>Choose a discard</span>
               ) : state.riichi ? (
-                <span>Riichi declared. Your hand is locked.</span>
+                // Seen in the dimmed tiles.
+                <span className="visually-hidden">Hand locked</span>
               ) : null}
             </p>
             <div className="holding">
@@ -234,6 +237,7 @@ export function Table({
                 hand={state.hand}
                 drawn={state.drawn}
                 order={order}
+                locked={state.riichi !== null}
                 best={feedback?.type === 'best' ? feedback : null}
                 onArrange={arrange}
                 onDiscard={(tile) => dispatch({ type: 'discard', tileId: tile.id })}
@@ -302,7 +306,7 @@ export function Table({
       <p className="visually-hidden feedback-said" aria-live="polite">
         {/* A missed win is already said by the message, while there is one. */}
         {feedback?.type === 'best'
-          ? `Best was ${feedback.names}.`
+          ? `Best was ${feedback.names}`
           : missed && over
             ? MISSED
             : ''}

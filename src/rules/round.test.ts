@@ -136,7 +136,7 @@ describe('Win', () => {
     const state = play(start({ hand: '345p666s789s1p', draws: '9p' }), draw);
     const refused = refusal(state, win);
     expect(refused.reason).toEqual({ code: 'incomplete-hand', melds: 3, hasPair: false });
-    expect(refused.message).toBe('You have three melds. You still need a pair.');
+    expect(refused.message).toBe('Needs a pair.');
   });
 
   test('discarding from a complete hand is recorded as a missed win', () => {
@@ -308,7 +308,7 @@ describe('closed Kan', () => {
     const state = play(start({ hand: READY, draws: '5z' }, family), draw);
     expect(refusal(state, kan)).toMatchObject({
       reason: { code: 'kan-none' },
-      message: 'A Kan needs four identical tiles in your hand.',
+      message: 'Kan needs four of a kind.',
     });
     expect(refusal(state, { type: 'kan', kind: '1m' }).reason).toEqual({ code: 'kan-none' });
   });

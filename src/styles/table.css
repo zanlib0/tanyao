@@ -20,10 +20,6 @@
   align-items: center;
 }
 
-.bar h1 {
-  font-size: var(--text-large);
-}
-
 .bar .button:first-child {
   justify-self: start;
 }
@@ -41,25 +37,12 @@
   justify-content: center;
   gap: var(--space-1) var(--space-5);
   color: var(--mist);
-  font-size: var(--text-small);
 }
 
 .status__item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-}
-
-/* "Dora indicator" in two short lines where width is short. */
-@media (max-width: 30rem), (max-height: 30rem) {
-  .status__label {
-    line-height: 1.1;
-    text-align: right;
-  }
-
-  .status__label span {
-    display: block;
-  }
 }
 
 /* Seat and round wind, kept together. */
@@ -94,7 +77,6 @@
 
 .wall__count {
   color: var(--mist);
-  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -116,14 +98,11 @@
   padding-block: var(--space-2);
 }
 
-.river__empty {
-  align-self: center;
-  max-width: 14rem;
-  margin: auto;
-  color: var(--mist);
-  font-size: var(--text-small);
-  text-align: center;
-  text-wrap: balance;
+.river__slot {
+  width: var(--tile-width);
+  height: calc(var(--tile-width) * 1.42);
+  border: 1px dashed var(--hairline);
+  border-radius: calc(var(--tile-width) * 0.14);
 }
 
 .river__row {
@@ -146,7 +125,6 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--mist);
-  font-size: var(--text-small);
 }
 
 .wall__dead--empty {
@@ -186,11 +164,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.actions__ask {
-  color: var(--mist);
-  font-size: var(--text-small);
 }
 
 .kan-choice {
@@ -270,6 +243,7 @@
 .hand button.tile {
   padding: 0.3rem 0;
   margin: -0.3rem 0;
+  cursor: grab;
   /* A finger on a tile drags it; the page scrolls from anywhere else. */
   touch-action: none;
 }
@@ -278,6 +252,10 @@
   .hand:not([data-settling] *, [data-dragging] *) button.tile:hover .tile__box {
     transform: translateY(-0.3rem);
   }
+}
+
+.hand--locked .tile:not(.tile--drawn) .tile__body {
+  filter: brightness(0.6);
 }
 
 .near .actions {
@@ -320,8 +298,6 @@
   white-space: nowrap;
   flex: 1;
   max-width: 11rem;
-  font-family: var(--font-display);
-  font-size: var(--text-large);
 }
 
 /* Wide enough for the drawn tile to sit beside the hand, and the Kans beside that. */
@@ -500,7 +476,6 @@
   .message {
     max-width: 22rem;
     min-height: 2.5em;
-    font-size: var(--text-small);
     line-height: 1.25;
   }
 

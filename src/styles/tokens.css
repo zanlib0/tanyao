@@ -27,17 +27,15 @@
   --space-5: 1.5rem;
   --space-6: 2.5rem;
 
-  --text-small: 0.9375rem;
-  --text-body: 1.125rem;
-  --text-large: 1.375rem;
-  --text-title: clamp(2.75rem, 12vw, 4.5rem);
+  /* One size for all text. The display size is for the name, the outcome and the points. */
+  --text: 1rem;
+  --text-display: clamp(2.25rem, 9vw, 3.5rem);
 
   --radius: 0.625rem;
   --shadow-float: 0 1.25rem 3rem rgb(3 14 11 / 0.55);
 
-  /* A calligraphic serif and its sans: warm, like the drawing on the tiles. */
-  --font-body: 'Alegreya Sans', system-ui, sans-serif;
-  --font-display: 'Alegreya', Georgia, serif;
+  /* Cut like the characters on a tile. It has one weight, and no italic. */
+  --font: 'Reggae One', system-ui, sans-serif;
 
   /* Motion: short and soft. */
   --motion-shift: 200ms;

@@ -167,7 +167,7 @@ describe('explainIncomplete', () => {
     expect(explain('345p666s789s19p', baby)).toEqual({
       melds: 3,
       hasPair: false,
-      message: 'You have three melds. You still need a pair.',
+      message: 'Needs a pair.',
     });
   });
 
@@ -175,7 +175,7 @@ describe('explainIncomplete', () => {
     expect(explain('345p666s147m99p', baby)).toEqual({
       melds: 2,
       hasPair: true,
-      message: 'You have two melds and a pair. You still need one more meld.',
+      message: 'Needs one more meld.',
     });
   });
 
@@ -183,11 +183,11 @@ describe('explainIncomplete', () => {
     expect(explain('147m258p369s29m', baby)).toEqual({
       melds: 0,
       hasPair: false,
-      message: 'You have no melds and no pair. You still need three melds and a pair.',
+      message: 'Needs three melds and a pair.',
     });
     expect(explain('123m147m258p369s9s2p', junior)).toMatchObject({ melds: 1, hasPair: true });
     expect(explain('123m47m258p369s', baby).message).toBe(
-      'You have one meld and no pair. You still need two more melds and a pair.',
+      'Needs two more melds and a pair.',
     );
   });
 
@@ -257,27 +257,27 @@ describe('a near miss of another shape', () => {
 
   test('six pairs are told as pairs', () => {
     expect(message('1133m5577p2299s56z', 'junior')).toBe(
-      'You have no melds and a pair. You still need four melds. For Seven Pairs you have 6 different pairs and need seven.',
+      'Needs four melds, or one new pair.',
     );
   });
 
   test('four of a kind count as one pair', () => {
     expect(message('1111m5577p2299s66z', 'junior')).toContain(
-      'For Seven Pairs you have 6 different pairs and need seven. Four of a kind count as one pair.',
+      ', or one new pair.',
     );
   });
 
   test('the orphans still needed are named', () => {
     expect(message('19m19p19s12345z555m', 'riichi')).toContain(
-      'For Thirteen Orphans you still need (Green) hatsu, (Red) chun.',
+      ', or (Green) hatsu, (Red) chun.',
     );
     expect(message('19m19p19s1234567z5m', 'riichi')).toContain(
-      'you still need a second of one of them.',
+      ', or a second orphan.',
     );
   });
 
   test('not in a level without the shape, nor for an ordinary hand', () => {
-    expect(message('19m19p19s12345z555m', 'family')).not.toContain('Orphans');
-    expect(message('123m456p789s1177z2p', 'junior')).not.toContain('Seven Pairs');
+    expect(message('19m19p19s12345z555m', 'family')).not.toContain(', or');
+    expect(message('123m456p789s1177z2p', 'junior')).not.toContain(', or');
   });
 });

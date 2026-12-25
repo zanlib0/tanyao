@@ -46,13 +46,11 @@ html:has(.review[open]) {
 }
 
 .review__head h2 {
-  font-size: var(--text-large);
   text-align: center;
 }
 
 .review__head .button {
   padding-inline: var(--space-2);
-  font-size: var(--text-small);
 }
 
 .review__top {
@@ -64,49 +62,45 @@ html:has(.review[open]) {
   text-wrap: balance;
 }
 
-.review__means {
-  max-width: 24rem;
-  color: var(--mist);
-  font-size: var(--text-small);
-  line-height: 1.3;
-}
-
 .review__riichi {
   max-width: 28rem;
   margin-top: var(--space-2);
-  font-size: var(--text-small);
   line-height: 1.3;
 }
 
+/* Good discards run along the line; one that cost something takes a line of its own. */
 .review__rows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .row {
-  border-top: 1px solid var(--hairline);
+  flex: 0 0 100%;
+  min-width: 0;
   /* Clear of the header when scrolled to. */
   scroll-margin-top: 3.5rem;
 }
 
-.row:last-child {
-  border-bottom: 1px solid var(--hairline);
+.row--chip:not(.row--open) {
+  flex: none;
 }
 
 .row__button {
-  display: grid;
-  grid-template-columns: 3.6rem 2.1rem 1fr auto 0.5rem;
+  display: flex;
   align-items: center;
   gap: var(--space-2);
-  width: 100%;
-  min-height: 3rem;
-  padding: var(--space-1) var(--space-1);
+  min-height: 2.75rem;
+  padding: var(--space-1);
   border: 0;
+  border-radius: var(--radius);
   background: none;
   color: inherit;
   font: inherit;
-  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
   text-align: left;
@@ -114,8 +108,8 @@ html:has(.review[open]) {
   touch-action: manipulation;
 }
 
-.row__button:hover {
-  background: rgb(243 236 217 / 0.05);
+.row .row__button:hover {
+  background: rgb(243 236 217 / 0.06);
 }
 
 .row__button:focus-visible {
@@ -123,62 +117,39 @@ html:has(.review[open]) {
 }
 
 .row__turn {
+  min-width: 1.4rem;
   color: var(--mist);
+  text-align: right;
 }
 
 .row__moved {
-  --tile-width: 1.5rem;
-
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-2);
+  /* Room for a tile on its side, so that every turn keeps to its column. */
+  min-width: calc(var(--tile-width) * 4 / 3);
+}
+
+/* A chip's tile lifts to show it is the open one. */
+.row__button[aria-expanded='true'] .row__moved {
+  transform: translateY(-0.2rem);
+}
+
+/* Not scored: there was nothing left to choose. */
+.row:is(.row--forced, .row--last, .row--no-choice) .row__moved {
+  filter: brightness(0.6);
 }
 
 .row__outcome {
-  --tile-width: 1.25rem;
-
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.3em;
+  gap: var(--space-2);
+  margin-left: var(--space-4);
   white-space: nowrap;
-}
-
-/* A best discard is quiet, so that the others are found. */
-.row--best :is(.row__what, .row__outcome),
-.row--forced .row__what,
-.row--last .row__what,
-.row--no-choice .row__what {
-  color: var(--mist);
-}
-
-.row--missed-win {
-  background: rgb(233 178 101 / 0.1);
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-/* "Kan of" needs more than the tile's column. */
-.row--kan .row__button {
-  grid-template-columns: 3.6rem auto 1fr auto 0.5rem;
 }
 
 .row--missed-win .row__what {
   color: var(--accent);
-  font-weight: 700;
-}
-
-.row__chevron {
-  width: 0.4rem;
-  height: 0.4rem;
-  border: solid var(--mist);
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
-  transition: transform var(--motion-shift) var(--ease-settle);
-}
-
-.row__button[aria-expanded='true'] .row__chevron {
-  transform: rotate(225deg);
 }
 
 .row__detail {
@@ -189,19 +160,8 @@ html:has(.review[open]) {
   animation: rise var(--motion-shift) 60ms var(--ease-settle) backwards;
 }
 
-.row__label {
-  margin-bottom: calc(var(--space-2) * -1);
-  color: var(--mist);
-  font-size: var(--text-small);
-}
-
 .row__detail .reveal {
   --tile-width: min(2.25rem, (100cqw - 3rem) / 9);
-}
-
-/* It is not being revealed now. */
-.row__detail .reveal__label {
-  animation: none;
 }
 
 .held {
@@ -247,40 +207,37 @@ html:has(.review[open]) {
   }
 }
 
-.sides {
-  display: grid;
-  gap: var(--space-4);
-  justify-self: stretch;
-}
-
-@container (min-width: 36rem) {
-  .sides:has(.side + .side) {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
+/* Yours is a line; the best stands out below it, on larger tiles. */
 .side {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px dashed var(--hairline);
-}
-
-.side__head {
-  --tile-width: 1.625rem;
-
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.side__head {
+  --tile-width: 1.75rem;
+
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
-  font-size: var(--text-small);
 }
 
 .side__head span:last-child {
   color: var(--mist);
+}
+
+.side + .side {
+  margin-top: var(--space-4);
+}
+
+.side + .side .side__head strong {
+  color: var(--accent);
+}
+
+.side + .side .useful {
+  --tile-width: 2.25rem;
 }
 
 .useful {
@@ -298,7 +255,6 @@ html:has(.review[open]) {
   justify-items: center;
   gap: 1px;
   color: var(--mist);
-  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -316,7 +272,6 @@ html:has(.review[open]) {
   justify-content: center;
   gap: var(--space-2);
   color: var(--mist);
-  font-size: var(--text-small);
 }
 
 /* A phone on its side: the figure sits beside what it means, leaving room for rows. */

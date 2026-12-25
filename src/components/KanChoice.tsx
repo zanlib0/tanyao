@@ -26,9 +26,6 @@ export function KanChoice({
       aria-label="Which Kan?"
       onKeyDown={(event) => event.key === 'Escape' && onCancel()}
     >
-      <span className="actions__ask" aria-hidden="true">
-        Kan of
-      </span>
       {kinds.map((kind) => (
         <span className="kan-choice" key={kind}>
           <Tile

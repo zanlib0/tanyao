@@ -201,7 +201,7 @@ const handOf = (concealed: readonly Tile[], kans: readonly (readonly Tile[])[]) 
 
 function draw(state: RoundState): ActionResult {
   if (state.phase !== 'awaiting-draw') {
-    return refuse({ code: 'already-drawn' }, 'You have already drawn. Discard a tile.');
+    return refuse({ code: 'already-drawn' }, 'Discard first.');
   }
   const [drawn, ...live] = state.live;
   if (!drawn) throw new Error('The wall is empty before the draw limit');
@@ -229,23 +229,22 @@ function riichiObstacle(
         hand.concealed.filter((held) => held === kind).length === COPIES_PER_KIND) &&
       isComplete({ concealed: [...hand.concealed, kind], kans: hand.kans }, level),
   );
-  const after = `Riichi needs a ready hand. After discarding ${tileName(discarded.kind)}`;
-  return refuse(
+    return refuse(
     { code: 'riichi-not-ready', discard: discarded.kind, heldOut },
     heldOut.length > 0
-      ? `${after}, only ${heldOut.map(tileName).join(' or ')} would complete it, and you already hold all four.`
-      : `${after}, no tile would complete your hand.`,
+      ? `You hold all four ${heldOut.map(tileName).join(' and ')}.`
+      : `Not ready after discarding ${tileName(discarded.kind)}.`,
   );
 }
 
 function discard(state: RoundState, drawn: Tile, tileId: number): ActionResult {
   const held = [...state.hand, drawn];
   const tile = held.find((candidate) => candidate.id === tileId);
-  if (!tile) return refuse({ code: 'tile-not-held' }, 'That tile is not in your hand.');
+  if (!tile) return refuse({ code: 'tile-not-held' }, 'Not in your hand.');
   if (state.riichi && tile.id !== drawn.id) {
     return refuse(
       { code: 'hand-locked' },
-      'After Riichi your hand is locked. Declare a win or discard the tile you drew.',
+      'Hand locked.',
     );
   }
 
@@ -330,41 +329,41 @@ export function kanOptions(state: RoundState): TileKind[] {
 function kanObstacle(state: RoundState, drawn: Tile, wanted?: TileKind): ActionResult {
   const held = fours(state).filter((kind) => !wanted || kind === wanted);
   if (held.length === 0) {
-    return refuse({ code: 'kan-none' }, 'A Kan needs four identical tiles in your hand.');
+    return refuse({ code: 'kan-none' }, 'Kan needs four of a kind.');
   }
   // Only Riichi stands between four held tiles and a Kan.
   if (!held.includes(drawn.kind)) {
     return refuse(
       { code: 'kan-not-drawn-tile' },
-      'After Riichi, only a Kan using the tile you just drew is allowed.',
+      'Kan needs the drawn tile after Riichi.',
     );
   }
   return refuse(
     { code: 'kan-changes-waits', kind: drawn.kind },
-    `After Riichi a Kan must not change your winning tiles, and a Kan of ${tileName(drawn.kind)} would.`,
+    'That Kan would change your wait.',
   );
 }
 
 function declareKan(state: RoundState, drawn: Tile, wanted?: TileKind): ActionResult {
   if (!state.level.closedKan) {
-    return refuse({ code: 'kan-not-in-level' }, `${state.level.name} does not use Kan.`);
+    return refuse({ code: 'kan-not-in-level' }, `No Kan in ${state.level.name}.`);
   }
   if (state.choosingRiichi) {
     return refuse(
       { code: 'kan-choosing-riichi' },
-      'Choose the tile to discard for Riichi, or cancel Riichi first.',
+      'Finish or cancel Riichi first.',
     );
   }
   if (drawsLeft(state) === 0) {
     return refuse(
       { code: 'kan-no-draws-left' },
-      'A Kan needs at least one draw remaining, and this was your last.',
+      'No draws left for a Kan.',
     );
   }
 
   const options = kanOptions(state);
   if (!wanted && options.length > 1) {
-    return refuse({ code: 'kan-choose', kinds: options }, 'Choose which Kan to declare.');
+    return refuse({ code: 'kan-choose', kinds: options }, 'Which Kan?');
   }
   const kind = wanted ?? options[0];
   if (!kind || !options.includes(kind)) return kanObstacle(state, drawn, wanted);
@@ -462,18 +461,18 @@ function declareWin(state: RoundState, drawn: Tile): ActionResult {
 
 function chooseRiichi(state: RoundState): ActionResult {
   if (!state.level.riichi) {
-    return refuse({ code: 'riichi-not-in-level' }, `${state.level.name} does not use Riichi.`);
+    return refuse({ code: 'riichi-not-in-level' }, `No Riichi in ${state.level.name}.`);
   }
   if (state.riichi) {
-    return refuse({ code: 'riichi-already-declared' }, 'You have already declared Riichi.');
+    return refuse({ code: 'riichi-already-declared' }, 'Already in Riichi.');
   }
   if (state.choosingRiichi) {
-    return refuse({ code: 'riichi-already-chosen' }, 'Now choose the tile to discard.');
+    return refuse({ code: 'riichi-already-chosen' }, 'Choose a discard.');
   }
   if (drawsLeft(state) === 0) {
     return refuse(
       { code: 'riichi-no-draws-left' },
-      'Riichi needs at least one draw remaining, and this was your last.',
+      'No draws left for Riichi.',
     );
   }
   // Whether a ready hand is possible is checked at the discard, so as not to hint.
@@ -488,11 +487,11 @@ export function act(state: RoundState, action: Action): ActionResult {
   if (action.type === 'cancel-riichi') {
     return state.choosingRiichi
       ? accept({ ...state, choosingRiichi: false })
-      : refuse({ code: 'riichi-not-chosen' }, 'There is no Riichi to cancel.');
+      : refuse({ code: 'riichi-not-chosen' }, 'No Riichi to cancel.');
   }
 
   const { drawn } = state;
-  if (!drawn) return refuse({ code: 'not-drawn' }, 'Draw a tile first.');
+  if (!drawn) return refuse({ code: 'not-drawn' }, 'Draw first.');
   switch (action.type) {
     case 'discard':
       return discard(state, drawn, action.tileId);

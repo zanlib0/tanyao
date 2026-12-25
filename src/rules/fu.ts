@@ -4,7 +4,6 @@ import { ROUND_WIND } from './levels';
 import {
   isDragon,
   isHonour,
-  isTerminal,
   isTerminalOrHonour,
   rankOf,
   WIND_TILES,
@@ -77,21 +76,17 @@ function meldLine(meld: Meld, concealed: boolean): FuLine | null {
   const kan = meld.type === 'kan';
   const fu = (kan ? 16 : concealed ? 4 : 2) * (double ? 2 : 1);
   const called = kan ? 'Closed Kan' : concealed ? 'Concealed triplet' : 'Triplet';
-  const why = isTerminal(kind) ? ', a terminal' : isHonour(kind) ? ', an honour' : '';
-  return { fu, reason: `${called} of ${many(kind)}${why}`, tiles: meld.tiles };
+  return { fu, reason: `${called} of ${many(kind)}`, tiles: meld.tiles };
 }
 
 function pairLine(pair: TileKind, seat: Wind | undefined): FuLine | null {
   const values = pairValues(pair, seat);
   if (values.length === 0) return null;
-  const why = isDragon(pair)
-    ? ''
-    : values.length > 1
-      ? ', both your seat wind and the round wind'
-      : values[0] === 'seat'
-        ? ', your seat wind'
-        : ', the round wind';
-  return { fu: values.length * 2, reason: `Pair of ${many(pair)}${why}`, tiles: [pair, pair] };
+  const what =
+    values.length > 1
+      ? 'Seat and round wind'
+      : { dragon: 'Dragon', seat: 'Seat wind', round: 'Round wind' }[values[0]!];
+  return { fu: values.length * 2, reason: `${what} pair`, tiles: [pair, pair] };
 }
 
 function waitLine(win: WinReading, winningTile: TileKind): FuLine | null {
@@ -101,14 +96,11 @@ function waitLine(win: WinReading, winningTile: TileKind): FuLine | null {
   if (wait === 'single') {
     return {
       fu: 2,
-      reason: 'Single wait: your winning tile completed the pair',
+      reason: 'Single wait',
       tiles: [win.pair, win.pair],
     };
   }
-  const reason =
-    wait === 'closed'
-      ? 'Closed wait: you won on the middle tile of a sequence'
-      : `Edge wait: ${rankOf(winningTile) === 3 ? '1-2 could only take a 3' : '8-9 could only take a 7'}`;
+  const reason = wait === 'closed' ? 'Closed wait' : 'Edge wait';
   return { fu: 2, reason, tiles: win.melds[win.completes as number]!.tiles };
 }
 
@@ -120,13 +112,13 @@ export function countFu(
   pinfu: boolean,
 ): Fu {
   const flat = (fu: number, reason: string): Fu => ({ lines: [{ fu, reason }], sum: fu, total: fu });
-  if (win.shape === 'seven-pairs') return flat(25, 'Seven Pairs: always 25, never rounded');
-  if (pinfu) return flat(20, 'Pinfu drawn yourself: a flat 20, with nothing added');
+  if (win.shape === 'seven-pairs') return flat(25, 'Seven Pairs');
+  if (pinfu) return flat(20, 'Pinfu self-draw');
   if (win.shape !== 'standard') throw new Error('Thirteen Orphans has no fu');
 
   const lines = [
-    { fu: 20, reason: 'Every winning hand starts with this' },
-    context.selfDrawn ? { fu: 2, reason: 'You drew the winning tile yourself' } : null,
+    { fu: 20, reason: 'Base' },
+    context.selfDrawn ? { fu: 2, reason: 'Self-draw' } : null,
     ...win.melds.map((meld, index) =>
       meldLine(meld, context.selfDrawn || win.completes !== index),
     ),
@@ -160,7 +152,7 @@ export function paymentFor(base: number, seat: Wind): Payment {
   return { fromEast: double, each: single, total: double + 2 * single };
 }
 
-/** How fu and han became the payment, a sentence or two to a step. */
+/** How fu and han became the payment, a sum to a step. */
 export function explainPayment(
   score: {
     readonly fu?: Fu;
@@ -176,28 +168,22 @@ export function explainPayment(
   const base = score.base!;
   let first: string;
   if (yakuman > 0) {
-    first =
-      yakuman > 1
-        ? `${yakuman} yakuman add up, at ${YAKUMAN_BASE} each: ${base} base points. Fu and han are not counted.`
-        : `A yakuman is worth ${base} base points. Fu and han are not counted.`;
+    first = yakuman > 1 ? `${yakuman} yakuman: ${base}` : `Yakuman: ${base}`;
   } else if (han >= 5) {
-    const name = limit === 'yakuman' ? 'a counted yakuman' : limit;
-    first = `${han} han is ${name}: the base points are fixed at ${base}, and fu no longer matter.`;
+    first = `${limit!.replace(/^./, (c) => c.toUpperCase())}, ${han} han: ${base}`;
   } else {
     const doubled = fu!.total * 2 ** (2 + han);
     first =
-      `Double ${fu!.total} fu ${2 + han} times, twice for any hand and once for each han: ${doubled}. ` +
-      (limit
-        ? `That reaches the limit called mangan, so the base points stop at ${base}.`
-        : 'These are the base points.');
+      `${fu!.total} fu doubled ${2 + han} times: ${doubled}` +
+      (limit ? `, mangan caps it at ${base}` : '');
   }
   const rounded = (exact: number, paid: number) =>
     exact === paid ? `${exact}` : `${exact}, rounded up to ${paid}`;
   return seat === 'east'
-    ? [first, `You are East, so each opponent pays twice that, ${rounded(2 * base, payment.each)}.`]
+    ? [first, `Each pays double: ${rounded(2 * base, payment.each)}`]
     : [
         first,
-        `East pays twice that, ${rounded(2 * base, payment.fromEast!)}.`,
-        `The other two pay ${rounded(base, payment.each)}.`,
+        `East pays double: ${rounded(2 * base, payment.fromEast!)}`,
+        `Others pay ${rounded(base, payment.each)}`,
       ];
 }

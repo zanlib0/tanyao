@@ -38,7 +38,7 @@ async function nothingTold(page: Page) {
   await expect(flash(page)).toHaveCount(0);
   await expect(page.locator('.tile--best, .tile__mark, .button--missed')).toHaveCount(0);
   await expect(said(page)).toHaveText('');
-  await expect(message(page)).not.toContainText('complete hand');
+  await expect(message(page)).not.toContainText('Missed');
 }
 
 test.beforeEach(({ page }) => {
@@ -75,7 +75,7 @@ test('slower: a flash, and the drawn tile that should have gone is marked', asyn
   await expect(flash(page)).toHaveCount(1);
   await expect(marked(page)).toHaveAccessibleName(name('9p'));
   await expect(marked(page).locator('.tile__mark')).toHaveText('Best');
-  await expect(said(page)).toHaveText(`Best was ${name('9p')}.`);
+  await expect(said(page)).toHaveText(`Best was ${name('9p')}`);
   await expect(said(page)).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('.button--missed')).toHaveCount(0);
   // Both go of their own accord.
@@ -107,7 +107,7 @@ test('several best tiles are each marked', async ({ page }) => {
   await tile(page, '9p').click();
   await expect(marked(page)).toHaveCount(2);
   expect(await markedNames(page)).toEqual([name('1m'), name('9m')].sort());
-  await expect(said(page)).toHaveText(`Best was ${name('1m')} or ${name('9m')}.`);
+  await expect(said(page)).toHaveText(`Best was ${name('1m')} or ${name('9m')}`);
 });
 
 test('a tile held several times is marked once', async ({ page }) => {
@@ -124,7 +124,7 @@ test('a missed win by discard: the Win button and the message', async ({ page })
   await drawn(page).click();
   await expect(winButton(page)).toHaveClass(/button--missed/);
   await expect(flash(page)).toHaveCount(1);
-  await expect(message(page)).toHaveText('You had a complete hand.');
+  await expect(message(page)).toHaveText('Missed win');
   await expect(marked(page)).toHaveCount(0);
   await expect(winButton(page)).not.toHaveClass(/button--missed/, { timeout: 4000 });
   await expect(message(page)).toHaveText('');
@@ -139,7 +139,7 @@ test('a missed win by Kan', async ({ page }) => {
   await button(page, 'Kan').click();
   await expect(winButton(page)).toHaveClass(/button--missed/);
   await expect(flash(page)).toHaveCount(1);
-  await expect(message(page)).toHaveText('You had a complete hand.');
+  await expect(message(page)).toHaveText('Missed win');
 });
 
 test('a missed win on the last discard: the flash, then the result', async ({ page }) => {
@@ -149,9 +149,9 @@ test('a missed win on the last discard: the flash, then the result', async ({ pa
   await open(page, { hand: '345p666s789s9p', draws: '1m1m1m1m2m2m2m2m3m3m3m3m4m4m4m4m9p' });
   for (let turn = 1; turn <= 16; turn++) await drawn(page).click();
   await drawn(page).click();
-  await expect(page.locator('.result__title')).toHaveText('The draws ran out');
+  await expect(page.locator('.result__title')).toHaveText('Out of draws');
   await expect(flash(page)).toHaveCount(1);
-  await expect(said(page)).toHaveText('You had a complete hand.');
+  await expect(said(page)).toHaveText('Missed win');
 });
 
 test('the last discard and discards after Riichi show nothing', async ({ page }) => {
@@ -205,7 +205,7 @@ test('fast discards are all taken, and the newest mistake is the one shown', asy
     await page.mouse.click(last!.x + last!.width / 2, last!.y + last!.height / 2);
   }
   await expect(discards(page)).toHaveCount(5);
-  await expect(page.getByText('11 draws left', { exact: true })).toBeVisible();
+  await expect(page.getByText('11 left', { exact: true })).toBeVisible();
   // Two mistakes one after the other.
   await tile(page, '5s').click();
   await tile(page, '6s').click();

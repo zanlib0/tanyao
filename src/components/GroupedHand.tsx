@@ -76,7 +76,7 @@ export function GroupedHand({
     >
       {(tabIndex) => {
         const groups = laid.map(({ tiles: group, label }, index) => (
-          <div className="reveal__group" key={index} data-group={index}>
+          <div className="reveal__group" role="group" aria-label={label} key={index} data-group={index}>
             <div className="group">
               {group.map((tile, at) =>
                 show(
@@ -86,7 +86,6 @@ export function GroupedHand({
                 ),
               )}
             </div>
-            <span className="reveal__label">{label}</span>
           </div>
         ));
         // Four groups of four are laid two to a line, the pair ending the second.

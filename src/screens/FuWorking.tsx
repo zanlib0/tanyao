@@ -37,7 +37,7 @@ export function FuWorking({
   /** The yaku and dora, as in the other levels. */
   rows: readonly { name: string; value: string }[];
   /** Said last, once the points are known. */
-  note: string;
+  note: string | null;
   /** Shown along with the note, so as to add no step to the build-up. */
   after: (order: number) => ReactNode;
 }): ReactNode {
@@ -66,15 +66,10 @@ export function FuWorking({
     >
       {/* Keeps its room when done with, so nothing moves under a finger. */}
       <button type="button" className="button button--quiet working__skip" onClick={() => setShown(true)}>
-        Show it all
+        Skip
       </button>
       <div className="working__tables">
         <table className="yaku" aria-label="Yaku">
-          <caption>
-            {score.yakuman > 0
-              ? 'Yaku'
-              : `Han, from yaku${score.dora + score.uradora > 0 ? ' and dora' : ''}`}
-          </caption>
           <tbody>
             {rows.map((row, index) => (
               <tr key={row.name} style={at(index)}>
@@ -94,7 +89,6 @@ export function FuWorking({
         </table>
         {fu && (
           <table className="yaku fu" aria-label="Fu">
-            <caption>Fu, from the shape of the hand</caption>
             <tbody>
               {fu.lines.map((line, index) => (
                 <tr key={index} style={at(fuStart + index)}>
@@ -109,7 +103,7 @@ export function FuWorking({
             <tfoot>
               <tr style={at(fuStart + fu.lines.length)}>
                 <th scope="row">
-                  {fu.total === fu.sum ? 'Total' : `${fu.sum} fu, rounded up to the next 10`}
+                  {fu.total === fu.sum ? 'Total' : `${fu.sum}, rounded up`}
                 </th>
                 <td>{fu.total} fu</td>
               </tr>
@@ -128,25 +122,27 @@ export function FuWorking({
         {payment.fromEast === undefined ? (
           <>
             <strong>{payment.each}</strong>
-            <span>points from each opponent, {payment.total} in total</span>
+            <span>each, {payment.total} total</span>
           </>
         ) : (
           <>
             <div className="points-paid__split">
               <p>
-                <strong>{payment.fromEast}</strong> <span>from East</span>
+                <strong>{payment.fromEast}</strong> <span>East</span>
               </p>
               <p>
-                <strong>{payment.each}</strong> <span>from each of the other two</span>
+                <strong>{payment.each}</strong> <span>others each</span>
               </p>
             </div>
-            <span>{payment.total} points in total</span>
+            <span>{payment.total} total</span>
           </>
         )}
       </div>
-      <p className="note" style={at(paidAt + 1)}>
-        {note}
-      </p>
+      {note && (
+        <p className="note" style={at(paidAt + 1)}>
+          {note}
+        </p>
+      )}
       {after(paidAt + 1)}
     </div>
   );

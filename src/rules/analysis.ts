@@ -243,16 +243,15 @@ function bestGroups(counts: Counts): { melds: number; hasPair: boolean } {
   return { melds: Math.floor(value / 2), hasPair: value % 2 === 1 };
 }
 
-const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four'];
+const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 
-/** Says what a hand that is not complete has, and what it lacks for melds and a pair. */
+/** Says what a hand that is not complete lacks. */
 export function explainIncomplete(hand: HandKinds, level: LevelConfig): IncompleteHand {
   const groups = bestGroups(count(hand.concealed));
   const melds = groups.melds + (hand.kans?.length ?? 0);
   const { hasPair } = groups;
 
   const meldWord = (n: number) => (n === 1 ? 'meld' : 'melds');
-  const have = `${NUMBER_WORDS[melds]} ${meldWord(melds)}`;
   const missing = level.melds - melds;
   const needs: string[] = [];
   if (missing > 0) {
@@ -260,10 +259,9 @@ export function explainIncomplete(hand: HandKinds, level: LevelConfig): Incomple
   }
   if (!hasPair) needs.push('a pair');
 
-  const pairPart = hasPair ? ' and a pair' : missing > 0 ? ' and no pair' : '';
-  const need = needs.length > 0 ? ` You still need ${needs.join(' and ')}.` : '';
+  const need = needs.length > 0 ? `Needs ${needs.join(' and ')}` : 'Not complete';
   const other = nearOtherShape(hand, level);
-  return { melds, hasPair, message: `You have ${have}${pairPart}.${need}${other}` };
+  return { melds, hasPair, message: `${need}${other}.` };
 }
 
 /** From how many pairs, or different orphans, the hand looks to be going for that shape. */
@@ -279,14 +277,14 @@ function nearOtherShape(hand: HandKinds, level: LevelConfig): string {
   if (level.thirteenOrphans && orphans.length >= NEAR_THIRTEEN_ORPHANS) {
     const lacking = ORPHAN_KINDS.filter((kind) => !orphans.includes(kind));
     const still =
-      lacking.length > 0 ? lacking.map(tileName).join(', ') : 'a second of one of them';
-    return ` For Thirteen Orphans you still need ${still}.`;
+      lacking.length > 0 ? lacking.map(tileName).join(', ') : 'a second orphan';
+    return `, or ${still}`;
   }
 
   const pairs = counts.filter((n) => n >= 2).length;
   if (level.sevenPairs && pairs >= NEAR_SEVEN_PAIRS) {
-    const four = counts.includes(COPIES_PER_KIND) ? ' Four of a kind count as one pair.' : '';
-    return ` For Seven Pairs you have ${pairs} different pairs and need seven.${four}`;
+    const lacking = 7 - pairs;
+    return `, or ${NUMBER_WORDS[lacking]} new ${lacking === 1 ? 'pair' : 'pairs'}`;
   }
   return '';
 }

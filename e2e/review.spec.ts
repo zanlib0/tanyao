@@ -14,7 +14,7 @@ const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn
 const title = (page: Page) => page.locator('.result__title');
 const button = (page: Page, label: string) => page.getByRole('button', { name: label, exact: true });
 const summary = (page: Page) => page.getByRole('region', { name: 'Your discards' });
-const review = (page: Page) => page.getByRole('dialog', { name: 'Your discards' });
+const review = (page: Page) => page.getByRole('dialog', { name: 'Discards' });
 const rows = (page: Page) => review(page).locator('.row__button');
 const atRest = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -38,7 +38,7 @@ async function tsumogiri(page: Page, times: number) {
   for (let turn = 0; turn < times; turn++) await drawn(page).click();
 }
 
-const openReview = (page: Page) => button(page, 'Review your discards').click();
+const openReview = (page: Page) => button(page, 'Review').click();
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -51,22 +51,17 @@ const READY: FixedDeal = { hand: '345p666s78s99p', draws: '1m2m6s' };
 
 test('a hand of best discards, with a Riichi that could have been declared', async ({ page }) => {
   await open(page, READY);
-  await page.getByText('Names on hover').click();
+  await page.getByText('Names', { exact: true }).click();
   await tsumogiri(page, 2);
   await button(page, 'Win').click();
-  await expect(summary(page)).toContainText('100% hand efficiency');
-  await expect(summary(page)).toContainText('Both of your discards were the most efficient.');
+  await expect(summary(page)).toContainText('100% efficient');
+  await expect(summary(page)).toContainText('2 of 2 best');
   await expect(button(page, 'Play again')).toHaveClass(/button--primary/);
   await openReview(page);
-  await expect(review(page)).toContainText(
-    'How many useful tiles your discards kept open. It ignores the value of your hand.',
-  );
-  await expect(review(page)).toContainText(
-    'You were ready on turn 1 and could have declared Riichi, which adds at least 1 han to most winning hands.',
-  );
+  await expect(review(page)).toContainText('Riichi was open from turn 1');
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toHaveAccessibleName(`Turn 1, ${name('1m')}, 7 useful tiles, best`);
-  await expect(rows(page).first()).toHaveText(/Turn 1\s*7 useful tiles\s*Best/);
+  await expect(rows(page).first()).toHaveText('1');
   // A closed row holds pictures only.
   await expect(rows(page).first().getByRole('img', { includeHidden: false })).toHaveCount(0);
   await expect(rows(page).first().locator('[tabindex]')).toHaveCount(0);
@@ -77,7 +72,7 @@ test('a hand of best discards, with a Riichi that could have been declared', asy
   await expect(held.getByRole('img')).toHaveCount(11);
   await expect(held.getByRole('img').last()).toHaveAccessibleName(`${name('1m')}, just drawn`);
   const yours = review(page).getByRole('region', { name: 'Yours' });
-  await expect(yours).toContainText('Ready · 7 useful tiles');
+  await expect(yours).toContainText('Ready, 7 useful');
   const useful = yours.getByRole('group', { name: /Useful tiles/ });
   await expect(useful.getByRole('img')).toHaveCount(3);
   await expect(useful).toHaveText('×2 unseen×1 unseen×4 unseen');
@@ -111,12 +106,8 @@ test('slower and step-back discards', async ({ page }) => {
   );
   await expect(rows(page).nth(2)).toContainText('Step back');
   await rows(page).nth(1).click();
-  await expect(review(page).getByRole('region', { name: 'Yours' })).toContainText(
-    'Ready · 2 useful tiles',
-  );
-  await expect(review(page).getByRole('region', { name: 'Best' })).toContainText(
-    'Ready · 6 useful tiles',
-  );
+  await expect(review(page).getByRole('region', { name: 'Yours' })).toContainText('Ready, 2 useful');
+  await expect(review(page).getByRole('region', { name: 'Best' })).toContainText('Ready, 6 useful');
   await rows(page).nth(2).click();
   await expect(review(page).getByRole('region', { name: 'Yours' }).nth(1)).toContainText(
     '1 from ready',
@@ -129,7 +120,7 @@ test('missed wins and a dead end', async ({ page }) => {
   await open(page, { hand: '123m456p99s24s', draws: '3s3s3s3s7m1z'.replace('1z', '8m') });
   await tsumogiri(page, 5);
   for (let turn = 6; turn <= 17; turn++) await drawn(page).click();
-  await expect(summary(page)).toContainText('You missed a win on turns 1, 2, 3 and 4.');
+  await expect(summary(page)).toContainText('Missed wins, turn 1, 2, 3, 4');
   await openReview(page);
   await expect(rows(page).first()).toHaveAccessibleName(`Turn 1, ${name('3s')}, missed win`);
   await expect(rows(page).nth(4)).toHaveAccessibleName(
@@ -138,9 +129,9 @@ test('missed wins and a dead end', async ({ page }) => {
   await rows(page).first().click();
   const whole = review(page).getByRole('group', { name: 'Your complete hand' });
   await expect(whole.getByRole('img')).toHaveCount(11);
-  await expect(whole).toContainText('Sequence');
-  await expect(whole).toContainText('Pair');
-  await expect(review(page)).not.toContainText('Riichi, which');
+  await expect(whole.getByRole('group', { name: 'Sequence' }).first()).toBeVisible();
+  await expect(whole.getByRole('group', { name: 'Pair' })).toBeVisible();
+  await expect(review(page)).not.toContainText('Riichi was open');
   await fits(page);
 });
 
@@ -154,12 +145,12 @@ test('a Kan that passed a win by', async ({ page }) => {
   // The replacement, then the winning 4m.
   await drawn(page).click();
   await button(page, 'Win').click();
-  await expect(summary(page)).toContainText('You missed a win on turn 1.');
-  await expect(summary(page)).toContainText('Your other discard was the most efficient.');
+  await expect(summary(page)).toContainText('Missed win, turn 1');
+  await expect(summary(page)).toContainText('1 of 1 best');
   await openReview(page);
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toHaveAccessibleName(`Turn 1, Kan of ${name('1m')}, missed win`);
-  await expect(rows(page).first()).toHaveText(/Turn 1\s*Kan of\s*Missed win/);
+  await expect(rows(page).first()).toHaveText(/1\s*Kan\s*Missed win/);
   await rows(page).first().click();
   await expect(
     review(page).getByRole('group', { name: 'Your complete hand' }).getByRole('img'),
@@ -171,32 +162,30 @@ test('after Riichi nothing more is scored', async ({ page }) => {
   await open(page, { hand: '345p666s78s99p', draws: '1m2m3m' });
   await button(page, 'Riichi').click();
   await tsumogiri(page, 17);
-  await expect(title(page)).toHaveText('The draws ran out');
-  await expect(summary(page)).toContainText('Your discard was the most efficient.');
+  await expect(title(page)).toHaveText('Out of draws');
+  await expect(summary(page)).toContainText('1 of 1 best');
   await openReview(page);
   await expect(rows(page)).toHaveCount(17);
   await expect(rows(page).first()).toHaveAccessibleName(
     `Turn 1, ${name('1m')} for Riichi, 7 useful tiles, best`,
   );
   await expect(rows(page).nth(1)).toHaveAccessibleName(`Turn 2, ${name('2m')}, after Riichi`);
-  await expect(review(page)).not.toContainText('could have declared');
+  await expect(review(page)).not.toContainText('Riichi was open');
 });
 
 test('the last discard is not scored', async ({ page }) => {
   await open(page, { hand: '147m258p369s1p' });
   await tsumogiri(page, 17);
   await openReview(page);
-  await expect(rows(page).last()).toContainText('Last discard');
   await expect(rows(page).last()).toHaveAccessibleName(/^Turn 17, .*, last discard$/);
 });
 
 test('a win before any discard leaves nothing to review', async ({ page }) => {
   await open(page, { hand: '345p666s789s9p', draws: '9p' });
   await button(page, 'Win').click();
-  await expect(summary(page)).toHaveText(
-    'You won before discarding, so there was nothing to review.',
-  );
-  await expect(button(page, 'Review your discards')).toHaveCount(0);
+  await expect(title(page)).toBeVisible();
+  await expect(summary(page)).toHaveCount(0);
+  await expect(button(page, 'Review')).toHaveCount(0);
 });
 
 test('nothing of the review is there during play', async ({ page }) => {
@@ -227,12 +216,12 @@ for (const [level, fixed] of WINS) {
     await open(page, fixed, level);
     await tsumogiri(page, 2);
     await button(page, 'Win').click();
-    await expect(summary(page)).toContainText('100% hand efficiency');
+    await expect(summary(page)).toContainText('100% efficient');
     await openReview(page);
     await expect(rows(page)).toHaveCount(2);
     await rows(page).first().click();
     await expect(review(page).getByRole('region', { name: 'Yours' })).toContainText('Ready');
-    await button(page, 'Back to result').click();
+    await button(page, 'Back').click();
 
     // Another hand, run out. The last deal is dealt again.
     await button(page, 'Play again').click();
@@ -240,9 +229,9 @@ for (const [level, fixed] of WINS) {
     await expect(drawn(page)).toBeVisible();
     // The winning tile is kept rather than declared, then the rest thrown away.
     while (await drawn(page).isVisible()) await drawn(page).click();
-    await expect(title(page)).toHaveText('The draws ran out');
+    await expect(title(page)).toHaveText('Out of draws');
     // The fixed third draw wins; the wall may bring more.
-    await expect(summary(page)).toContainText(/You missed a win on turns? 3\b/);
+    await expect(summary(page).locator('.review-summary__missed')).toHaveText(/^Missed wins?, turn 3\b/);
     await openReview(page);
     expect(await rows(page).count()).toBeGreaterThanOrEqual(17);
     await fits(page);
@@ -256,7 +245,7 @@ test('Back returns to the result as it was left, and no further', async ({ page 
   await button(page, 'Win').click();
   const address = page.url();
   await atRest(page);
-  await button(page, 'Review your discards').scrollIntoViewIfNeeded();
+  await button(page, 'Review').scrollIntoViewIfNeeded();
   const scroll = () => page.evaluate(() => window.scrollY);
   const at = await scroll();
   expect(at).toBeGreaterThan(0);
@@ -271,7 +260,7 @@ test('Back returns to the result as it was left, and no further', async ({ page 
           .filter((a) => (a.effect as KeyframeEffect).target?.closest('.result')).length,
     );
     expect(moving).toBe(0);
-    await expect(button(page, 'Review your discards')).toBeFocused();
+    await expect(button(page, 'Review')).toBeFocused();
     expect(await scroll()).toBe(at);
     await expect(page.locator('.call')).toHaveCSS('opacity', '0');
     expect(page.url()).toBe(address);
@@ -283,7 +272,7 @@ test('Back returns to the result as it was left, and no further', async ({ page 
   await returned();
 
   await openReview(page);
-  await button(page, 'Back to result').click();
+  await button(page, 'Back').click();
   await returned();
 
   await openReview(page);
@@ -300,7 +289,7 @@ test('a double press does not go back past the result', async ({ page }) => {
   await tsumogiri(page, 2);
   await button(page, 'Win').click();
   await openReview(page);
-  await button(page, 'Back to result').dblclick();
+  await button(page, 'Back').dblclick();
   await expect(review(page)).toHaveCount(0);
   await expect(title(page)).toBeVisible();
 });
@@ -312,9 +301,9 @@ test('the whole review by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await button(page, 'Win').focus();
   await page.keyboard.press('Enter');
-  await button(page, 'Review your discards').focus();
+  await button(page, 'Review').focus();
   await page.keyboard.press('Enter');
-  await expect(review(page).getByRole('heading', { name: 'Your discards' })).toBeFocused();
+  await expect(review(page).getByRole('heading', { name: 'Discards' })).toBeFocused();
   // Past the Guide to the first row.
   await page.keyboard.press('Tab');
   await expect(button(page, 'Guide').last()).toBeFocused();
@@ -337,16 +326,7 @@ test('the whole review by keyboard', async ({ page }) => {
   await page.keyboard.press('Space');
   await expect(rows(page).nth(1)).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
-  await expect(button(page, 'Review your discards')).toBeFocused();
-});
-
-test('the guide explains the terms', async ({ page }) => {
-  await page.goto('./?level=baby&seed=1');
-  await button(page, 'Guide').click();
-  const guide = page.getByRole('dialog', { name: 'Baby guide' });
-  for (const term of ['useful tiles', 'Ready means', 'step back', 'ukeire', 'tenpai', 'shanten']) {
-    await expect(guide).toContainText(term);
-  }
+  await expect(button(page, 'Review')).toBeFocused();
 });
 
 test('the guide opens over the review and closes back to it', async ({ page }) => {
@@ -356,7 +336,7 @@ test('the guide opens over the review and closes back to it', async ({ page }) =
   await openReview(page);
   await review(page).getByRole('button', { name: 'Guide' }).click();
   const guide = page.getByRole('dialog', { name: 'Baby guide' });
-  await expect(guide).toContainText('ukeire');
+  await expect(guide).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(guide).toHaveCount(0);
   await expect(review(page)).toBeVisible();

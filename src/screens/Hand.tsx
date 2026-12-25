@@ -16,6 +16,7 @@ export function Hand({
   hand,
   drawn,
   order,
+  locked,
   best,
   onDiscard,
   onArrange,
@@ -24,6 +25,8 @@ export function Hand({
   drawn: Tile | null;
   /** The ids of the tiles placed in the hand, left to right. */
   order: readonly number[];
+  /** After Riichi: only the drawn tile can go, and the rest are dimmed. */
+  locked: boolean;
   /** The tiles that would have been better to discard, for a while after. */
   best: { readonly ids: readonly number[]; readonly leaving: boolean } | null;
   onDiscard: (tile: Tile) => void;
@@ -109,6 +112,7 @@ export function Hand({
       drawn={tile.id === drawn?.id}
       mark={best?.ids.includes(tile.id) ? (best.leaving ? 'leaving' : 'best') : undefined}
       hushed={dragging}
+      shortcuts="Shift+ArrowLeft Shift+ArrowRight"
       tabIndex={tabIndex}
       onPress={() => onDiscard(tile)}
     />
@@ -117,7 +121,7 @@ export function Hand({
   const count = all.length;
   return (
     <div ref={root} onClickCapture={press} onPointerDown={drag} onKeyDownCapture={step}>
-      <Roving className="hand" label="Your hand" count={count} start={count - 1}>
+      <Roving className={locked ? 'hand hand--locked' : 'hand'} label="Your hand" count={count} start={count - 1}>
         {(tabIndex) => (
           <>
             <div className="hand__held" style={{ '--held': hand.length } as React.CSSProperties}>

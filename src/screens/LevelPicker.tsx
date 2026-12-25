@@ -1,15 +1,44 @@
 import type { CSSProperties } from 'react';
+import { kanFaceDown } from '../components/Kans';
 import { LEVELS, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 
-/** The tiles that stand for what each level brings. Decoration only. */
-const EMBLEMS: Record<LevelId, string> = {
-  baby: '3m5p7s',
-  junior: '567z',
-  family: '5555p',
-  riichi: '1234z',
-  'riichi-fu': '19m',
+/** What each level brings, laid out its own way. The winds sit round a table. */
+const LAYOUTS: Record<LevelId, readonly string[]> = {
+  baby: ['3m5p7s'],
+  junior: ['567z'],
+  family: ['5555p'],
+  riichi: ['3z', '4z', '2z', '1z'],
+  'riichi-fu': ['999s', '22z'],
 };
+
+function Layout({ id, step }: { id: LevelId; step: number }) {
+  return (
+    <span className="level__tiles" aria-hidden="true" inert>
+      {LAYOUTS[id].map((group, at) => (
+        <span className="group" key={group}>
+          {parseTiles(group).map((kind, index) => {
+            const down = id === 'family' && kanFaceDown(index);
+            return (
+              <span
+                className="picker__tile"
+                key={index}
+                style={{ '--order': step * 2 + at * 3 + index } as CSSProperties}
+              >
+                <Tile
+                  kind={down ? undefined : kind}
+                  faceDown={down}
+                  sideways={id === 'riichi' && (at === 1 || at === 2)}
+                  tabIndex={-1}
+                />
+              </span>
+            );
+          })}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export function LevelPicker({
   last,
@@ -20,55 +49,25 @@ export function LevelPicker({
 }) {
   return (
     <main className="picker">
-      <header className="picker__head">
-        <h1>Tanyao</h1>
-        <p>Practise riichi mahjong for a real table. Draw, discard, and complete your hand.</p>
-        <div className="picker__hand" aria-hidden="true" inert>
-          {['345p', '666s', '789s', '99p'].map((group, at) => (
-            <span className="group" key={group}>
-              {parseTiles(group).map((kind, index) => (
-                <span
-                  className="picker__tile"
-                  key={index}
-                  style={{ '--order': at * 3 + index } as CSSProperties}
-                >
-                  <Tile kind={kind} tabIndex={-1} />
-                </span>
-              ))}
-            </span>
-          ))}
-        </div>
-      </header>
-
+      <h1>Tanyao</h1>
       <ol className="levels" aria-label="Levels">
-        {LEVELS.map((level) => (
-          <li key={level.id}>
+        {LEVELS.map((level, step) => (
+          <li key={level.id} className={`levels__${level.id}`} style={{ '--step': step } as CSSProperties}>
             <button
               type="button"
               className="level"
               onClick={() => onChoose(level.id)}
-              aria-describedby={`level-${level.id}`}
               aria-label={`${level.number}. ${level.name}`}
+              aria-describedby={`level-${level.id}`}
+              aria-current={level.id === last || undefined}
             >
-              <span className="level__number" aria-hidden="true">
-                {level.number}
+              <Layout id={level.id} step={step} />
+              <span className="level__title">
+                <span className="level__number">{level.number}</span>
+                <span className="level__name">{level.name}</span>
               </span>
-              <span className="level__text" id={`level-${level.id}`}>
-                <span className="level__title">
-                  <span className="level__name">{level.name}</span>
-                  {level.id === last && <span className="level__note">Played last</span>}
-                </span>
-                <span className="level__summary">{level.summary}</span>
-              </span>
-              <span className="level__emblem" aria-hidden="true" inert>
-                {parseTiles(EMBLEMS[level.id]).map((kind, index) => (
-                  <Tile
-                    key={index}
-                    kind={level.id === 'family' && index % 3 !== 0 ? undefined : kind}
-                    faceDown={level.id === 'family' && index % 3 !== 0}
-                    tabIndex={-1}
-                  />
-                ))}
+              <span className="level__summary" id={`level-${level.id}`}>
+                {level.summary}
               </span>
             </button>
           </li>
