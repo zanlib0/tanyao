@@ -45,7 +45,7 @@ describe('drawing and discarding', () => {
     expect(state.phase).toBe('awaiting-draw');
     expect(kinds(state.hand)).toBe('136m245p1789s');
     expect(state.drawn).toBeNull();
-    expect(drawsLeft(state)).toBe(17);
+    expect(drawsLeft(state)).toBe(30);
   });
 
   test('the drawn tile is kept apart, and a discard sorts the rest', () => {
@@ -53,7 +53,7 @@ describe('drawing and discarding', () => {
     expect(state.phase).toBe('awaiting-discard');
     expect(state.drawn!.kind).toBe('2m');
     expect(kinds(state.hand)).toBe('147m1258p369s');
-    expect(drawsLeft(state)).toBe(16);
+    expect(drawsLeft(state)).toBe(29);
 
     const gone = held(state, '7m');
     state = play(state, discard(gone));
@@ -63,14 +63,14 @@ describe('drawing and discarding', () => {
     expect(state.discards).toEqual([{ tile: gone, turn: 1, riichi: false }]);
   });
 
-  test('17 draws, then the hand ends as a draw', () => {
+  test('30 draws, then the hand ends as a draw', () => {
     let state = start({ hand: HOPELESS });
-    for (let turn = 1; turn <= 17; turn++) {
+    for (let turn = 1; turn <= 30; turn++) {
       expect(state.phase).toBe('awaiting-draw');
       state = tsumogiri(play(state, draw));
     }
     expect(state.phase).toBe('drawn-out');
-    expect(state.discards).toHaveLength(17);
+    expect(state.discards).toHaveLength(30);
     expect(drawsLeft(state)).toBe(0);
     expect(state.win).toBeNull();
     for (const action of [draw, win, riichi]) {
@@ -104,7 +104,7 @@ describe('drawing and discarding', () => {
         .sort((a, b) => a - b);
     let state = startRound(baby, deal);
     const all = everywhere(state);
-    for (let turn = 0; turn < 17; turn++) {
+    for (let turn = 0; turn < 30; turn++) {
       state = play(state, draw);
       expect(everywhere(state)).toEqual(all);
       state = play(state, discard(state.hand[turn % 10]!));
@@ -276,7 +276,7 @@ describe('closed Kan', () => {
     expect(state.drawn).toEqual(replacement);
     expect(state.phase).toBe('awaiting-discard');
     expect(state.drawsUsed).toBe(1);
-    expect(drawsLeft(state)).toBe(16);
+    expect(drawsLeft(state)).toBe(29);
     state = tsumogiri(state);
     expect(state.discards).toMatchObject([{ turn: 1 }]);
   });
@@ -325,7 +325,7 @@ describe('closed Kan', () => {
   });
 
   test('refused when no draws remain', () => {
-    let state = playTurns(start({ hand: '1111m47m258p369s1p' }, family), 16);
+    let state = playTurns(start({ hand: '1111m47m258p369s1p' }, family), 29);
     state = play(state, draw);
     expect(drawsLeft(state)).toBe(0);
     expect(refusal(state, kan).reason).toEqual({ code: 'kan-no-draws-left' });
@@ -379,8 +379,8 @@ describe('closed Kan', () => {
     expect(yakuIds(state)).toEqual(['menzen-tsumo', 'riichi', 'ippatsu']);
   });
 
-  test('Haitei is a win on the last draw', () => {
-    let state = playTurns(start({ hand: READY, draws: '5555z6666z7777z2222m6s' }, family), 16);
+  test('Haitei is a win on the last draw, the 30th', () => {
+    let state = playTurns(start({ hand: READY, draws: '5555z6666z7777z5555m6666m7777m8888m2m6s' }, family), 29);
     state = play(state, draw, win);
     expect(yakuIds(state)).toEqual(['menzen-tsumo', 'haitei']);
   });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { tileName, parseTiles, type FixedDeal } from '../src/rules';
+import { tileName, parseTiles, type FixedDeal, type LevelId } from '../src/rules';
 
 const name = (notation: string) => tileName(parseTiles(notation)[0]!);
 
@@ -80,7 +80,7 @@ test('a Kan followed by a Rinshan win', async ({ page }) => {
   const fixed = { hand: '111m234p567p78s99p', draws: '1m', replacements: '6s' };
   await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
   await page.goto('./?level=family&seed=1');
-  await expect(page.getByText('16 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('29 left', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Kan', exact: true }).click();
   const kan = page.getByRole('group', { name: 'Closed Kan' });
@@ -89,7 +89,7 @@ test('a Kan followed by a Rinshan win', async ({ page }) => {
   await expect(kan.getByRole('img', { name: 'face-down tile' })).toHaveCount(2);
   await expect(drawn(page)).toHaveAccessibleName(`${name('6s')}, just drawn`);
   // The replacement used no draw.
-  await expect(page.getByText('16 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('29 left', { exact: true })).toBeVisible();
   await fits(page);
 
   await win(page).click();
@@ -144,7 +144,7 @@ test('choosing a level deals a hand, and it is remembered', async ({ page }) => 
   await page.goto('./');
   await page.getByRole('button', { name: '1. Baby' }).click();
   await expect(hand(page).getByRole('button')).toHaveCount(11);
-  await expect(page.getByText('16 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('29 left', { exact: true })).toBeVisible();
   expect(page.url()).toMatch(/level=baby&seed=\d+/);
 
   await page.getByRole('button', { name: 'Levels' }).click();
@@ -227,7 +227,7 @@ test('a wrong win is explained and changes nothing', async ({ page }) => {
   await win(page).click();
   await expect(message(page)).toHaveText('Needs a pair.');
   expect(await hand(page).innerHTML()).toBe(before);
-  await expect(page.getByText('16 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('29 left', { exact: true })).toBeVisible();
   await drawn(page).click();
   await expect(message(page)).toHaveText('');
 });
@@ -261,7 +261,7 @@ test('a missed win is told when it happens and again in the result', async ({ pa
   await drawn(page).click();
   await expect(message(page)).toHaveText('Missed win');
   await expect(page.locator('[aria-live]').first()).toHaveText(
-    `Discarded ${name('9p')}. Drew ${name('1m')}. 15 draws left.`,
+    `Discarded ${name('9p')}. Drew ${name('1m')}. 28 draws left.`,
   );
   await drawn(page).click();
   await win(page).click();
@@ -272,7 +272,7 @@ test('a missed win is told when it happens and again in the result', async ({ pa
 test('running out of draws, by keyboard', async ({ page }) => {
   await deal(page, { hand: '147m258p369s1p' });
   await drawn(page).focus();
-  for (let turn = 1; turn <= 17; turn++) {
+  for (let turn = 1; turn <= 30; turn++) {
     // Focus stays on the drawn tile from one draw to the next.
     await expect(drawn(page)).toBeFocused();
     await page.keyboard.press('Enter');
@@ -284,6 +284,52 @@ test('running out of draws, by keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Levels' }).click();
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 });
+
+const LATE: [string, LevelId, FixedDeal, number][] = [
+  ['Baby', 'baby', { hand: '147m258p369s1p' }, 0],
+  ['Junior', 'junior', { hand: '147m258p369s1p577z' }, 0],
+  ['Family with a Kan', 'family', { hand: '1111m258p369s577z' }, 1],
+  ['Family with three Kans', 'family', { hand: '1111m2222m3333m1p', draws: '9p' }, 3],
+];
+
+for (const [label, level, fixed, kans] of LATE) {
+  test(`${label}: on the last draw everything is in reach`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
+    await page.goto(`./?level=${level}&seed=1`);
+    for (let kan = 1; kan <= kans; kan++) {
+      await page.getByRole('button', { name: 'Kan', exact: true }).click();
+      // Asked which, while there is more than one.
+      if (kan < kans) await page.locator('.actions--choose button').first().click();
+      await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(kan);
+    }
+    for (let turn = 1; turn < 30; turn++) await drawn(page).click();
+    await expect(page.getByText('Last draw', { exact: true })).toBeVisible();
+    await expect(discards(page)).toHaveCount(29);
+
+    for (const [width, height] of [[360, 740], [360, 640], [740, 360], [640, 360], [1280, 720]] as const) {
+      await page.setViewportSize({ width, height });
+      // Every tile and call on the screen, with nothing on top of it.
+      const hidden = () =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll('.river .tile, .holding .tile, .actions .button')].filter(
+              (element) => {
+                const box = element.getBoundingClientRect();
+                const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+                return !top || !element.contains(top);
+              },
+            ).length,
+        );
+      await expect.poll(hidden, `${width}x${height}`).toBe(0);
+      await fits(page);
+    }
+
+    // The last discard ends the hand.
+    await drawn(page).click();
+    await expect(title(page)).toHaveText('Out of draws');
+  });
+}
 
 test('arrow keys move along the hand, and a held key discards only once', async ({ page }) => {
   await deal(page, { hand: '147m258p369s1p' });
@@ -414,7 +460,7 @@ test('a press lands while the tiles are still moving', async ({ page }) => {
     await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
   }
   await expect(discards(page)).toHaveCount(5);
-  await expect(page.getByText('11 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('24 left', { exact: true })).toBeVisible();
 });
 
 test.describe('motion', () => {

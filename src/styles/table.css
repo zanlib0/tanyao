@@ -58,7 +58,7 @@
 
 /* The draws still to come, face down. */
 .wall {
-  --tile-width: min(1.125rem, (100cqw - 2rem) / 18.5, 3.4dvh);
+  --tile-width: min(1.125rem, (100cqw - 2rem) / (var(--draws) + 0.5), 3.4dvh);
 
   display: grid;
   justify-items: center;
@@ -71,7 +71,7 @@
   flex-direction: row-reverse;
   justify-content: flex-end;
   gap: 1px;
-  width: calc(18 * var(--tile-width) + 17px);
+  width: calc(var(--draws) * var(--tile-width) + (var(--draws) - 1) * 1px);
   min-height: calc(var(--tile-width) * 1.45);
 }
 
@@ -91,8 +91,8 @@
   gap: calc(var(--river-width) * 0.2);
   /* Six to a row, with room for the one sideways. */
   width: calc(6 * var(--river-width) + 5px + var(--river-width) * 0.34);
-  /* Three rows, so nothing below moves as it fills. */
-  min-height: calc(3 * (var(--river-width) * 1.62) + var(--space-4));
+  /* Every row, so nothing below moves as it fills. */
+  min-height: calc(var(--river-rows) * (var(--river-width) * 1.62) + var(--space-4));
   /* Centred between the wall and the hand. */
   margin-block: auto;
   padding-block: var(--space-2);
@@ -367,6 +367,18 @@
   }
 }
 
+/* Alone, there are more discards: smaller tiles, so that the last row fits too. */
+.table--alone {
+  --river-width: min(2.75rem, 3.6dvh);
+}
+
+/* The hand on one line gives some height back. */
+@media (min-width: 36rem) and (min-height: 40rem) {
+  .table--alone {
+    --river-width: min(3.25rem, 4.7dvh);
+  }
+}
+
 /* A phone on its side: every row counts. */
 @media (max-height: 30rem) and (min-width: 36rem) {
   .table {
@@ -415,7 +427,7 @@
 
   .river {
     justify-self: center;
-    min-height: calc(3 * (var(--river-width) * 1.55) + var(--space-2));
+    min-height: calc(var(--river-rows) * (var(--river-width) * 1.55) + var(--space-2));
     margin-block: auto;
     padding-block: 0;
   }
@@ -506,10 +518,7 @@
     }
 
     .table--long .river {
-      --tile-width: min(2.25rem, 4.6dvh);
-
       width: calc(7.4 * var(--tile-width));
-      min-height: calc(3 * (var(--tile-width) * 1.5) + var(--space-4));
     }
 
     .table--long .kans {
@@ -552,6 +561,31 @@
   }
 }
 
+/* Alone, the discards leave less height for Kans on an upright phone. */
+@media (orientation: portrait) {
+  @container (max-width: 35.99rem) {
+    .table--alone.table--short .hand {
+      width: calc((var(--row-hand) + 1.5) * var(--tile-width) + 8px);
+      min-height: calc(var(--tile-width) * 1.43 + var(--space-2));
+    }
+  }
+}
+
+@media (max-width: 35.99rem) and (max-height: 45rem) and (orientation: portrait) {
+  .table--alone:has(.kans) {
+    --river-width: 3.2dvh;
+    padding-bottom: var(--space-1);
+  }
+
+  .table--alone .kans {
+    --tile-width: 1.5rem;
+  }
+
+  .table--alone:has(.kans) .near {
+    gap: var(--space-1);
+  }
+}
+
 /* A Kan stays on one line. */
 .kan {
   flex-wrap: nowrap;
@@ -567,8 +601,4 @@
     gap: var(--space-3);
   }
 
-  /* Once there are Kans, two rows of discards are held open rather than three. */
-  .table--long:has(.kans) .river {
-    min-height: calc(2 * (var(--tile-width) * 1.5) + var(--space-4));
-  }
 }

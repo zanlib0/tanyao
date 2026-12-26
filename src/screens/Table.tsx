@@ -27,7 +27,7 @@ import { Tile } from '../tiles/Tile';
 import { Hand } from './Hand';
 import { Result } from './Result';
 import { Opponents } from './Opponents';
-import { River } from './River';
+import { PER_ROW, River } from './River';
 
 const drawsText = (left: number) => (left === 0 ? 'Last draw' : `${left} left`);
 
@@ -106,6 +106,8 @@ export function Table({
   };
   const over = state.phase === 'won' || state.phase === 'drawn-out';
   const left = drawsLeft(state);
+  /** The most any seat has, so that the table is the same for every seat. */
+  const mostDraws = Math.max(...Object.values(level.draws));
   const indicators = revealedIndicators(state);
   const choice = notice?.reason.code === 'kan-choose' ? notice.reason.kinds : null;
   const replacements = state.deal.replacements.slice(state.kans.length);
@@ -128,7 +130,9 @@ export function Table({
       className={[
         'table',
         level.melds > 3 && 'table--long',
-        level.opponents > 0 && 'table--opponents',
+        level.opponents > 0 ? 'table--opponents' : 'table--alone',
+        // Three Kans or more leave a hand that fits on one line everywhere.
+        state.kans.length > 2 && 'table--short',
         over && 'table--over',
       ]
         .filter(Boolean)
@@ -142,6 +146,8 @@ export function Table({
           '--row-tiles': level.handSize + state.kans.length * 1.5,
           // Each Kan takes three tiles' places out of the hand.
           '--row-hand': level.handSize - state.kans.length * 3,
+          '--draws': mostDraws,
+          '--river-rows': Math.ceil(mostDraws / PER_ROW),
         } as React.CSSProperties
       }
       // A held key must not discard tile after tile.
