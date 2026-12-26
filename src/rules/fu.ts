@@ -31,10 +31,15 @@ export interface Fu {
 export type Limit = 'mangan' | 'haneman' | 'baiman' | 'sanbaiman' | 'yakuman';
 
 export interface Payment {
-  /** Paid by each opponent; where East pays differently, by each of the other two. */
+  /**
+   * Paid by each opponent; where East pays differently, by each of the other
+   * two. By Ron it is 0: see `fromDiscarder`.
+   */
   readonly each: number;
   /** Paid by East, when the player is not East and fu are counted. */
   readonly fromEast?: number;
+  /** By Ron only: the discarder pays it all. */
+  readonly fromDiscarder?: number;
   readonly total: number;
 }
 
@@ -113,12 +118,12 @@ export function countFu(
 ): Fu {
   const flat = (fu: number, reason: string): Fu => ({ lines: [{ fu, reason }], sum: fu, total: fu });
   if (win.shape === 'seven-pairs') return flat(25, 'Seven Pairs');
-  if (pinfu) return flat(20, 'Pinfu self-draw');
+  if (pinfu) return context.selfDrawn ? flat(20, 'Pinfu self-draw') : flat(30, 'Pinfu by Ron');
   if (win.shape !== 'standard') throw new Error('Thirteen Orphans has no fu');
 
   const lines = [
     { fu: 20, reason: 'Base' },
-    context.selfDrawn ? { fu: 2, reason: 'Self-draw' } : null,
+    context.selfDrawn ? { fu: 2, reason: 'Self-draw' } : { fu: 10, reason: 'Closed Ron' },
     ...win.melds.map((meld, index) =>
       meldLine(meld, context.selfDrawn || win.completes !== index),
     ),
@@ -144,7 +149,7 @@ export function basePoints(
 
 const roundUp = (points: number) => Math.ceil(points / 100) * 100;
 
-/** East pays and is paid double. Each payment is rounded up on its own. */
+/** For a self-draw: East pays and is paid double. Each payment is rounded up on its own. */
 export function paymentFor(base: number, seat: Wind): Payment {
   const double = roundUp(2 * base);
   if (seat === 'east') return { each: double, total: 3 * double };
@@ -152,7 +157,16 @@ export function paymentFor(base: number, seat: Wind): Payment {
   return { fromEast: double, each: single, total: double + 2 * single };
 }
 
-/** How fu and han became the payment, a sum to a step. */
+/** How many times the base points a discarder pays. */
+const ronShare = (seat: Wind) => (seat === 'east' ? 6 : 4);
+
+/** For a Ron: the discarder pays for all three. */
+export function ronPaymentFor(base: number, seat: Wind): Payment {
+  const paid = roundUp(ronShare(seat) * base);
+  return { each: 0, fromDiscarder: paid, total: paid };
+}
+
+/** How fu and han became the payment, a sum to a step. Not for a hand without a yaku. */
 export function explainPayment(
   score: {
     readonly fu?: Fu;
@@ -179,6 +193,10 @@ export function explainPayment(
   }
   const rounded = (exact: number, paid: number) =>
     exact === paid ? `${exact}` : `${exact}, rounded up to ${paid}`;
+  if (payment.fromDiscarder !== undefined) {
+    const share = ronShare(seat);
+    return [first, `Discarder pays ${share} times: ${rounded(share * base, payment.fromDiscarder)}`];
+  }
   return seat === 'east'
     ? [first, `Each pays double: ${rounded(2 * base, payment.each)}`]
     : [
