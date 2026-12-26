@@ -176,6 +176,25 @@ describe('grades', () => {
     expect(review.entries[0]!.win!.groups.flat()).toHaveLength(14);
   });
 
+  test('a missed Ron: the hand with the claimed tile, and who discarded it', () => {
+    const fixed: FixedDeal = {
+      seat: 'south',
+      hand: '234m567m23p678s55s',
+      draws: '5z6z7z',
+      opponents: '1z4p1z2z2z2z',
+    };
+    const state = turn(turn(turn(start(fixed, getLevel('riichi')))));
+    const review = reviewRound(state);
+    expect(review.entries.map(({ grade }) => grade)).toEqual(['best', 'missed-win', 'best']);
+    expect(review).toMatchObject({ efficiency: 100, missedTurns: [2] });
+    const { win: passed, efficiency, drawn } = review.entries[1]!;
+    expect(efficiency).toBeNull();
+    expect(passed).toMatchObject({ from: 'north', winningTile: { kind: '4p' } });
+    expect(passed!.groups.flat()).toHaveLength(14);
+    expect(passed!.groups.flat()).not.toContain(drawn);
+    expect(passed!.groups[passed!.winningGroup]).toContain(passed!.winningTile);
+  });
+
   test('any other Kan has no entry, and the Kan stands in later ones', () => {
     let state = play(
       start({ hand: '1111m23m456p789s9p', draws: '5z', replacements: '6z' }, getLevel('family')),
