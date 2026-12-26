@@ -1,8 +1,9 @@
 # Tanyao
 
 A single-player trainer that prepares people to play riichi mahjong with a real
-set. You draw and discard alone until you complete a hand or run out of draws.
-It is a trainer, not a game client.
+set. You draw and discard until you complete a hand or run out of draws; in the
+last level three opponents discard too, but do not play. It is a trainer, not a
+game client.
 
 The requirements are in [issue #1](https://github.com/zanlib0/tanyao/issues/1).
 
@@ -66,7 +67,9 @@ Tests check that each level has every entry.
 
 Set `window.tanyaoTest = { deals: [{ hand: '345p666s789s9p', draws: '9p' }] }`
 with `page.addInitScript` before loading `?level=baby&seed=1`. Each hand played
-takes the next deal; the last one repeats. Nothing in the interface reads it.
+takes the next deal; the last one repeats. In Riichi, `draws` are the player's
+alone and `opponents` are the opponents' discards, three to a turn. Nothing in the
+interface reads it.
 
 ## Tile art
 

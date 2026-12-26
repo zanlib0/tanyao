@@ -12,7 +12,14 @@ import {
 import type { LevelConfig } from './levels';
 import { tileName } from './names';
 import { scoreHand, type Score } from './scoring';
-import { COPIES_PER_KIND, sortTiles, type Tile, type TileKind } from './tiles';
+import {
+  COPIES_PER_KIND,
+  opponentSeats,
+  sortTiles,
+  type Tile,
+  type TileKind,
+  type Wind,
+} from './tiles';
 import type { Deal } from './wall';
 
 export type RoundPhase =
@@ -28,6 +35,13 @@ export interface Discard {
   readonly turn: number;
   /** The Riichi discard, shown sideways. */
   readonly riichi: boolean;
+}
+
+export interface OpponentDiscard {
+  readonly tile: Tile;
+  /** The turn of the player's discard that it followed. */
+  readonly turn: number;
+  readonly seat: Wind;
 }
 
 export interface MissedWin {
@@ -79,9 +93,11 @@ export interface RoundState {
   readonly rinshan: boolean;
   /** Closed Kans in the order declared, four tiles each. Each used one replacement tile. */
   readonly kans: readonly (readonly Tile[])[];
-  /** Tiles still to be drawn, next first. The draw limit ends the round sooner. */
+  /** The rest of the wall, next first, opponents' discards included. The draw limit ends the round sooner. */
   readonly live: readonly Tile[];
   readonly discards: readonly Discard[];
+  /** In the order they landed. */
+  readonly opponentDiscards: readonly OpponentDiscard[];
   readonly drawsUsed: number;
   /** True between pressing Riichi and discarding. */
   readonly choosingRiichi: boolean;
@@ -157,6 +173,7 @@ export function startRound(level: LevelConfig, deal: Deal): RoundState {
     kans: [],
     live: deal.live,
     discards: [],
+    opponentDiscards: [],
     drawsUsed: 0,
     choosingRiichi: false,
     riichi: null,
@@ -168,6 +185,21 @@ export function startRound(level: LevelConfig, deal: Deal): RoundState {
 
 export function drawsLeft(state: RoundState): number {
   return state.level.draws[state.deal.seat] - state.drawsUsed;
+}
+
+/** The tiles the player has still to draw, next first, without those the opponents will discard. */
+export function comingDraws(state: RoundState): readonly Tile[] {
+  const { opponents } = state.level;
+  const next = state.phase === 'awaiting-draw' ? 0 : opponents;
+  return state.live
+    .filter((_, at) => at % (1 + opponents) === next)
+    .slice(0, drawsLeft(state));
+}
+
+/** The opponents' discards since the player's last, in turn order. */
+export function newestOpponentDiscards(state: RoundState): readonly OpponentDiscard[] {
+  const turn = state.discards.at(-1)?.turn;
+  return state.opponentDiscards.filter((discarded) => discarded.turn === turn);
 }
 
 /** The dora indicators turned face up so far. */
@@ -256,13 +288,21 @@ function discard(state: RoundState, drawn: Tile, tileId: number): ActionResult {
 
   const turn = state.drawsUsed;
   const missed = isComplete(handOf(held, state.kans), state.level);
+  const goesOn = drawsLeft(state) > 0;
+  const landing = state.live.slice(0, goesOn ? state.level.opponents : 0);
+  const seats = opponentSeats(state.deal.seat);
   return accept({
     ...state,
-    phase: drawsLeft(state) > 0 ? 'awaiting-draw' : 'drawn-out',
+    phase: goesOn ? 'awaiting-draw' : 'drawn-out',
     hand: sortTiles(kept),
     drawn: null,
     rinshan: false,
+    live: state.live.slice(landing.length),
     discards: [...state.discards, { tile, turn, riichi: state.choosingRiichi }],
+    opponentDiscards: [
+      ...state.opponentDiscards,
+      ...landing.map((landed, at) => ({ tile: landed, turn, seat: seats[at]! })),
+    ],
     choosingRiichi: false,
     riichi: state.choosingRiichi
       ? { turn, double: turn === 1 && state.kans.length === 0, ippatsu: true }

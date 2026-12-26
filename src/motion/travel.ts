@@ -53,6 +53,12 @@ function placeOf(piece: HTMLElement): Place {
   };
 }
 
+/** Where the next tile leaves the wall. */
+function wallPlace(root: HTMLElement): Place | null {
+  const piece = root.querySelector<HTMLElement>('.wall__tiles [data-piece]');
+  return piece && placeOf(piece);
+}
+
 /**
  * Turns a tile over half way along its path. Until then `::after` shows the side
  * it had: the back of a tile now face up, or the blank face of one now face down.
@@ -72,6 +78,17 @@ function turnOver(piece: HTMLElement, timing: KeyframeAnimationOptions) {
     ],
     { ...timing, easing: 'linear', pseudoElement: '::after' },
   );
+}
+
+/** The flight each raised tile is on. */
+const flights = new WeakMap<HTMLElement, Animation>();
+
+/** Lays a tile back down among the others, unless `flight` is given and is no longer its own. */
+function land(piece: HTMLElement, flight?: Animation) {
+  if (flight && flights.get(piece) !== flight) return;
+  flights.delete(piece);
+  piece.style.removeProperty('z-index');
+  piece.querySelector<HTMLElement>('.tile__box')!.style.removeProperty('pointer-events');
 }
 
 function move(
@@ -138,13 +155,12 @@ function move(
     ...timing,
     easing: tokens.settle,
   });
-  animation.addEventListener('finish', () => {
-    piece.style.removeProperty('z-index');
-    box.style.removeProperty('pointer-events');
-  });
+  flights.set(piece, animation);
+  // Told a little late, when the tile may already be on its next flight.
+  animation.addEventListener('finish', () => land(piece, animation));
   if (turning || hiding) turnOver(piece, timing);
-  // The "just drawn" mark appears once the tile has landed.
-  if (turning && box.parentElement!.classList.contains('tile--drawn')) {
+  // The mark of a new tile appears once it has landed.
+  if (turning && box.parentElement!.matches('.tile--drawn, .tile--newest')) {
     box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], {
       ...timing,
       pseudoElement: '::after',
@@ -155,10 +171,12 @@ function move(
 /**
  * Call the returned function just before moving pieces under `rootRef` about: after
  * the next render they travel from where they were. On first showing, the pieces
- * in `.hand` are dealt out of the `.wall`.
+ * in `.hand` are dealt out of the `.wall`; later the opponents' new discards
+ * come from there too.
  */
 export function useTravel(rootRef: RefObject<HTMLElement | null>) {
   const before = useRef<Map<string, Place> | null>(null);
+  const wall = useRef<Place | null>(null);
   const dealt = useRef(false);
   const arranging = useRef(false);
 
@@ -166,6 +184,7 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
     const element = rootRef.current;
     if (!element) return;
     arranging.current = why === 'arrange';
+    wall.current = wallPlace(element);
     before.current = new Map(pieces(element).map((p) => [p.dataset.piece!, placeOf(p)]));
   }, [rootRef]);
 
@@ -186,24 +205,24 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
           if (!(animation instanceof CSSAnimation)) animation.cancel();
         });
       });
+      // A flight cut short never finishes.
+      land(piece);
     }
     const tokens = motionTokens();
 
     if (from) {
+      let landing = 0;
       for (const piece of all) {
         const place = from.get(piece.dataset.piece!);
         if (place) move(piece, place, tokens, { arranging: arranging.current });
+        else if (wall.current && piece.closest('.river--opponent')) {
+          move(piece, wall.current, tokens, { deal: landing++ });
+        }
       }
       return;
     }
-    const wall = element.querySelector('.wall__tiles [data-piece] .tile__box');
-    if (!wall) return;
-    const origin: Place = {
-      rect: wall.getBoundingClientRect(),
-      faceDown: true,
-      sideways: false,
-      replacement: false,
-    };
+    const origin = wallPlace(element);
+    if (!origin) return;
     element
       .querySelectorAll<HTMLElement>('.hand [data-piece]')
       .forEach((piece, index) => move(piece, origin, tokens, { deal: index }));

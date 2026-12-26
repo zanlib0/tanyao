@@ -4,12 +4,12 @@ import { buildTiles, deadWallSizes } from './wall';
 
 // Section 2 of the requirements, column by column.
 test.each([
-  // id, tiles, hand, melds, seven pairs, orphans, seats, East, West, dora, kan, kan dora, scoring
-  ['baby', 108, 10, 3, false, false, 1, 17, 17, false, false, false, 'han'],
-  ['junior', 120, 13, 4, true, false, 1, 17, 17, true, false, false, 'han'],
-  ['family', 120, 13, 4, true, false, 1, 17, 17, true, true, false, 'han'],
-  ['riichi', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 'fu'],
-] as const)('%s', (id, tiles, hand, melds, pairs, orphans, seats, east, west, dora, kan, kanDora, scoring) => {
+  // id, tiles, hand, melds, seven pairs, orphans, seats, East, West, dora, kan, kan dora, opponents, scoring
+  ['baby', 108, 10, 3, false, false, 1, 17, 17, false, false, false, 0, 'han'],
+  ['junior', 120, 13, 4, true, false, 1, 17, 17, true, false, false, 0, 'han'],
+  ['family', 120, 13, 4, true, false, 1, 17, 17, true, true, false, 0, 'han'],
+  ['riichi', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 3, 'fu'],
+] as const)('%s', (id, tiles, hand, melds, pairs, orphans, seats, east, west, dora, kan, kanDora, opponents, scoring) => {
   const level = getLevel(id);
   expect(buildTiles(level)).toHaveLength(tiles);
   expect(level).toMatchObject({
@@ -21,6 +21,7 @@ test.each([
     dora,
     closedKan: kan,
     kanDora,
+    opponents,
     scoring,
   });
   expect(level.seats).toHaveLength(seats);

@@ -28,6 +28,13 @@ export const WIND_TILES: Readonly<Record<Wind, TileKind>> = {
   north: '4z',
 };
 
+/** The other three seats, in turn order from the player's. */
+export function opponentSeats(seat: Wind): Wind[] {
+  const winds = Object.keys(WIND_TILES) as Wind[];
+  const at = winds.indexOf(seat);
+  return [...winds.slice(at + 1), ...winds.slice(0, at)];
+}
+
 export const DRAGON_TILES: Readonly<Record<Dragon, TileKind>> = {
   white: '5z',
   green: '6z',

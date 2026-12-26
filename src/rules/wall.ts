@@ -14,7 +14,10 @@ export interface Deal {
   readonly seat: Wind;
   /** The starting hand, unsorted. */
   readonly hand: readonly Tile[];
-  /** Every remaining live tile, first draw first. The level's draw limit ends the round. */
+  /**
+   * Every remaining live tile, first drawn first: the player's draw, then one for
+   * each opponent to discard, and so on. The level's draw limit ends the round.
+   */
   readonly live: readonly Tile[];
   /** Kan replacement tiles, first used first. */
   readonly replacements: readonly Tile[];
@@ -69,8 +72,10 @@ export type TileSpec = string | readonly TileKind[];
 export interface FixedDeal {
   /** The whole starting hand. */
   readonly hand: TileSpec;
-  /** The first draws, in order. */
+  /** The player's first draws, in order. */
   readonly draws?: TileSpec;
+  /** The opponents' first discards, in the order they land: three after each of the player's. */
+  readonly opponents?: TileSpec;
   readonly replacements?: TileSpec;
   readonly doraIndicators?: TileSpec;
   readonly uraIndicators?: TileSpec;
@@ -104,19 +109,23 @@ export function fixedDeal(level: LevelConfig, fixed: FixedDeal): Deal {
   }
   // Take every named tile before filling, so a filler never uses up a named one.
   const draws = pick(fixed.draws, 'draws', pool.length);
+  const opponents = pick(fixed.opponents, 'opponents’ discards', level.opponents && pool.length);
   const replacements = pick(fixed.replacements, 'replacement tiles', sizes.replacements);
   const dora = pick(fixed.doraIndicators, 'dora indicators', sizes.indicators);
   const ura = pick(fixed.uraIndicators, 'uradora indicators', sizes.indicators);
 
   const fill = (part: Tile[], count: number) => [...part, ...pool.splice(0, count - part.length)];
 
-  return {
-    levelId: level.id,
-    seat,
-    hand,
+  const dead = {
     replacements: fill(replacements, sizes.replacements),
     doraIndicators: fill(dora, sizes.indicators),
     uraIndicators: fill(ura, sizes.indicators),
-    live: [...draws, ...pool],
   };
+  const live: Tile[] = [];
+  while (draws.length + opponents.length + pool.length > 0) {
+    const from = live.length % (1 + level.opponents) === 0 ? draws : opponents;
+    // Once the set runs out, whatever was named is still dealt.
+    live.push((from.shift() ?? pool.shift() ?? draws.shift() ?? opponents.shift())!);
+  }
+  return { levelId: level.id, seat, hand, ...dead, live };
 }

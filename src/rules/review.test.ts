@@ -226,6 +226,42 @@ describe('seen tiles', () => {
   });
 });
 
+describe('opponents’ discards', () => {
+  // Ready for 3s and 6s once each honour goes.
+  const fixed: FixedDeal = {
+    hand: '123m456p789s45s99p',
+    draws: '5z6z7z',
+    opponents: '3s1z6s6s2z6s',
+    doraIndicators: '1m',
+  };
+
+  test('are seen from the discard after they land, and not before', () => {
+    let state = turn(start(fixed, getLevel('riichi')), '5z');
+    expect(state.opponentDiscards).toHaveLength(3);
+    // They have landed already, but the discard was made without them.
+    expect(useful(last(state).after!)).toBe('3s:4 6s:4');
+    state = turn(state, '6z');
+    expect(useful(last(state).after!)).toBe('3s:3 6s:3');
+    state = turn(state, '7z');
+    expect(useful(last(state).after!)).toBe('3s:3 6s:1');
+    expect(reviewRound(state).entries.map((entry) => entry.after!.count)).toEqual([8, 6, 4]);
+  });
+
+  test('can turn the best discard into a dead end', () => {
+    const state = turn(
+      turn(
+        start(
+          { hand: '123m456p789s24s99p', draws: '5z5m', opponents: '333s', doraIndicators: '3s' },
+          getLevel('riichi'),
+        ),
+        '5z',
+      ),
+      '5m',
+    );
+    expect(last(state)).toMatchObject({ grade: 'dead-end', after: { distance: 0, count: 0 } });
+  });
+});
+
 describe('hand efficiency', () => {
   test('is 100 only when every discard was the best, and 0 only when none scored', () => {
     const best = Array<number>(11).fill(1);

@@ -1,0 +1,172 @@
+/*
+ * The level with opponents' discards. Upright: theirs in a row, and the player's
+ * own, larger, below. On its side: all four in one row, the player's own last.
+ */
+.table--opponents {
+  --opponent-width: min(2.5rem, (100cqw - 2.25rem) / 18, 3dvh);
+}
+
+.rivers {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  /* Never over the bar under a newest tile. */
+  gap: 6px;
+}
+
+.opponents {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.5rem, 2.5cqw, 2.5rem);
+}
+
+.rivers__name {
+  display: block;
+  color: var(--mist);
+  line-height: 1.25;
+}
+
+/* Needs no name where it lies apart from the others. */
+.own .rivers__name {
+  display: none;
+}
+
+.rivers .river {
+  margin-block: 0;
+}
+
+/* Rows far enough apart for the bar under a newest tile. */
+.river.river--opponent {
+  --tile-width: var(--opponent-width);
+
+  gap: 6px;
+  width: calc(6 * var(--tile-width) + 5px);
+  min-height: calc(3 * var(--tile-width) * 1.43 + 18px);
+  padding-block: 2px 0;
+}
+
+/* Newest: a bar under the tile, as under the one just drawn. */
+.tile--newest .tile__box::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+@media (orientation: landscape) {
+  .table--opponents {
+    --opponent-width: min((100cqw - 7rem) / 27, 4.6dvh);
+    --river-width: calc(var(--opponent-width) * 1.25);
+  }
+
+  .rivers {
+    flex: none;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    margin-block: auto;
+    gap: clamp(0.5rem, 3cqw, 2.5rem);
+  }
+
+  .own .rivers__name {
+    display: block;
+  }
+
+  .own .river {
+    padding-block: 2px 0;
+  }
+}
+
+/* A narrow, upright phone: the wall shares a line, and the player's own give up some height. */
+@media (orientation: portrait) {
+  @container (max-width: 35.99rem) {
+    .table--opponents .wall {
+      --tile-width: calc((100cqw - 9rem) / 22);
+
+      grid-template-columns: minmax(0, auto) auto;
+      align-items: center;
+      justify-content: center;
+      padding-top: 0;
+    }
+
+    .table--opponents .wall__tiles {
+      width: auto;
+    }
+
+    .table--opponents .wall__foot {
+      flex-wrap: nowrap;
+      gap: var(--space-2);
+      white-space: nowrap;
+    }
+
+    .table--opponents .own .river {
+      --tile-width: min(2.25rem, 3.6dvh);
+
+      min-height: calc(3 * var(--tile-width) * 1.63);
+      padding-block: 0;
+    }
+
+    .table--opponents:has(.kans) .own .river {
+      min-height: calc(2 * var(--tile-width) * 1.63);
+    }
+  }
+}
+
+@media (max-width: 30rem) and (orientation: portrait) {
+  .table--opponents {
+    padding-bottom: var(--space-1);
+  }
+
+  .table--opponents .status .switch {
+    min-height: 2rem;
+  }
+
+  /* Kans take height that short screens lack. */
+  .table--opponents:has(.kans) .near {
+    gap: var(--space-1);
+  }
+
+  /* Clear of the player's own discards. */
+  .table--opponents .call--riichi {
+    top: 66%;
+  }
+}
+
+/* A phone on its side: all four between the calls, which narrow to make room. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .table--opponents {
+    --opponent-width: min((100cqw - 15.5rem) / 25, 6dvh);
+    --river-width: calc(var(--opponent-width) * 1.1);
+  }
+
+  .rivers {
+    grid-column: 1 / -1;
+    gap: var(--space-3);
+  }
+
+  .opponents {
+    gap: var(--space-2);
+  }
+
+  /* Clear of the player's own discards. */
+  .table--opponents .call--riichi {
+    top: 72%;
+  }
+
+  .table--opponents .near .actions:not(.actions--choose) {
+    grid-template-columns: 5.5rem 1fr 5.5rem;
+    padding-inline: var(--space-1);
+  }
+
+  .table--opponents .near .actions:not(.actions--choose) .button {
+    padding-inline: var(--space-1);
+    line-height: 1.1;
+    white-space: normal;
+  }
+}

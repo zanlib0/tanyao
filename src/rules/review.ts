@@ -76,14 +76,16 @@ const kindsOf = (tiles: readonly Tile[]) => tiles.map((tile) => tile.kind);
 /** Every discard that could have been made, one for each kind held. */
 function outcomes(state: RoundState, at: number): Outcome[] {
   const { level } = state;
-  const { hand, drawn, kans } = state.decisions[at]!;
+  const { turn, hand, drawn, kans } = state.decisions[at]!;
   const held = [...hand, drawn];
   const kanKinds = kans.map((kan) => kan[0]!.kind);
 
   const earlier = state.decisions.slice(0, at).flatMap(({ discard }) => (discard ? [discard] : []));
+  // Those that landed after this discard could not have been known.
+  const opponents = state.opponentDiscards.filter((other) => other.turn < turn).map(({ tile }) => tile);
   const indicators = revealedIndicators({ ...state, kans });
   const seen = new Map<TileKind, number>();
-  for (const { kind } of [...held, ...kans.flat(), ...earlier, ...indicators]) {
+  for (const { kind } of [...held, ...kans.flat(), ...earlier, ...opponents, ...indicators]) {
     seen.set(kind, (seen.get(kind) ?? 0) + 1);
   }
 
