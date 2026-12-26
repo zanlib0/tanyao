@@ -1,0 +1,109 @@
+/* The basics: one column of pictures, two with room to spare. */
+.basics {
+  /* The widest rows are nine tiles, and eleven with a gap. */
+  --column: min(100vw - 2 * var(--space-4), 30rem);
+  --tile-width: min(2.5rem, (var(--column) - 10px) / 9);
+
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  justify-content: center;
+  grid-template-columns: var(--column);
+  padding: 0 var(--space-4) var(--space-6);
+}
+
+/* The way out stays in reach however far down the page. */
+.basics__head {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) 0;
+  background: var(--cloth);
+  /* To both edges of the screen. */
+  box-shadow: 0 0 0 100vmax var(--cloth);
+  clip-path: inset(0 -100vmax);
+}
+
+.basics section {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.basics h2 {
+  color: var(--accent);
+}
+
+.basics :is(ul, ol) {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.basics .group {
+  flex-wrap: nowrap;
+}
+
+.basics__suits li,
+.basics__turn li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+/* The same columns in every row, whatever the group's length. */
+.basics__groups li {
+  display: grid;
+  grid-template-columns: calc(var(--tile-width) * 3 + 2px) 1fr;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.basics__groups .group {
+  justify-self: start;
+}
+
+.basics__meaning {
+  display: block;
+  color: var(--mist);
+}
+
+.basics .basics__hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.basics__hand li {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.basics__turn {
+  --tile-width: min(2.5rem, (var(--column) - 10px - var(--space-3)) / 11);
+}
+
+.basics__row {
+  display: flex;
+  gap: var(--space-3);
+  padding-bottom: 9px;
+}
+
+/* Room for the whole hand in one row. */
+@media (min-width: 32rem) {
+  .basics__hand {
+    --tile-width: 2.3rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .basics {
+    grid-template-columns: var(--column) var(--column);
+  }
+}

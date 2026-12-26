@@ -143,6 +143,8 @@ test('on a narrow phone a long hand stands in two rows of readable tiles', async
 test('choosing a level deals a hand, and it is remembered', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: '1. Baby' }).click();
+  // The basics come before a first hand.
+  await page.getByRole('button', { name: 'Play Baby' }).click();
   await expect(hand(page).getByRole('button')).toHaveCount(11);
   await expect(page.getByText('29 left', { exact: true })).toBeVisible();
   expect(page.url()).toMatch(/level=baby&seed=\d+/);

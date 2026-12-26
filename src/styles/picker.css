@@ -12,6 +12,12 @@
   padding: var(--space-4);
 }
 
+.picker__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .picker h1 {
   font-size: var(--text-display);
   line-height: 1;
@@ -127,6 +133,11 @@
     gap: 0;
     width: min(100%, 80rem);
     padding: var(--space-5);
+  }
+
+  .picker__head {
+    gap: var(--space-5);
+    justify-content: start;
   }
 
   .levels {
