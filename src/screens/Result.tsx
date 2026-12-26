@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { Call } from '../components/Call';
 import { GroupedHand } from '../components/GroupedHand';
 import { Kans } from '../components/Kans';
@@ -16,7 +16,7 @@ import {
   type Win,
   type Wind,
 } from '../rules';
-import { FuWorking } from './FuWorking';
+import { FuAnswer } from './FuWorking';
 import { Review } from './Review';
 import { ReviewSummary } from './ReviewSummary';
 
@@ -52,13 +52,10 @@ function Scoring({
   win,
   seat,
   uradora,
-  after,
 }: {
   win: Win;
   seat: Wind;
   uradora: boolean;
-  /** What follows the scoring, given its place in the order things appear. */
-  after: (order: number) => ReactNode;
 }) {
   const { score } = win;
   const rows = [
@@ -72,18 +69,16 @@ function Scoring({
   ];
   /** No yaku but the self-draw: at a real table, no discard could have won it. */
   const note = score.yakuWithoutSelfDraw ? null : 'Self-draw only';
-  // Only a level with fu works out base points.
-  if (score.base !== undefined) {
-    return (
-      <FuWorking score={score} seat={seat} rows={rows} note={note} after={after} />
-    );
-  }
+  // Only a level with fu works out base points, and there the points are the player's to work out.
+  const withFu = score.base !== undefined;
   return (
     <>
-      <p className="points-paid">
-        <strong>{score.payment.each}</strong>
-        <span>each, {score.payment.total} total</span>
-      </p>
+      {!withFu && (
+        <p className="points-paid">
+          <strong>{score.payment.each}</strong>
+          <span>each, {score.payment.total} total</span>
+        </p>
+      )}
       <table className="yaku" aria-label="Yaku">
         <tbody>
           {rows.map((row, index) => (
@@ -93,15 +88,18 @@ function Scoring({
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr style={{ '--order': rows.length } as CSSProperties}>
-            <th scope="row">Total</th>
-            <td>{score.han} han</td>
-          </tr>
-        </tfoot>
+        {/* With fu, han play no part in a yakuman. */}
+        {!(withFu && score.yakuman > 0) && (
+          <tfoot>
+            <tr style={{ '--order': rows.length } as CSSProperties}>
+              <th scope="row">Total</th>
+              <td>{score.han} han</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
       {note && <p className="note">{note}</p>}
-      {after(0)}
+      {withFu && <FuAnswer score={score} seat={seat} />}
     </>
   );
 }
@@ -134,9 +132,6 @@ export function Result({
   }, [reviewing]);
 
   const { win } = state;
-  const summary = (order: number) => (
-    <ReviewSummary review={review} order={order} button={reviewButton} onReview={open} />
-  );
   const dora = revealedIndicators(state);
   const uradora = revealedUradora(state);
   return (
@@ -178,11 +173,8 @@ export function Result({
           )}
         </div>
       )}
-      {win ? (
-        <Scoring win={win} seat={state.deal.seat} uradora={uradora.length > 0} after={summary} />
-      ) : (
-        summary(0)
-      )}
+      {win && <Scoring win={win} seat={state.deal.seat} uradora={uradora.length > 0} />}
+      <ReviewSummary review={review} button={reviewButton} onReview={open} />
       <div className="actions">
         <button type="button" className="button button--primary" onClick={onAgain}>
           Play again

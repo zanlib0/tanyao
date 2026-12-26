@@ -1,4 +1,4 @@
-/** Level 5: counting fu, and turning fu and han into payments. */
+/** Counting fu, and turning fu and han into payments. */
 import { waitOf, type Meld, type WinReading } from './analysis';
 import { ROUND_WIND } from './levels';
 import {

@@ -7,8 +7,8 @@ import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
 
 
-test('there are five levels', () => {
-  expect(LEVELS.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi', 'riichi-fu']);
+test('there are four levels', () => {
+  expect(LEVELS.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi']);
 });
 
 test.each(LEVELS)('$name has a rule and a reference entry for each of its yaku', (level) => {

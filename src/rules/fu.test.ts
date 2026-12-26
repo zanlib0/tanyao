@@ -1,4 +1,4 @@
-/** Level 5, section 5 of issue #1. Expected values are worked from the requirements. */
+/** Fu, section 5 of issue #1. Expected values are worked from the requirements. */
 import { describe, expect, test } from 'vitest';
 import { basePoints, explainPayment, paymentFor } from './fu';
 import { getLevel } from './levels';
@@ -6,7 +6,7 @@ import { parseTiles } from './notation';
 import { scoreHand, YAKU_RULES, type WinContext, type YakuTable } from './scoring';
 import type { TileKind, Wind } from './tiles';
 
-const level = getLevel('riichi-fu');
+const level = getLevel('riichi');
 
 const score = (
   concealed: string,
@@ -195,12 +195,12 @@ describe('limits and payments', () => {
     }
   });
 
-  test('levels 1-4 carry no fu', () => {
+  test('levels 1-3 carry no fu', () => {
     const result = scoreHand(
       { concealed: parseTiles(THIRTY) },
       '2m',
       { selfDrawn: true, riichi: false, seat: 'south' },
-      getLevel('riichi'),
+      getLevel('family'),
     )!;
     expect(result.fu).toBeUndefined();
     expect(result.payment).toEqual({ each: 500, total: 1500 });

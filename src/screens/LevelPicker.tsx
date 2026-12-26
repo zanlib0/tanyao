@@ -9,7 +9,6 @@ const LAYOUTS: Record<LevelId, readonly string[]> = {
   junior: ['567z'],
   family: ['5555p'],
   riichi: ['3z', '4z', '2z', '1z'],
-  'riichi-fu': ['999s', '22z'],
 };
 
 function Layout({ id, step }: { id: LevelId; step: number }) {

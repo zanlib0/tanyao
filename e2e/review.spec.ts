@@ -208,7 +208,6 @@ const WINS: [LevelId, FixedDeal][] = [
   ['junior', { hand: '123m456p789s45s99p', draws: '1m2m6s' }],
   ['family', { hand: '123m456p789s45s99p', draws: '1m2m6s' }],
   ['riichi', { hand: '123m456p789s45s99p', draws: '1z2z6s' }],
-  ['riichi-fu', { hand: '123m456p789s45s99p', draws: '1z2z6s' }],
 ];
 
 for (const [level, fixed] of WINS) {

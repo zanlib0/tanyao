@@ -390,8 +390,14 @@ describe('Riichi level yaku', () => {
   ])('%s', (_, concealed, winning, context, kans, expected) => {
     const result = hand(concealed, winning, { ...context, doraIndicators: ['8p'] }, kans);
     expect(ids(result)).toEqual(expected);
-    expect(result).toMatchObject({ yakuman: expected.length, han: 14, dora: 0 });
-    expect(result.payment).toEqual({ each: 8000, total: 24000 });
+    expect(result).toMatchObject({ yakuman: expected.length, han: 0, dora: 0 });
+    // Several add up. East is paid double by everyone, others only by East.
+    const times = expected.length;
+    expect(result.payment).toEqual(
+      context.seat === 'east'
+        ? { each: 16000 * times, total: 48000 * times }
+        : { fromEast: 16000 * times, each: 8000 * times, total: 32000 * times },
+    );
   });
 
   test.each<[string, string, TileKind, Partial<WinContext>, TileKind[], string]>([

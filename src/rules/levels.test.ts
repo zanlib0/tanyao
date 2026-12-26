@@ -8,8 +8,7 @@ test.each([
   ['baby', 108, 10, 3, false, false, 1, 17, 17, false, false, false, 'han'],
   ['junior', 120, 13, 4, true, false, 1, 17, 17, true, false, false, 'han'],
   ['family', 120, 13, 4, true, false, 1, 17, 17, true, true, false, 'han'],
-  ['riichi', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 'han'],
-  ['riichi-fu', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 'fu'],
+  ['riichi', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 'fu'],
 ] as const)('%s', (id, tiles, hand, melds, pairs, orphans, seats, east, west, dora, kan, kanDora, scoring) => {
   const level = getLevel(id);
   expect(buildTiles(level)).toHaveLength(tiles);
@@ -28,9 +27,9 @@ test.each([
   expect(level.draws).toEqual({ east, south: east, west, north: west });
 });
 
-test('five levels in order, found by id', () => {
-  expect(LEVELS.map((level) => level.number)).toEqual([1, 2, 3, 4, 5]);
-  expect(isLevelId('riichi-fu')).toBe(true);
+test('four levels in order, found by id', () => {
+  expect(LEVELS.map((level) => level.number)).toEqual([1, 2, 3, 4]);
+  expect(isLevelId('riichi')).toBe(true);
   expect(isLevelId('expert')).toBe(false);
 });
 
@@ -40,7 +39,7 @@ test('each level keeps the yaku of the one before and lists none twice', () => {
     for (const yaku of LEVELS[i - 1]?.yaku ?? []) expect(level.yaku).toContain(yaku);
   });
   // Section 4: 3 in Baby; 8 more in Junior; 11 and 6 yakuman more in Family; 10 more with winds.
-  expect(LEVELS.map((level) => level.yaku.length)).toEqual([3, 11, 28, 38, 38]);
+  expect(LEVELS.map((level) => level.yaku.length)).toEqual([3, 11, 28, 38]);
 });
 
 test('the dead wall', () => {
@@ -48,7 +47,6 @@ test('the dead wall', () => {
     { replacements: 0, indicators: 0 },
     { replacements: 0, indicators: 1 },
     { replacements: 4, indicators: 1 },
-    { replacements: 4, indicators: 5 },
     { replacements: 4, indicators: 5 },
   ]);
 });

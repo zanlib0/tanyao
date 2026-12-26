@@ -1,6 +1,6 @@
-/* Five steps, each adding to the one before: down the page, or climbing across it. */
+/* Four steps, each adding to the one before: down the page, or climbing across it. */
 .picker {
-  /* The width of every tile. The widest arrangement is five and a half of them. */
+  /* The width of every tile. The widest arrangement is four of them. */
   --tile-width: min(2.5rem, 8.4vw, 4.4dvh);
 
   display: grid;
@@ -29,7 +29,7 @@
   display: grid;
   grid-template:
     'tiles title' auto
-    'tiles summary' auto / calc(var(--tile-width) * 5.5) 1fr;
+    'tiles summary' auto / calc(var(--tile-width) * 4.5) 1fr;
   align-content: center;
   column-gap: var(--space-3);
   width: 100%;
@@ -130,7 +130,7 @@
   }
 
   .levels {
-    grid-template-columns: 3.6fr 3.6fr 4fr 3.8fr 5.4fr;
+    grid-template-columns: 3.6fr 3.6fr 4fr 3.8fr;
     align-items: end;
   }
 
@@ -150,13 +150,6 @@
     max-width: 13rem;
     min-height: 5.2em;
     text-wrap: balance;
-  }
-}
-
-/* Narrower steps wrap the longest summary to six lines. */
-@media (min-width: 44rem) and (max-width: 64rem) {
-  .level__summary {
-    min-height: 7.8em;
   }
 }
 

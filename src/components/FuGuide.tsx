@@ -44,7 +44,7 @@ function Payments({ label, rows }: { label: string; rows: readonly [string, numb
   );
 }
 
-/** Level 5: counting fu, and what fu and han pay. */
+/** Counting fu, and what fu and han pay. */
 export function FuGuide() {
   const counted = [30, 40].flatMap((fu) =>
     [1, 2, 3, 4].map((han): [string, number] => [

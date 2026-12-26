@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from 'react';
+import type { Ref } from 'react';
 import type { Review } from '../rules';
 
 /** How many of the scored discards were the best that could be made. */
@@ -11,13 +11,10 @@ function tally({ entries }: Review): string | null {
 /** The review in brief, on the result. */
 export function ReviewSummary({
   review,
-  order,
   button,
   onReview,
 }: {
   review: Review;
-  /** Its place in the order the result appears. */
-  order: number;
   button: Ref<HTMLButtonElement>;
   onReview: () => void;
 }) {
@@ -26,11 +23,7 @@ export function ReviewSummary({
   // Won before discarding.
   if (entries.length === 0) return null;
   return (
-    <section
-      className="review-summary"
-      aria-label="Your discards"
-      style={{ '--order': order } as CSSProperties}
-    >
+    <section className="review-summary" aria-label="Your discards">
       {efficiency !== null && (
         <p className="efficiency">
           {efficiency}% efficient
