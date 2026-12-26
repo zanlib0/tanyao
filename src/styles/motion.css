@@ -204,6 +204,7 @@
 .points-paid,
 .yaku :is(th, td),
 .note,
+.show-fu,
 .review-summary,
 .result__title {
   animation: rise var(--motion-event) var(--ease-settle) backwards;
@@ -218,19 +219,19 @@
 }
 
 .note,
+.show-fu,
 .review-summary {
   animation-delay: calc(var(--motion-event) + 600ms);
 }
 
-/* With fu the working is read in order, so each line waits for the one before. */
-.working :is(.yaku th, .yaku td, li, .points-paid, .note, .review-summary) {
+/* The fu working is read in order, so each line waits for the one before. */
+.working :is(.yaku th, .yaku td, li, .points-paid) {
   --build-step: 220ms;
   animation: rise var(--motion-event) var(--ease-settle) backwards;
-  animation-delay: calc(var(--motion-event) + var(--order, 0) * var(--build-step));
+  animation-delay: calc(var(--order, 0) * var(--build-step));
 }
 
-.working.working--shown
-  :is(.yaku th, .yaku td, li, .points-paid, .note, .review-summary) {
+.working.working--shown :is(.yaku th, .yaku td, li, .points-paid) {
   animation: none;
 }
 

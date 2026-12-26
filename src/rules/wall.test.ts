@@ -19,7 +19,6 @@ test.each([
   ['junior', 120],
   ['family', 120],
   ['riichi', 136],
-  ['riichi-fu', 136],
 ] as const)('a %s deal holds all %i tiles, four of each kind', (id, count) => {
   const level = getLevel(id);
   const tiles = allTiles(dealRound(level, 7));

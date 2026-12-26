@@ -154,7 +154,7 @@ test('choosing a level deals a hand, and it is remembered', async ({ page }) => 
 test('the picker shows the levels in order, and says what each one adds', async ({ page }) => {
   await page.goto('./');
   const levels = page.getByRole('list', { name: 'Levels' }).getByRole('button');
-  await expect(levels).toHaveCount(5);
+  await expect(levels).toHaveCount(4);
   const wide = page.viewportSize()!.width >= 704;
   const boxes = await levels.evaluateAll((all) => all.map((level) => level.getBoundingClientRect().toJSON()));
   for (const [at, box] of boxes.entries()) {
@@ -506,15 +506,44 @@ const FU_HAND: FixedDeal = {
   uraIndicators: '5m',
 };
 
-test.describe('Riichi with fu', () => {
-  test('lists each fu with its reason and says who pays what', async ({ page }) => {
-    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
-    await page.goto('./?level=riichi-fu&seed=1');
+const showFu = (page: Page) => page.getByRole('button', { name: 'Show fu', exact: true });
+const working = (page: Page) => page.getByRole('region', { name: 'Fu and points' });
+
+/** Everything on the page, shown or only read out. */
+const said = (page: Page) =>
+  page.evaluate(() =>
+    [
+      document.body.innerText,
+      ...[...document.querySelectorAll('*')].flatMap((element) =>
+        ['aria-label', 'aria-description', 'title', 'alt'].map((name) => element.getAttribute(name) ?? ''),
+      ),
+      document.body.textContent,
+    ].join(' '),
+  );
+
+test.describe('fu in Riichi', () => {
+  /** Wins the fu hand on its third draw. */
+  async function winFuHand(page: Page) {
+    await dealWith(page, 'riichi', FU_HAND);
+    await drawn(page).click();
+    await drawn(page).click();
+    await win(page).click();
+  }
+
+  test('is worked out by the player, then listed with its reasons and who pays what', async ({ page }) => {
+    await dealWith(page, 'riichi', FU_HAND);
     // Riichi on the second turn, so it is not Double Riichi.
     await drawn(page).click();
     await riichi(page).click();
     await drawn(page).click();
     await win(page).click();
+
+    const yaku = page.getByRole('table', { name: 'Yaku' });
+    await expect(yaku.getByRole('row', { name: 'Total 3 han' })).toBeVisible();
+    await expect(showFu(page)).toBeVisible();
+    await fits(page);
+    await showFu(page).click();
+    await expect(showFu(page)).toHaveCount(0);
 
     const fu = page.getByRole('table', { name: 'Fu' });
     // 20 + 2 for self-draw + 8 for the 9s + 2 for the seat wind pair = 32.
@@ -531,12 +560,65 @@ test.describe('Riichi with fu', () => {
     await fits(page);
   });
 
-  test('the working can be skipped at once', async ({ page }) => {
-    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
-    await page.goto('./?level=riichi-fu&seed=1');
+  const HANDS: [what: string, fixed: FixedDeal, turns: number, paid: string][] = [
+    ['below 5 han', FU_HAND, 2, '1500 total'],
+    // Chinitsu, Ittsu and Menzen Tsumo.
+    ['at 5 han or more', { seat: 'south', hand: '1234567899m55m7m', draws: '1z8m' }, 1, '16000 total'],
+    ['a yakuman', { seat: 'south', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '32000 total'],
+  ];
+
+  test('the button is the same on every win, and nothing gives the answer away', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const looks: string[] = [];
+    for (const [what, fixed, turns, paid] of HANDS) {
+      await test.step(what, async () => {
+        await dealWith(page, 'riichi', fixed);
+        for (let turn = 0; turn < turns; turn++) await drawn(page).click();
+        await win(page).click();
+        await expect(title(page)).toHaveText('Complete');
+        looks.push(
+          await showFu(page).evaluate((button) => {
+            const { width, height } = button.getBoundingClientRect();
+            const { color, backgroundColor, borderColor } = getComputedStyle(button);
+            return [button.outerHTML, width, height, color, backgroundColor, borderColor].join(' ');
+          }),
+        );
+        expect((await said(page)).replaceAll('Show fu', '')).not.toMatch(
+          /\bfu\b|points|pays?\b|each|mangan|haneman|baiman|\d+ total|\d{3,}(?!%)/i,
+        );
+        await showFu(page).click();
+        await expect(working(page)).toContainText(paid);
+      });
+    }
+    expect(new Set(looks).size).toBe(1);
+  });
+
+  test('by keyboard, focus goes to the answer', async ({ page }) => {
+    await winFuHand(page);
+    await showFu(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(working(page)).toBeFocused();
+    await expect(page.getByRole('table', { name: 'Fu' })).toBeVisible();
+  });
+
+  test('stays shown for its hand, and is hidden again in the next', async ({ page }) => {
+    await winFuHand(page);
+    await showFu(page).click();
+    await page.getByRole('button', { name: 'Review' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(working(page)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Play again' }).click();
     await drawn(page).click();
     await drawn(page).click();
     await win(page).click();
+    await expect(showFu(page)).toBeVisible();
+    await expect(working(page)).toHaveCount(0);
+  });
+
+  test('the working can be skipped at once', async ({ page }) => {
+    await winFuHand(page);
+    await showFu(page).click();
     const building = () =>
       page.locator('.working').evaluate((node) => node.getAnimations({ subtree: true }).length);
     expect(await building()).toBeGreaterThan(0);
@@ -547,23 +629,36 @@ test.describe('Riichi with fu', () => {
 
   test('with reduced motion it appears complete', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
-    await page.goto('./?level=riichi-fu&seed=1');
-    await drawn(page).click();
-    await drawn(page).click();
-    await win(page).click();
+    await winFuHand(page);
+    await showFu(page).click();
     await expect(page.getByRole('table', { name: 'Fu' })).toBeVisible();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await expect(page.getByRole('button', { name: 'Skip' })).toBeHidden();
   });
 
   test('the guide explains fu', async ({ page }) => {
-    await page.goto('./?level=riichi-fu&seed=1');
+    await page.goto('./?level=riichi&seed=1');
     await page.getByRole('button', { name: 'Guide' }).click();
-    const guide = page.getByRole('dialog', { name: 'Riichi with fu guide' });
+    const guide = page.getByRole('dialog', { name: 'Riichi guide' });
     await expect(guide.getByRole('heading', { name: 'Fu', exact: true })).toBeVisible();
     await expect(guide.getByRole('row', { name: '30 fu, 2 han 1000 / 500 1000' })).toBeVisible();
     await fits(page);
+  });
+
+  test('the level it once had to itself is now Riichi', async ({ page }) => {
+    const labels = () =>
+      hand(page)
+        .getByRole('button')
+        .evaluateAll((tiles) => tiles.map((tile) => tile.getAttribute('aria-label')));
+    await page.goto('./?level=riichi&seed=123');
+    const dealt = await labels();
+    await page.goto('./?level=riichi-fu&seed=123');
+    expect(await labels()).toEqual(dealt);
+    expect(page.url()).toMatch(/\?level=riichi&seed=123$/);
+
+    await page.evaluate(() => localStorage.setItem('tanyao.level', 'riichi-fu'));
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: '4. Riichi' })).toHaveAttribute('aria-current', 'true');
   });
 });
 
@@ -620,12 +715,12 @@ test.describe('small screens', () => {
 
   test('the fu build-up is followed down the page', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [FU_HAND] });
-    await page.goto('./?level=riichi-fu&seed=1');
+    await dealWith(page, 'riichi', FU_HAND);
     await drawn(page).click();
     await drawn(page).click();
     await win(page).click();
-    await expect(page.locator('.working .note')).toBeInViewport({ timeout: 10_000 });
+    await showFu(page).click();
+    await expect(page.locator('.working .points-paid')).toBeInViewport({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Review' })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
   });

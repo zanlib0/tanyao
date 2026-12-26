@@ -1,12 +1,12 @@
-/** The five levels, as data. Rules read these fields; they never test a level's id. */
+/** The four levels, as data. Rules read these fields; they never test a level's id. */
 import { DRAGON_KINDS, SUITED_KINDS, WIND_KINDS, type TileKind, type Wind } from './tiles';
 import type { YakuId } from './yaku';
 
-export type LevelId = 'baby' | 'junior' | 'family' | 'riichi' | 'riichi-fu';
+export type LevelId = 'baby' | 'junior' | 'family' | 'riichi';
 
 export interface LevelConfig {
   readonly id: LevelId;
-  /** 1-5, the order in the picker. */
+  /** 1-4, the order in the picker. */
   readonly number: number;
   readonly name: string;
   /** What the level is, or adds to the one before, in the picker. */
@@ -139,26 +139,18 @@ const riichi: LevelConfig = {
   id: 'riichi',
   number: 4,
   name: 'Riichi',
-  summary: 'Adds winds, a seat wind and Thirteen Orphans.',
+  summary: 'Adds winds, Thirteen Orphans and scoring with fu.',
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,
   draws: TABLE_DRAWS,
   kanDora: true,
+  scoring: 'fu',
   yaku: RIICHI_YAKU,
 };
 
-const riichiFu: LevelConfig = {
-  ...riichi,
-  id: 'riichi-fu',
-  number: 5,
-  name: 'Riichi with fu',
-  summary: 'The same game, scored with fu.',
-  scoring: 'fu',
-};
-
 /** In picker order. */
-export const LEVELS: readonly LevelConfig[] = [baby, junior, family, riichi, riichiFu];
+export const LEVELS: readonly LevelConfig[] = [baby, junior, family, riichi];
 
 export function isLevelId(value: string): value is LevelId {
   return LEVELS.some((level) => level.id === value);

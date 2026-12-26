@@ -18,8 +18,8 @@ npm run preview    # serve the build at http://localhost:4173/tanyao/
 ```
 
 A hand can be dealt again from its address, e.g.
-`/tanyao/?level=riichi&seed=123`. The level is `baby`, `junior`, `family`,
-`riichi` or `riichi-fu`.
+`/tanyao/?level=riichi&seed=123`. The level is `baby`, `junior`, `family` or
+`riichi`.
 
 ## Checks
 
