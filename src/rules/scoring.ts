@@ -1,6 +1,6 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
 import { waitOf, winReadings, type HandKinds, type WinReading } from './analysis';
-import { basePoints, countFu, pairValues, paymentFor, type Fu, type Limit, type Payment } from './fu';
+import { basePoints, countFu, pairValues, paymentFor, ronPaymentFor, type Fu, type Limit, type Payment } from './fu';
 import { ROUND_WIND, type LevelConfig } from './levels';
 import {
   doraFromIndicator,
@@ -309,7 +309,10 @@ export interface ScoredYaku {
 export interface Score {
   /** The highest-scoring reading. */
   readonly reading: WinReading;
-  /** In the order of the level's list. */
+  /**
+   * In the order of the level's list. Empty for a Ron without a yaku, which is
+   * not a win: dora, han and payment are then 0, and there are no fu.
+   */
   readonly yaku: readonly ScoredYaku[];
   /** Han from dora and from uradora. They are not yaku. */
   readonly dora: number;
@@ -321,7 +324,7 @@ export interface Score {
    * table, however many; with fu it is 0, as han then play no part.
    */
   readonly han: number;
-  /** Counted only where the level scores with fu, and never for a yakuman. */
+  /** Counted only where the level scores with fu, and never for a yakuman or a Ron without a yaku. */
   readonly fu?: Fu;
   /** With fu: the base points, and the limit that set them, if one did. */
   readonly base?: number;
@@ -377,7 +380,8 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
   const { win, tiles, winningTile, context } = input;
   const yaku = yakuOf(input, level, rules);
   const yakuman = countYakuman(yaku);
-  const counted = level.dora && yakuman === 0;
+  const worthless = !context.selfDrawn && yaku.length === 0;
+  const counted = level.dora && yakuman === 0 && !worthless;
   const dora = counted ? countDora(tiles, context.doraIndicators) : 0;
   const uradora = counted && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
   const han = yaku.reduce((sum, found) => sum + found.han, 0) + dora + uradora;
@@ -391,17 +395,18 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
   }
 
   const fu =
-    yakuman > 0
+    yakuman > 0 || worthless
       ? undefined
       : countFu(win, winningTile, context, yaku.some((found) => found.id === 'pinfu'));
   const { points, limit } = basePoints(fu?.total ?? 0, han, yakuman);
+  const pay = context.selfDrawn ? paymentFor : ronPaymentFor;
   return {
     ...scored,
     han: yakuman > 0 ? 0 : han,
     ...(fu && { fu }),
     base: points,
     limit,
-    payment: paymentFor(points, context.seat ?? 'east'),
+    payment: pay(points, context.seat ?? 'east'),
   };
 }
 
@@ -413,8 +418,9 @@ const compareScores = (a: ReadingScore, b: ReadingScore) =>
   (a.fu?.total ?? 0) - (b.fu?.total ?? 0);
 
 /**
- * Scores a complete hand, whose concealed tiles include the winning tile.
- * Returns null if the hand is not complete.
+ * Scores a complete hand, whose concealed tiles include the winning tile, a
+ * discard taken by Ron too. Returns null if the hand is not complete. Ron is
+ * paid as such only where the level scores with fu.
  */
 export function scoreHand(
   hand: HandKinds,
