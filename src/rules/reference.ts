@@ -214,9 +214,9 @@ export const DORA_EXAMPLES: readonly (readonly [indicator: TileKind, dora: TileK
 
 /** Two tiles of a sequence, from the easiest to finish to the hardest. */
 export const EFFICIENCY_EXAMPLES: readonly { readonly name: string; readonly shape: string }[] = [
-  { name: 'Open sequence', shape: '45s' },
-  { name: 'Closed sequence', shape: '46s' },
-  { name: 'Edge sequence', shape: '12s' },
+  { name: 'Two-sided shape', shape: '45s' },
+  { name: 'Gap shape', shape: '46s' },
+  { name: 'Edge shape', shape: '12s' },
 ];
 
 /** What finishes a shape when the rest of the hand is done, and the most copies there can be to draw. */

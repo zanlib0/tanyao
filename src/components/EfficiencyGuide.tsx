@@ -9,7 +9,7 @@ const TERMS: readonly (readonly [term: string, usual: string | null, meaning: st
   [
     '% efficient',
     null,
-    'Your useful tiles as a share of the best discard’s, averaged over the scored discards. A step back from ready, or a dead end with nothing useful left, counts as 0.',
+    'Your useful tiles as a share of the best discard’s, averaged. A needless step back or dead end (no useful tiles left) counts as 0. Not scored: missed wins, the last discard, any after Riichi, or when every discard is a dead end.',
   ],
 ];
 
@@ -18,7 +18,10 @@ export function EfficiencyGuide({ level }: { level: LevelConfig }) {
   return (
     <section aria-labelledby="efficiency-title">
       <h3 id="efficiency-title">Tile efficiency</h3>
-      <p>Stay as close to ready as you can, then discard what leaves the most tiles that help.</p>
+      <p>
+        Stay as close to ready as you can with useful tiles left. Then discard what leaves the most of
+        them.
+      </p>
       <ul className="shape-guide">
         {EFFICIENCY_EXAMPLES.map(({ name, shape }) => {
           const { useful, upTo } = shapeHelp(level, shape);
@@ -47,8 +50,8 @@ export function EfficiencyGuide({ level }: { level: LevelConfig }) {
         ))}
       </dl>
       <p>
-        Tile efficiency ignores what the hand is worth and what opponents are doing. At a real table,
-        both matter.
+        Tile efficiency ignores what the hand is worth and what opponents are aiming for. At a real
+        table, both matter.
       </p>
     </section>
   );
