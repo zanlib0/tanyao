@@ -44,7 +44,7 @@ describe('one reason, the same in every reading', () => {
     ['78m45899p2378s', '5p', ['8p'], 'two-sided'],
     ['125568m478p56s', '8m', ['4p'], 'gap'],
     ['359m1257p5699s', '1p', ['9m'], 'edge'],
-    ['678m6899p4488s', '4s', ['6p'], 'pair'],
+    ['33448m55p6799s', '5p', ['8m'], 'pair'],
   ])('slower: %s, discarding %s', (tiles, discard, best, reason) => {
     const entry = thrown(tiles, discard);
     expect(bestOf(entry)).toEqual(best);
@@ -99,6 +99,43 @@ describe('no reason', () => {
     ['a triplet beside 78, or a sequence beside a pair', '345p666s78s99p1m', '6s', 'baby'],
   ])('%s: %s, discarding %s', (_, tiles, discard, level) => {
     expect(thrown(tiles, discard, level).reason).toBeNull();
+  });
+
+  test.each<[string, TileKind, TileKind, LevelId]>([
+    // The best breaks 23p, 23p, 35s and 34s: the same kind of shape as the discard.
+    ['2356778p447s8s', '8s', '2p', 'baby'],
+    ['5599m23556778p45s', '5s', '2p', 'junior'],
+    ['345m12334p3579s22z', '7s', '3s', 'riichi'],
+    ['45m678p113488s', '4m', '4s', 'baby'],
+    // 67p shares the 8p with 79p.
+    ['23m6679p13456s', '2m', '7p', 'baby'],
+  ])('the same can be said of a best discard: %s, discarding %s, not %s', (tiles, discard, best, level) => {
+    const entry = thrown(tiles, discard, level);
+    expect(bestOf(entry)).toContain(best);
+    expect(entry).toMatchObject({ grade: 'slower', reason: null });
+  });
+
+  test('a second lone honour, which the best discard keeps too', () => {
+    const entry = thrown('345m11388p5788s67z', '3p', 'junior');
+    expect(bestOf(entry)).toEqual(['6z', '7z']);
+    expect(entry).toMatchObject({ grade: 'slower', reason: null });
+  });
+
+  test('a shape that nothing unseen can finish', () => {
+    // 24m wants a 3m, and all four are in sight: three thrown away, one the indicator.
+    const level = getLevel('junior');
+    const deal = fixedDeal(level, {
+      hand: '24m456p234p67s556z',
+      draws: '3m3m3m9p',
+      doraIndicators: '3m',
+    });
+    let state = startRound(level, deal);
+    for (let turn = 1; turn <= 4; turn++) {
+      state = play(state, { type: 'draw' });
+      const tile = turn < 4 ? state.drawn! : state.hand.find(({ kind }) => kind === '2m')!;
+      state = play(state, { type: 'discard', tileId: tile.id });
+    }
+    expect(reviewDecision(state, 3)).toMatchObject({ grade: 'step-back', reason: null });
   });
 
   test('a triplet given up when the best gives one up too', () => {

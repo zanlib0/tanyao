@@ -154,7 +154,7 @@ export function reviewDecision(state: RoundState, at: number): ReviewEntry | nul
   const { grade, efficiency } = graded(after!, best[0]!);
   const weaker = grade === 'slower' || grade === 'step-back' || grade === 'dead-end';
   const held = { concealed: kindsOf([...hand, drawn]), kans: kans.map((kan) => kan[0]!.kind) };
-  const reason = weaker ? weakerReason(held, after!, best, state.level) : null;
+  const reason = weaker ? weakerReason(held, after!, all, best, state.level) : null;
   return { ...base, best, grade, efficiency, reason };
 }
 

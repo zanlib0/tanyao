@@ -222,11 +222,13 @@ function lost(best: Outcome, made: Outcome, counts: (kind: TileKind) => boolean)
 
 /**
  * The reason a discard that was not the best was weaker. `held` is the hand
- * before it, the drawn tile included; `best` every best discard.
+ * before it, the drawn tile included; `discards` what each discard would leave,
+ * and `best` the best of them.
  */
 export function weakerReason(
   held: HandKinds,
   made: Outcome,
+  discards: readonly Outcome[],
   best: readonly Outcome[],
   level: LevelConfig,
 ): Reason | null {
@@ -242,20 +244,51 @@ export function weakerReason(
   const [part] = parts;
   const only = parts.size === 1 && part ? part : null;
 
-  /** The best discard must cost no shape, or a lesser one than two-sided. */
-  const spared = () =>
-    best.every(({ tile: other }) =>
-      layouts.of(other).some(
-        (so) =>
-          so.loose.includes(other) &&
-          looseShapes(so, other).every((shape) => only === 'two-sided' && shape !== 'two-sided'),
-      ),
+  /** What would finish the shapes that a tile makes with any other held, of the kinds that `of` picks. */
+  const finishers = (kind: TileKind, of: (type: Shape) => boolean) => {
+    const others = [...held.concealed];
+    others.splice(others.indexOf(kind), 1);
+    return others.flatMap((other) => {
+      const shape = shapeOf(kind, other);
+      return shape && of(shape.type) ? shape.finish : [];
+    });
+  };
+  /** Shapes whose loss a reason about this one must not be mixed up with: a two-sided one beats the rest. */
+  const rivals = (type: Shape) => only !== 'two-sided' || type === only;
+  /** Every unseen tile that is useful after some discard that stays as close. */
+  const open = new Set(
+    discards
+      .filter(({ distance }) => distance === layouts.distance)
+      .flatMap(({ useful }) => useful.flatMap(({ kind, unseen }) => (unseen > 0 ? kind : []))),
+  );
+  /**
+   * Whether the reason can be told of this discard alone. No tile marked best
+   * may be in a rival shape in any closest reading, nor give up an unseen tile
+   * that would finish one, however the hand is read.
+   */
+  const apart = () =>
+    best.every(
+      ({ tile: other, useful }) =>
+        layouts
+          .of(other)
+          .flatMap((so) => partsOf(so, other))
+          .every((type) => type === null || type === 'meld' || !rivals(type)) &&
+        finishers(other, rivals).every(
+          (kind) => !open.has(kind) || useful.some((left) => left.kind === kind),
+        ),
     );
+  const finish = finishers(tile, (type) => type === only);
 
   if (made.distance > layouts.distance) {
     // Needed in every reading, and always for the same thing.
     if (!only || closest.some((so) => so.loose.includes(tile))) return null;
-    if (only !== 'meld') return spared() ? only : null;
+    if (only !== 'meld') {
+      // A shape that nothing unseen can finish was not worth keeping. A pair may be the hand's own.
+      const live = best.every(({ useful }) =>
+        useful.some(({ kind, unseen }) => unseen > 0 && finish.includes(kind)),
+      );
+      return apart() && (live || only === 'pair') ? only : null;
+    }
     // The tiles left must make fewer melds however they are put together, and the best discard's not.
     const keepsMelds = (kind: TileKind) => {
       const all = layouts.all(kind);
@@ -269,21 +302,14 @@ export function weakerReason(
   const explains = (counts: (kind: TileKind) => boolean) =>
     best.every((one) => made.count + lost(one, made, counts) >= one.count);
 
-  if (only && only !== 'meld') {
-    const finish = new Set(
-      held.concealed.flatMap((other) => {
-        const shape = shapeOf(tile, other);
-        return shape?.type === only ? shape.finish : [];
-      }),
-    );
-    if (spared() && explains((kind) => finish.has(kind))) return only;
-  }
+  if (only && only !== 'meld' && apart() && explains((kind) => finish.includes(kind))) return only;
 
-  const loneHonours = best.every(
-    ({ tile: other }) => isHonour(other) && held.concealed.filter((one) => one === other).length === 1,
+  // With a second one, the best discard would have kept a lone honour too.
+  const lone = held.concealed.filter(
+    (kind, _, all) => isHonour(kind) && all.filter((one) => one === kind).length === 1,
   );
   // An honour makes no sequences; the discard would have.
-  if (loneHonours && !isHonour(tile)) {
+  if (lone.length === 1 && best.every((one) => one.tile === lone[0]) && !isHonour(tile)) {
     const joins = (kind: TileKind) => kind !== tile && shapeOf(tile, kind) !== null;
     if (explains(joins)) return 'lone-honour';
   }
