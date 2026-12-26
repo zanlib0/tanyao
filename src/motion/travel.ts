@@ -80,6 +80,17 @@ function turnOver(piece: HTMLElement, timing: KeyframeAnimationOptions) {
   );
 }
 
+/** The flight each raised tile is on. */
+const flights = new WeakMap<HTMLElement, Animation>();
+
+/** Lays a tile back down among the others, unless `flight` is given and is no longer its own. */
+function land(piece: HTMLElement, flight?: Animation) {
+  if (flight && flights.get(piece) !== flight) return;
+  flights.delete(piece);
+  piece.style.removeProperty('z-index');
+  piece.querySelector<HTMLElement>('.tile__box')!.style.removeProperty('pointer-events');
+}
+
 function move(
   piece: HTMLElement,
   from: Place,
@@ -144,10 +155,9 @@ function move(
     ...timing,
     easing: tokens.settle,
   });
-  animation.addEventListener('finish', () => {
-    piece.style.removeProperty('z-index');
-    box.style.removeProperty('pointer-events');
-  });
+  flights.set(piece, animation);
+  // Told a little late, when the tile may already be on its next flight.
+  animation.addEventListener('finish', () => land(piece, animation));
   if (turning || hiding) turnOver(piece, timing);
   // The mark of a new tile appears once it has landed.
   if (turning && box.parentElement!.matches('.tile--drawn, .tile--newest')) {
@@ -195,6 +205,8 @@ export function useTravel(rootRef: RefObject<HTMLElement | null>) {
           if (!(animation instanceof CSSAnimation)) animation.cancel();
         });
       });
+      // A flight cut short never finishes.
+      land(piece);
     }
     const tokens = motionTokens();
 

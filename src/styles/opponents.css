@@ -127,6 +127,11 @@
     min-height: 2rem;
   }
 
+  /* Kans take height that short screens lack. */
+  .table--opponents:has(.kans) .near {
+    gap: var(--space-1);
+  }
+
   /* Clear of the player's own discards. */
   .table--opponents .call--riichi {
     top: 66%;

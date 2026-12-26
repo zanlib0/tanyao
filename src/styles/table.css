@@ -449,6 +449,8 @@
 
   /* The choice lies over the river, on a plate of its own that takes the presses. */
   .near .actions--choose {
+    /* Over tiles still on their way to the river. */
+    z-index: 9;
     pointer-events: auto;
     display: flex;
     justify-content: center;

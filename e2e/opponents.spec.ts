@@ -170,3 +170,76 @@ for (const level of ['baby', 'junior', 'family'] as const) {
     await expect(page.locator('.opponents, .tile--newest')).toHaveCount(0);
   });
 }
+
+test.describe('the Kan choice after fast play', () => {
+  const KANS: FixedDeal = { hand: '1111z2222z47m258p' };
+
+  /** Whether each choice takes a press all over, and not a tile lying on it. */
+  const uncovered = (page: Page) =>
+    page.locator('.actions--choose button').evaluateAll((all) =>
+      all.map((button) => {
+        const box = button.getBoundingClientRect();
+        return [0.15, 0.5, 0.85].every((down) =>
+          [0.2, 0.5, 0.8].every((across) =>
+            button.contains(
+              document.elementFromPoint(box.x + box.width * across, box.y + box.height * down),
+            ),
+          ),
+        );
+      }),
+    );
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 360 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page, KANS);
+    // Each press comes while the last tiles are still on their way.
+    await page.evaluate(async () => {
+      for (let turn = 0; turn < 14; turn++) {
+        document.querySelector<HTMLElement>('.hand .tile--drawn')!.click();
+        await new Promise((done) => setTimeout(done, 100));
+      }
+    });
+  });
+
+  test('no tile stays raised once it has landed', async ({ page }) => {
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length), { timeout: 10_000 })
+      .toBe(0);
+    const raised = await page.evaluate(
+      () =>
+        [...document.querySelectorAll<HTMLElement>('[data-piece]')].filter(
+          (piece) =>
+            piece.style.zIndex || piece.querySelector<HTMLElement>('.tile__box')!.style.pointerEvents,
+        ).length,
+    );
+    expect(raised).toBe(0);
+    await page.getByRole('button', { name: 'Kan', exact: true }).click();
+    expect(await uncovered(page)).toEqual([true, true, true]);
+    const first = page.getByRole('button', { name: `Kan of ${name('1z')}` });
+    await first.click({ position: { x: 20, y: 5 } });
+    await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(1);
+  });
+
+  test('tiles in flight pass under it, and are raised until they land', async ({ page }) => {
+    const flight = await page.evaluate(async () => {
+      const press = (selector: string) => document.querySelector<HTMLElement>(selector)!.click();
+      const frame = () => new Promise(requestAnimationFrame);
+      press('.hand .tile--drawn');
+      await frame();
+      press('.hand .tile--drawn');
+      // Long enough for what was cut short to have been told.
+      await frame();
+      await frame();
+      await frame();
+      press('.button--kan');
+      await frame();
+      return [...document.querySelectorAll<HTMLElement>('.river--opponent [data-piece]')]
+        .filter((piece) => piece.querySelector('.tile__box')!.getAnimations().length > 0)
+        .map((piece) => piece.style.zIndex);
+    });
+    expect(flight.length).toBeGreaterThanOrEqual(3);
+    expect(flight).not.toContain('');
+    expect(await uncovered(page)).toEqual([true, true, true]);
+  });
+});
