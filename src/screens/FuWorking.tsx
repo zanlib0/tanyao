@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { explainPayment, type FuLine, type Score, type Wind } from '../rules';
+import { explainPayment, windName, type FuLine, type Score, type Wind } from '../rules';
 import { Tile } from '../tiles/Tile';
 
 /** A line's place in the order things appear. */
@@ -21,10 +21,17 @@ function LineTiles({ tiles }: { tiles: NonNullable<FuLine['tiles']> }) {
   );
 }
 
+interface Answer {
+  score: Score;
+  seat: Wind;
+  /** Who pays for a Ron; null for a self-draw. */
+  from: Wind | null;
+}
+
 /** Hides the fu, and the points that would give it away, until asked for. */
-export function FuAnswer({ score, seat }: { score: Score; seat: Wind }) {
+export function FuAnswer({ score, seat, from }: Answer) {
   const [asked, setAsked] = useState(false);
-  if (asked) return <FuWorking score={score} seat={seat} />;
+  if (asked) return <FuWorking score={score} seat={seat} from={from} />;
   return (
     <button type="button" className="button show-fu" onClick={() => setAsked(true)}>
       Show fu
@@ -36,7 +43,7 @@ export function FuAnswer({ score, seat }: { score: Score; seat: Wind }) {
  * Built up a line at a time: each fu, then how fu and han become points.
  * A press or a key shows it all at once.
  */
-function FuWorking({ score, seat }: { score: Score; seat: Wind }) {
+function FuWorking({ score, seat, from }: Answer) {
   const [shown, setShown] = useState(false);
   const region = useRef<HTMLElement>(null);
   // The button that had focus is gone, so what it asked for takes it.
@@ -99,7 +106,12 @@ function FuWorking({ score, seat }: { score: Score; seat: Wind }) {
         ))}
       </ol>
       <div className="points-paid" style={at(stepStart + steps.length)} onAnimationEnd={() => setShown(true)}>
-        {payment.fromEast === undefined ? (
+        {from ? (
+          <>
+            <strong>{payment.total}</strong>
+            <span>from {windName(from)}</span>
+          </>
+        ) : payment.fromEast === undefined ? (
           <>
             <strong>{payment.each}</strong>
             <span>each, {payment.total} total</span>

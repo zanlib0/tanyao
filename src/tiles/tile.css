@@ -106,7 +106,7 @@
 }
 
 /* Drawn: a bar under the tile. */
-.tile--drawn .tile__box::after {
+:is(.tile--drawn, .tile--winning) .tile__box::after {
   content: '';
   position: absolute;
   top: calc(var(--h) + var(--depth) + 6px);

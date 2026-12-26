@@ -11,6 +11,7 @@ import {
   revealedIndicators,
   revealedUradora,
   reviewRound,
+  windName,
   type RoundState,
   type Tile as TileModel,
   type Win,
@@ -68,7 +69,7 @@ function Scoring({
     ...(uradora && !score.yakuman ? [{ name: 'Uradora', value: `${score.uradora} han` }] : []),
   ];
   /** No yaku but the self-draw: at a real table, no discard could have won it. */
-  const note = score.yakuWithoutSelfDraw ? null : 'Self-draw only';
+  const note = win.from || score.yakuWithoutSelfDraw ? null : 'Self-draw only';
   // Only a level with fu works out base points, and there the points are the player's to work out.
   const withFu = score.base !== undefined;
   return (
@@ -99,7 +100,7 @@ function Scoring({
         )}
       </table>
       {note && <p className="note">{note}</p>}
-      {withFu && <FuAnswer score={score} seat={seat} />}
+      {withFu && <FuAnswer score={score} seat={seat} from={win.from} />}
     </>
   );
 }
@@ -138,9 +139,9 @@ export function Result({
     <div className="result">
       <div className="result__head">
         <h2 ref={heading} tabIndex={-1} className="result__title">
-          {win ? 'Complete' : 'Out of draws'}
+          {!win ? 'Out of draws' : win.from ? `Ron from ${windName(win.from)}` : 'Complete'}
         </h2>
-        {win && <Call word="Tsumo" />}
+        {win && <Call word={win.from ? 'Ron' : 'Tsumo'} />}
       </div>
       {win ? (
         <GroupedHand win={win} label="Winning hand" />

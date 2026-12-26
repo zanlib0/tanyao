@@ -18,6 +18,8 @@ export interface TileProps {
   selected?: boolean;
   /** The tile just drawn. The caller also keeps it apart from the hand. */
   drawn?: boolean;
+  /** The tile that completed a won hand, drawn or claimed. */
+  winning?: boolean;
   /** Among the opponents' newest discards. */
   newest?: boolean;
   /** Marked as the discard that would have been best, or losing that mark. */
@@ -43,6 +45,7 @@ export function Tile({
   sideways = false,
   selected = false,
   drawn = false,
+  winning = false,
   newest = false,
   mark,
   hushed = false,
@@ -54,7 +57,7 @@ export function Tile({
 }: TileProps) {
   const face = faceDown ? undefined : kind;
   const name = face ? tileName(face) : undefined;
-  const label = action ?? [name ?? 'face-down tile', drawn && 'just drawn', sideways && 'sideways', newest && 'newest']
+  const label = action ?? [name ?? 'face-down tile', drawn && 'just drawn', winning && 'winning tile', sideways && 'sideways', newest && 'newest']
     .filter(Boolean)
     .join(', ');
 
@@ -132,6 +135,7 @@ export function Tile({
     sideways && 'tile--sideways',
     selected && 'tile--selected',
     drawn && 'tile--drawn',
+    winning && 'tile--winning',
     newest && 'tile--newest',
     onPress && 'tile--button',
     mark && 'tile--best',
