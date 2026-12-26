@@ -42,13 +42,23 @@ function Layout({ id, step }: { id: LevelId; step: number }) {
 export function LevelPicker({
   last,
   onChoose,
+  onBasics,
+  focusBasics,
 }: {
   last: LevelId | null;
   onChoose: (level: LevelId) => void;
+  onBasics: () => void;
+  /** On the way back from the basics. */
+  focusBasics: boolean;
 }) {
   return (
     <main className="picker">
-      <h1>Tanyao</h1>
+      <header className="picker__head">
+        <h1>Tanyao</h1>
+        <button type="button" className="button" onClick={onBasics} autoFocus={focusBasics}>
+          Basics
+        </button>
+      </header>
       <ol className="levels" aria-label="Levels">
         {LEVELS.map((level, step) => (
           <li key={level.id} className={`levels__${level.id}`} style={{ '--step': step } as CSSProperties}>

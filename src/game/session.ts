@@ -23,7 +23,8 @@ export interface RoundSpec {
   readonly hand: number;
 }
 
-const STORAGE_KEY = 'tanyao.level';
+const LEVEL_KEY = 'tanyao.level';
+const BASICS_KEY = 'tanyao.basics';
 const testHook = () => (typeof window === 'undefined' ? undefined : window.tanyaoTest);
 
 /** The level of that name. Riichi with fu was once a level of its own. */
@@ -32,22 +33,39 @@ function levelNamed(value: string | null): LevelId | null {
   return id && isLevelId(id) ? id : null;
 }
 
-/** Storage can be missing or refused, and the trainer works without it. */
-export function lastLevel(): LevelId | null {
+/** Storage can be missing or refused. Then things are remembered until the page is closed. */
+const unstored = new Map<string, string>();
+
+function recall(key: string): string | null {
   try {
-    return levelNamed(window.localStorage.getItem(STORAGE_KEY));
+    return window.localStorage.getItem(key) ?? unstored.get(key) ?? null;
   } catch {
-    return null;
+    return unstored.get(key) ?? null;
   }
 }
 
-export function rememberLevel(level: LevelId): void {
+function remember(key: string, value: string): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, level);
+    window.localStorage.setItem(key, value);
   } catch {
-    // Not remembered, which is fine.
+    unstored.set(key, value);
   }
 }
+
+export const lastLevel = (): LevelId | null => levelNamed(recall(LEVEL_KEY));
+export const rememberLevel = (level: LevelId) => remember(LEVEL_KEY, level);
+
+export const rememberBasics = () => remember(BASICS_KEY, 'seen');
+/** Neither the basics page nor a hand has been seen here before. */
+export const isNewPlayer = () => lastLevel() === null && recall(BASICS_KEY) === null;
+
+/** The basics page, and the level it leads to: none when opened from the picker. */
+export interface BasicsSpec {
+  readonly next: LevelId | null;
+}
+
+/** The basics page has a history entry at the picker's address, so it survives a reload. */
+export const basicsFromHistory = (): BasicsSpec | null => window.history.state?.basics ?? null;
 
 export const newSeed = () => Math.floor(Math.random() * 1_000_000);
 
