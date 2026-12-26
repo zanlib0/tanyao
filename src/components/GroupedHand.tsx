@@ -59,7 +59,7 @@ export function GroupedHand({
   const tiles = laid.flatMap((group) => group.tiles);
   const kans = reading.shape === 'standard' ? reading.melds.filter((m) => m.type === 'kan') : [];
   const show = (tile: TileModel, faceDown: boolean, tabIndex: number) => {
-    const props = { drawn: tile.id === win.winningTile.id, tabIndex };
+    const props = { winning: tile.id === win.winningTile.id, tabIndex };
     return still ? (
       <Tile key={tile.id} kind={faceDown ? undefined : tile.kind} faceDown={faceDown} {...props} />
     ) : (

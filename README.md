@@ -2,8 +2,8 @@
 
 A single-player trainer that prepares people to play riichi mahjong with a real
 set. You draw and discard until you complete a hand or run out of draws; in the
-last level three opponents discard too, but do not play. It is a trainer, not a
-game client.
+last level three opponents discard too, and you can win from their discards, but
+they do not play. It is a trainer, not a game client.
 
 The requirements are in [issue #1](https://github.com/zanlib0/tanyao/issues/1).
 

@@ -11,7 +11,7 @@ import {
 } from './analysis';
 import type { LevelConfig } from './levels';
 import { tileName } from './names';
-import { scoreHand, type Score } from './scoring';
+import { compareScores, scoreHand, type Score } from './scoring';
 import {
   COPIES_PER_KIND,
   opponentSeats,
@@ -73,6 +73,8 @@ export interface Decision {
 
 export interface Win {
   readonly winningTile: Tile;
+  /** Who discarded the winning tile, by Ron; null for a self-draw. */
+  readonly from: Wind | null;
   /** The hand split as in `score.reading`: Kans first and the pair last, for melds and pair. */
   readonly groups: readonly (readonly Tile[])[];
   /** Index in `groups` of the group the winning tile completes. */
@@ -87,7 +89,7 @@ export interface RoundState {
   readonly phase: RoundPhase;
   /** Sorted, without the drawn tile or the Kans. */
   readonly hand: readonly Tile[];
-  /** The tile just drawn, kept apart until the discard. Stays set after a win. */
+  /** The tile just drawn, kept apart until the discard. Stays set after a win, though a Ron leaves it out. */
   readonly drawn: Tile | null;
   /** Whether `drawn` is a Kan replacement tile. */
   readonly rinshan: boolean;
@@ -124,6 +126,13 @@ export type Action =
   /** The kind may be left out: the only possible Kan is made, or a choice asked for. */
   | { readonly type: 'kan'; readonly kind?: TileKind };
 
+/** Why the player cannot Ron, whatever tile is claimed. */
+export interface Furiten {
+  /** A winning tile among their own discards, or one passed up since Riichi. */
+  readonly cause: 'discarded' | 'passed-up';
+  readonly kind: TileKind;
+}
+
 export type RefusalReason =
   | { readonly code: 'round-over' }
   | { readonly code: 'not-drawn' }
@@ -131,6 +140,8 @@ export type RefusalReason =
   | { readonly code: 'tile-not-held' }
   | { readonly code: 'hand-locked' }
   | { readonly code: 'incomplete-hand'; readonly melds: number; readonly hasPair: boolean }
+  | { readonly code: 'ron-no-yaku' }
+  | ({ readonly code: 'ron-furiten' } & Furiten)
   | { readonly code: 'riichi-not-in-level' }
   | { readonly code: 'riichi-already-chosen' }
   | { readonly code: 'riichi-not-chosen' }
@@ -200,6 +211,11 @@ export function comingDraws(state: RoundState): readonly Tile[] {
 export function newestOpponentDiscards(state: RoundState): readonly OpponentDiscard[] {
   const turn = state.discards.at(-1)?.turn;
   return state.opponentDiscards.filter((discarded) => discarded.turn === turn);
+}
+
+/** The discards a Ron can still take: the newest, until the player discards or declares a Kan. */
+function claimableDiscards(state: RoundState): readonly OpponentDiscard[] {
+  return state.rinshan ? [] : newestOpponentDiscards(state);
 }
 
 /** The dora indicators turned face up so far. */
@@ -464,19 +480,19 @@ export function groupTiles(
   return { groups, winningGroup };
 }
 
-function declareWin(state: RoundState, drawn: Tile): ActionResult {
-  const held = [...state.hand, drawn];
-  const hand = handOf(held, state.kans);
+/** The score of the hand with this winning tile, drawn or claimed; null if that does not complete it. */
+function scoreWith(state: RoundState, winningTile: Tile, selfDrawn: boolean): Score | null {
   const turned = revealedIndicators(state).length;
   const { riichi, drawsUsed } = state;
-  const score = scoreHand(
-    hand,
-    drawn.kind,
+  return scoreHand(
+    handOf([...state.hand, winningTile], state.kans),
+    winningTile.kind,
     {
-      selfDrawn: true,
+      selfDrawn,
       seat: state.deal.seat,
       riichi: riichi !== null,
       doubleRiichi: riichi?.double === true,
+      // The discards that land after Riichi come just before the next draw, in the same turn.
       ippatsu: riichi?.ippatsu === true && riichi.turn === drawsUsed - 1,
       haitei: drawsLeft(state) === 0 && !state.rinshan,
       rinshan: state.rinshan,
@@ -486,17 +502,61 @@ function declareWin(state: RoundState, drawn: Tile): ActionResult {
     },
     state.level,
   );
-  if (!score) {
-    const { melds, hasPair, message } = explainIncomplete(hand, state.level);
-    return refuse({ code: 'incomplete-hand', melds, hasPair }, message);
-  }
-  const tiles = [...held, ...state.kans.flat()];
+}
+
+function won(state: RoundState, winningTile: Tile, from: Wind | null, score: Score): ActionResult {
+  const tiles = [...state.hand, winningTile, ...state.kans.flat()];
   return accept({
     ...state,
     phase: 'won',
     choosingRiichi: false,
-    win: { winningTile: drawn, ...groupTiles(score.reading, tiles, drawn), score },
+    win: { winningTile, from, ...groupTiles(score.reading, tiles, winningTile), score },
   });
+}
+
+function furiten(state: RoundState): Furiten | null {
+  const waits = winningTiles(handOf(state.hand, state.kans), state.level);
+  const completes = ({ tile }: { readonly tile: Tile }) => waits.includes(tile.kind);
+  const discarded = state.discards.find(completes);
+  if (discarded) return { cause: 'discarded', kind: discarded.tile.kind };
+
+  // The hand is locked after Riichi, so its waits were the same all along.
+  const { riichi } = state;
+  const claimable = claimableDiscards(state);
+  const passedUp =
+    riichi &&
+    state.opponentDiscards.find(
+      (other) => other.turn >= riichi.turn && !claimable.includes(other) && completes(other),
+    );
+  return passedUp ? { cause: 'passed-up', kind: passedUp.tile.kind } : null;
+}
+
+function declareWin(state: RoundState, drawn: Tile): ActionResult {
+  const selfDraw = scoreWith(state, drawn, true);
+  if (selfDraw) return won(state, drawn, null, selfDraw);
+
+  const [best] = claimableDiscards(state)
+    .flatMap(({ tile, seat }) => {
+      const score = scoreWith(state, tile, false);
+      return score ? [{ tile, seat, score }] : [];
+    })
+    // On a tie the first to land stands.
+    .sort((a, b) => compareScores(b.score, a.score));
+  if (!best) {
+    const held = handOf([...state.hand, drawn], state.kans);
+    const { melds, hasPair, message } = explainIncomplete(held, state.level);
+    return refuse({ code: 'incomplete-hand', melds, hasPair }, message);
+  }
+  if (best.score.yaku.length === 0) return refuse({ code: 'ron-no-yaku' }, 'A Ron needs a yaku.');
+  const barred = furiten(state);
+  if (barred) {
+    const did = barred.cause === 'discarded' ? 'discarded' : 'passed up';
+    return refuse(
+      { code: 'ron-furiten', ...barred },
+      `Furiten: you ${did} ${tileName(barred.kind)}.`,
+    );
+  }
+  return won(state, best.tile, best.seat, best.score);
 }
 
 function chooseRiichi(state: RoundState): ActionResult {

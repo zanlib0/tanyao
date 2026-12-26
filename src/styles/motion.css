@@ -157,7 +157,8 @@
   position: relative;
 }
 
-.call--tsumo {
+.call--tsumo,
+.call--ron {
   position: absolute;
   top: 50%;
   font-size: var(--text-display);

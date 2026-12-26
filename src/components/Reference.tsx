@@ -102,6 +102,26 @@ export function Reference({
           </section>
         )}
 
+        {level.opponents > 0 && (
+          <>
+            <section>
+              <h3>Ron</h3>
+              <p>
+                Win also takes any of the three newest discards, until you discard or declare Kan. It
+                needs a yaku, and dora are not one.
+              </p>
+              <p>Ippatsu counts on the three that follow your Riichi discard.</p>
+            </section>
+            <section>
+              <h3>Furiten</h3>
+              <p>
+                No Ron while any tile that would complete your hand is among your own discards, or if
+                you have passed one up since Riichi. You can still win by drawing.
+              </p>
+            </section>
+          </>
+        )}
+
         {level.dora && (
           <section>
             <h3>Dora</h3>

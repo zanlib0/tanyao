@@ -1,0 +1,172 @@
+/** Winning from an opponent's discard, in Riichi. */
+import { expect, test, type Page } from '@playwright/test';
+import { parseTiles, tileName, type FixedDeal } from '../src/rules';
+
+const name = (notation: string) => tileName(parseTiles(notation)[0]!);
+
+async function open(page: Page, fixed: FixedDeal) {
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), {
+    deals: [{ seat: 'south', doraIndicators: '9m', uraIndicators: '9m', ...fixed } as const],
+  });
+  await page.goto('./?level=riichi&seed=1');
+}
+
+const hand = (page: Page) => page.getByRole('group', { name: 'Your hand', exact: true });
+const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn$/ });
+const win = (page: Page) => page.getByRole('button', { name: 'Win', exact: true });
+const riichi = (page: Page) => page.getByRole('button', { name: 'Riichi', exact: true });
+const message = (page: Page) => page.getByRole('status');
+const title = (page: Page) => page.locator('.result__title');
+const reveal = (page: Page) => page.getByRole('group', { name: 'Winning hand' });
+
+const fits = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
+    .toBeLessThanOrEqual(0);
+
+test.beforeEach(({ page }) => {
+  page.on('pageerror', (error) => {
+    throw error;
+  });
+});
+
+// Waits on 1p and 4p, with Pinfu, and Tanyao on 4p.
+const PINFU = '234m567m23p678s55s';
+const RON: FixedDeal = { hand: PINFU, draws: '5z6z', opponents: '1z4p2z' };
+
+test('the result names the seat, marks the tile and works out the fu', async ({ page }) => {
+  await open(page, RON);
+  await drawn(page).click();
+  await win(page).click();
+  await expect(title(page)).toHaveText('Ron from North');
+  await expect(title(page)).toBeFocused();
+  await expect(reveal(page).getByRole('img')).toHaveCount(14);
+  await expect(reveal(page).getByRole('img', { name: 'winning tile' })).toHaveAccessibleName(
+    `${name('4p')}, winning tile`,
+  );
+  // The tile drawn beside it is not in the hand.
+  await expect(reveal(page).getByRole('img', { name: name('6z') })).toHaveCount(0);
+  await fits(page);
+
+  await page.getByRole('button', { name: 'Show fu', exact: true }).click();
+  await expect(page.getByRole('table', { name: 'Fu' }).getByRole('row', { name: 'Pinfu by Ron 30 fu' })).toBeVisible();
+  const working = page.getByRole('region', { name: 'Fu and points' });
+  await expect(working).toContainText('Discarder pays 4 times: 1920, rounded up to 2000');
+  await expect(working.locator('.points-paid')).toHaveText('2000from North');
+  await fits(page);
+});
+
+test('by touch and by keyboard', async ({ page, hasTouch }) => {
+  await open(page, RON);
+  if (hasTouch) {
+    await drawn(page).tap();
+    await win(page).tap();
+  } else {
+    await drawn(page).focus();
+    await page.keyboard.press('Enter');
+    await win(page).focus();
+    await page.keyboard.press('Enter');
+  }
+  await expect(title(page)).toHaveText('Ron from North');
+});
+
+test('with reduced motion the winning hand is simply there', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, RON);
+  await drawn(page).click();
+  await win(page).click();
+  await expect(title(page)).toHaveText('Ron from North');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('nothing on the page tells a discard that wins from one that does not', async ({ page }) => {
+  // The same hand and draws; only the North discard differs, and its name is taken out.
+  const look = async (tile: string) => {
+    await open(page, { ...RON, opponents: `1z${tile}2z` });
+    await drawn(page).focus();
+    return page.evaluate(async (called) => {
+      const seen: string[] = [];
+      const note = () => {
+        const body = document.querySelector('main')!.cloneNode(true) as HTMLElement;
+        // The wall behind differs, and pictures are named by their file.
+        body.querySelectorAll('.wall, img').forEach((element) => element.remove());
+        body.querySelectorAll('[data-piece]').forEach((element) => element.removeAttribute('data-piece'));
+        seen.push(
+          body.outerHTML.replaceAll(called, 'TILE'),
+          document.activeElement!.className,
+          getComputedStyle(document.querySelector('.button--win')!).cssText,
+          `${document.getAnimations().length}`,
+        );
+      };
+      (document.activeElement as HTMLElement).click();
+      await new Promise(requestAnimationFrame);
+      note();
+      // Long enough for the feedback on the discard, which is the best either way, to have come.
+      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null)));
+      await new Promise((done) => setTimeout(done, 300));
+      note();
+      return seen;
+    }, name(tile));
+  };
+  expect(await look('4p')).toEqual(await look('9s'));
+});
+
+test('without a yaku it is refused, and nothing changes', async ({ page }) => {
+  await open(page, { hand: '111m234p567p78s99p', draws: '5z6z', opponents: '6s1z2z' });
+  await drawn(page).click();
+  await win(page).click();
+  await expect(message(page)).toHaveText('A Ron needs a yaku.');
+  await expect(hand(page).getByRole('button')).toHaveCount(14);
+  await expect(drawn(page)).toHaveAccessibleName(`${name('6z')}, just drawn`);
+  await fits(page);
+});
+
+test('in furiten it is refused with the reason, but a self-draw wins', async ({ page }) => {
+  await open(page, { hand: PINFU, draws: '1p6z4p', opponents: '4p1z2z' });
+  await drawn(page).click();
+  await win(page).click();
+  await expect(message(page)).toHaveText(`Furiten: you discarded ${name('1p')}.`);
+  await expect(hand(page).getByRole('button')).toHaveCount(14);
+  await fits(page);
+  await drawn(page).click();
+  await win(page).click();
+  await expect(title(page)).toHaveText('Complete');
+});
+
+test('after Riichi, one passed up rules out the next', async ({ page }) => {
+  await open(page, { hand: PINFU, draws: '5z6z7z', opponents: '1z1p2z4p3z3z' });
+  await riichi(page).click();
+  await drawn(page).click();
+  await drawn(page).click();
+  await win(page).click();
+  await expect(message(page)).toHaveText(`Furiten: you passed up ${name('1p')}.`);
+});
+
+test('Riichi, then Ippatsu by Ron', async ({ page }) => {
+  await open(page, { hand: '111m234p567p78s99p', draws: '5z6z', opponents: '6s1z2z' });
+  await riichi(page).click();
+  await drawn(page).click();
+  await win(page).click();
+  await expect(title(page)).toHaveText('Ron from West');
+  const yaku = page.getByRole('table', { name: 'Yaku' });
+  await expect(yaku.getByRole('row', { name: 'Ippatsu 1 han' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Uradora indicators' })).toBeVisible();
+  // For a self-draw that no discard could have won. This one was.
+  await expect(page.getByText('Self-draw only')).toHaveCount(0);
+});
+
+test('the guide explains Ron and furiten, where there are opponents', async ({ page }) => {
+  await page.goto('./?level=riichi&seed=1');
+  await page.getByRole('button', { name: 'Guide' }).click();
+  const guide = page.getByRole('dialog', { name: 'Riichi guide' });
+  await expect(guide.getByRole('heading', { name: 'Ron', exact: true }).first()).toBeVisible();
+  await expect(guide.getByText('needs a yaku')).toBeVisible();
+  await expect(guide.getByRole('heading', { name: 'Furiten' })).toBeVisible();
+  await expect(guide.getByRole('row', { name: '30 fu, 2 han 2000 2900' })).toBeVisible();
+  await fits(page);
+
+  await page.goto('./?level=family&seed=1');
+  await page.getByRole('button', { name: 'Guide' }).click();
+  await expect(page.getByRole('heading', { name: 'Yaku', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Furiten' })).toHaveCount(0);
+});

@@ -160,7 +160,7 @@ function move(
   animation.addEventListener('finish', () => land(piece, animation));
   if (turning || hiding) turnOver(piece, timing);
   // The mark of a new tile appears once it has landed.
-  if (turning && box.parentElement!.matches('.tile--drawn, .tile--newest')) {
+  if (turning && box.parentElement!.matches('.tile--drawn, .tile--winning, .tile--newest')) {
     box.animate([{ opacity: 0 }, { opacity: 0, offset: 0.85 }, { opacity: 1 }], {
       ...timing,
       pseudoElement: '::after',

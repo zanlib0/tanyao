@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
+import { tileName } from './names';
 import { formatTiles } from './notation';
 import { act, comingDraws, drawsLeft, kanOptions, newestOpponentDiscards, revealedIndicators, revealedUradora, startRound, type Action, type Refusal, type RoundState } from './round';
 import type { Tile } from './tiles';
@@ -451,6 +452,169 @@ describe('Riichi level rounds', () => {
     expect(state.win!.score.yaku.map((y) => y.id)).toEqual(['suuankou', 'suukantsu']);
     expect(state.win!.groups.map(kinds)).toEqual(['1111m', '2222p', '3333s', '4444z', '99s']);
     expect(revealedIndicators(state)).toHaveLength(5);
+  });
+});
+
+describe('Ron', () => {
+  const level = getLevel('riichi');
+  /** Waits on 1p and 4p. Pinfu on both, and Tanyao on 4p. */
+  const PINFU = '234m567m23p678s55s';
+  /** Waits on 6s and 9s, with no yaku but Riichi. */
+  const PLAIN = '111m234p567p78s99p';
+  const south = (fixed: FixedDeal) =>
+    play(start({ seat: 'south', ...fixed }, level), draw);
+  /** Discards the drawn tile and draws again. */
+  const pass = (state: RoundState) => play(tsumogiri(state), draw);
+  const declare = (state: RoundState) => pass(play(state, riichi));
+  const ids = (state: RoundState) => state.win!.score.yaku.map((yaku) => yaku.id);
+
+  test.each([
+    ['west', '4p1z1z'],
+    ['north', '1z4p1z'],
+    ['east', '1z1z4p'],
+  ] as const)('takes the discard from %s, without the drawn tile', (seat, opponents) => {
+    const before = pass(south({ hand: PINFU, draws: '5z6z', opponents, doraIndicators: '1z' }));
+    const claimed = before.opponentDiscards.find(({ tile }) => tile.kind === '4p')!.tile;
+    const { win: won, phase } = play(before, win);
+    expect(phase).toBe('won');
+    expect(won).toMatchObject({ from: seat, winningTile: claimed });
+    expect(won!.groups.map(kinds)).toEqual(['234m', '567m', '234p', '678s', '55s']);
+    expect(won!.groups[won!.winningGroup]).toContain(claimed);
+    expect(won!.score.yaku.map((yaku) => yaku.id)).toEqual(['tanyao', 'pinfu']);
+    expect(won!.score.payment).toEqual({ each: 0, fromDiscarder: 2000, total: 2000 });
+  });
+
+  test('the drawn tile comes first, even where a discard would score more', () => {
+    const state = play(pass(south({ hand: PINFU, draws: '5z1p', opponents: '4p4p4p' })), win);
+    expect(state.win).toMatchObject({ from: null, winningTile: { kind: '1p' } });
+    expect(ids(state)).toContain('menzen-tsumo');
+  });
+
+  test('of several, the highest-scoring; of equals, the first', () => {
+    let state = play(pass(south({ hand: PINFU, draws: '5z6z', opponents: '1p1z4p' })), win);
+    expect(state.win).toMatchObject({ from: 'east', winningTile: { kind: '4p' } });
+    state = play(pass(south({ hand: PINFU, draws: '5z6z', opponents: '1z4p4p' })), win);
+    expect(state.win!.from).toBe('north');
+  });
+
+  test('a discard without a yaku does not stand in the way of one with', () => {
+    // Shanpon on 9s and the red dragon: only the dragon is a yaku.
+    const hand = '234m567m345p99s77z';
+    const state = play(pass(south({ hand, draws: '5z6z', opponents: '9s1z7z' })), win);
+    expect(state.win).toMatchObject({ from: 'east', winningTile: { kind: '7z' } });
+  });
+
+  test('only the newest can be taken, up to the last draw', () => {
+    const fixed = { hand: PINFU, draws: '5z6z7z', opponents: '4p' };
+    expect(refusal(pass(pass(south(fixed))), win).reason.code).toBe('incomplete-hand');
+
+    // Three to a turn, so the 4p lands with the last three.
+    const dull = '1111222233334444555566667777z1111m9999m9999p1111s9999s';
+    let state = south({ hand: PINFU, draws: '8888m5555p6666p7777p88p', opponents: `${dull}4p` });
+    while (drawsLeft(state) > 0) state = pass(state);
+    state = play(state, win);
+    expect(state.win!.from).toBe('west');
+    expect(ids(state)).toEqual(['tanyao', 'pinfu']);
+  });
+
+  test('a Kan gives them up', () => {
+    const fixed: FixedDeal = { hand: '1111m23m23p555z99s', draws: '6z7z', opponents: '4p1z1z', replacements: '2m' };
+    const state = pass(south(fixed));
+    expect(play(state, win).win!.from).toBe('west');
+    const after = play(state, { type: 'kan' });
+    expect(refusal(after, win).reason.code).toBe('incomplete-hand');
+  });
+
+  test('without a yaku it is refused, dora or not', () => {
+    const state = pass(south({ hand: PLAIN, draws: '5z6z', opponents: '6s1z1z', doraIndicators: '9m' }));
+    expect(refusal(state, win)).toEqual({
+      reason: { code: 'ron-no-yaku' },
+      message: 'A Ron needs a yaku.',
+    });
+  });
+
+  test('when nothing is complete, the refusal is about the held hand', () => {
+    const state = pass(south({ hand: '147m258p369s1234z', draws: '5z6z', opponents: '1m2m3m' }));
+    expect(refusal(state, win).reason).toMatchObject({ code: 'incomplete-hand', melds: 0 });
+  });
+
+  describe('furiten', () => {
+    test('any winning tile among the own discards, though not the one claimed', () => {
+      const state = pass(south({ hand: PINFU, draws: '1p6z', opponents: '4p1z1z' }));
+      expect(refusal(state, win)).toEqual({
+        reason: { code: 'ron-furiten', cause: 'discarded', kind: '1p' },
+        message: `Furiten: you discarded ${tileName('1p')}.`,
+      });
+    });
+
+    test('winning by self-draw is still allowed', () => {
+      const state = pass(south({ hand: PINFU, draws: '1p4p', opponents: '4p1z1z' }));
+      expect(play(state, win).win).toMatchObject({ from: null, winningTile: { kind: '4p' } });
+    });
+
+    test('passing a discard up before Riichi does not count', () => {
+      const state = pass(pass(south({ hand: PINFU, draws: '5z6z7z', opponents: '1p1z1z4p1z3z' })));
+      expect(play(state, win).win!.from).toBe('west');
+    });
+
+    test('nor one given up by the Riichi discard itself', () => {
+      const state = declare(pass(south({ hand: PINFU, draws: '5z6z7z', opponents: '1p1z1z4p1z3z' })));
+      expect(play(state, win).win!.from).toBe('west');
+    });
+
+    test('passing one up after Riichi counts for the rest of the hand', () => {
+      const fixed: FixedDeal = {
+        hand: PINFU,
+        draws: '5z6z7z7z4p',
+        opponents: '1p1z1z4p1z3z3z3z3z4p4z4z',
+      };
+      let state = declare(south(fixed));
+      state = pass(state);
+      const refused = {
+        reason: { code: 'ron-furiten', cause: 'passed-up', kind: '1p' },
+        message: `Furiten: you passed up ${tileName('1p')}.`,
+      };
+      expect(refusal(state, win)).toEqual(refused);
+      state = pass(pass(state));
+      // The drawn 4p completes the hand; the one discarded beside it does not matter.
+      expect(play(state, win).win!.from).toBeNull();
+    });
+
+    test('a Kan after Riichi passes them up too', () => {
+      const fixed: FixedDeal = {
+        hand: '111m234p567p78s99p',
+        draws: '5z1m6z',
+        opponents: '6s1z1z9s2z2z',
+        replacements: '7z',
+      };
+      const state = pass(play(declare(south(fixed)), { type: 'kan' }));
+      expect(refusal(state, win).reason).toMatchObject({ code: 'ron-furiten', cause: 'passed-up', kind: '6s' });
+    });
+
+    test('Riichi can be declared in it', () => {
+      const state = declare(pass(south({ hand: PLAIN, draws: '6s5z6z', opponents: '1z1z1z9s' })));
+      expect(state.riichi).not.toBeNull();
+      expect(refusal(state, win).reason).toMatchObject({ code: 'ron-furiten', cause: 'discarded', kind: '6s' });
+    });
+  });
+
+  describe('Riichi', () => {
+    test('Ippatsu on the three that land straight after the Riichi discard', () => {
+      const fixed = { hand: PLAIN, draws: '5z6z7z', uraIndicators: '8s' };
+      let state = play(declare(south({ ...fixed, opponents: '1z1z9s' })), win);
+      expect(ids(state)).toEqual(['ippatsu', 'double-riichi']);
+      expect(state.win!.score.uradora).toBe(1);
+      expect(kinds(revealedUradora(state))).toBe('8s');
+
+      state = play(pass(declare(south({ ...fixed, opponents: '1z1z1z9s' }))), win);
+      expect(ids(state)).toEqual(['double-riichi']);
+    });
+
+    test('Win while choosing the Riichi discard still takes a discard', () => {
+      const state = play(pass(south({ hand: PINFU, draws: '5z6z', opponents: '1p' })), riichi, win);
+      expect(state).toMatchObject({ phase: 'won', riichi: null, choosingRiichi: false });
+      expect(ids(state)).toEqual(['pinfu']);
+    });
   });
 });
 

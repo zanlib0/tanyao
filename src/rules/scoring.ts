@@ -411,7 +411,7 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
 }
 
 /** Most points first; then a yakuman over a counted hand, then han, then fu. */
-const compareScores = (a: ReadingScore, b: ReadingScore) =>
+export const compareScores = (a: ReadingScore, b: ReadingScore) =>
   a.payment.total - b.payment.total ||
   a.yakuman - b.yakuman ||
   a.han - b.han ||
