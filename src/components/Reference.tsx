@@ -14,6 +14,7 @@ import {
   type LevelConfig,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { EfficiencyGuide } from './EfficiencyGuide';
 import { FuGuide } from './FuGuide';
 import { DoraPair } from './DoraPair';
 import { TileGroups } from './TileGroups';
@@ -41,7 +42,7 @@ function byValue(level: LevelConfig) {
     }));
 }
 
-/** The level's shape, yaku and points. Mounted only while open. */
+/** The level's shape, tile efficiency, yaku and points. Mounted only while open. */
 export function Reference({
   level,
   onClose,
@@ -93,6 +94,8 @@ export function Reference({
             </>
           )}
         </section>
+
+        <EfficiencyGuide level={level} />
 
         {winds && (
           <section>

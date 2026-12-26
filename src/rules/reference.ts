@@ -1,7 +1,8 @@
 /** What the reference panel says about each yaku. A level shows the ones on its list. */
+import { usefulKinds } from './distance';
 import type { LevelConfig } from './levels';
 import { parseTiles } from './notation';
-import type { TileKind } from './tiles';
+import { COPIES_PER_KIND, type TileKind } from './tiles';
 import type { YakuId } from './yaku';
 
 export interface YakuReference {
@@ -210,3 +211,22 @@ export const DORA_EXAMPLES: readonly (readonly [indicator: TileKind, dora: TileK
   ['9s', '1s'],
   ['7z', '5z'],
 ];
+
+/** Two tiles of a sequence, from the easiest to finish to the hardest. */
+export const EFFICIENCY_EXAMPLES: readonly { readonly name: string; readonly shape: string }[] = [
+  { name: 'Open sequence', shape: '45s' },
+  { name: 'Closed sequence', shape: '46s' },
+  { name: 'Edge sequence', shape: '12s' },
+];
+
+/** What finishes a shape when the rest of the hand is done, and the most copies there can be to draw. */
+export function shapeHelp(level: LevelConfig, shape: string): { useful: TileKind[]; upTo: number } {
+  const held = parseTiles(shape);
+  // No bamboo, so that nothing here joins on to the examples.
+  const rest = parseTiles(level.melds === 3 ? '345m 678p 99p' : '345m 666m 678p 99p');
+  const useful = usefulKinds({ concealed: [...rest, ...held] }, level);
+  return {
+    useful,
+    upTo: useful.length * COPIES_PER_KIND - held.filter((kind) => useful.includes(kind)).length,
+  };
+}

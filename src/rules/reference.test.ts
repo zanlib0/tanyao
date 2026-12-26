@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { DORA_EXAMPLES, exampleHand, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample } from './reference';
+import { DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample } from './reference';
 import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
@@ -52,4 +52,12 @@ test('the dora examples name the next tile', () => {
 
 test.each(LEVELS)('the $name shape example is a complete hand', (level) => {
   expect(isComplete({ concealed: parseTiles(shapeExample(level)) }, level)).toBe(true);
+});
+
+test.each(LEVELS)('the $name efficiency examples are helped by what the review would count', (level) => {
+  expect(EFFICIENCY_EXAMPLES.map(({ shape }) => [shape, shapeHelp(level, shape)])).toEqual([
+    ['45s', { useful: ['3s', '6s'], upTo: 8 }],
+    ['46s', { useful: ['5s'], upTo: 4 }],
+    ['12s', { useful: ['3s'], upTo: 4 }],
+  ]);
 });
