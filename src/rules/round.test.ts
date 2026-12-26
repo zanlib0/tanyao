@@ -616,6 +616,64 @@ describe('Ron', () => {
       expect(ids(state)).toEqual(['pinfu']);
     });
   });
+
+  describe('passed up', () => {
+    test('by a discard: a missed win, with the hand it would have made', () => {
+      const before = pass(south({ hand: PINFU, draws: '5z6z', opponents: '1z4p1z' }));
+      expect(before.missedWins).toEqual([]);
+      const { drawn } = before;
+      const state = tsumogiri(before);
+      expect(state.missedWins).toMatchObject([
+        { turn: 2, from: 'north', winningTile: { kind: '4p' }, discarded: drawn, kan: null },
+      ]);
+      expect(kinds(state.missedWins[0]!.tiles)).toBe('234567m234p55678s');
+      // Just what Win would have taken.
+      expect(state.decisions.at(-1)!.missed).toEqual(play(before, win).win);
+    });
+
+    test('by the Riichi discard', () => {
+      const state = play(pass(south({ hand: PINFU, draws: '5z6z', opponents: '1p' })), riichi);
+      expect(tsumogiri(state).missedWins).toMatchObject([{ turn: 2, from: 'west' }]);
+    });
+
+    test('by a Kan, and only once', () => {
+      const fixed: FixedDeal = { hand: '1111m23m23p555z99s', draws: '6z7z', opponents: '4p1z1z', replacements: '2m' };
+      const state = tsumogiri(play(pass(south(fixed)), { type: 'kan' }));
+      expect(state.missedWins).toMatchObject([
+        { turn: 2, from: 'west', winningTile: { kind: '4p' }, discarded: null, kan: '1m' },
+      ]);
+    });
+
+    test('nothing is missed without a yaku', () => {
+      const state = pass(south({ hand: PLAIN, draws: '5z6z', opponents: '6s1z1z', doraIndicators: '9m' }));
+      expect(tsumogiri(state).missedWins).toEqual([]);
+    });
+
+    test('nor in furiten, whether by a discard or after Riichi', () => {
+      const discarded = pass(south({ hand: PINFU, draws: '1p6z', opponents: '4p1z1z' }));
+      // Only the 1p drawn on turn 1, and not the Ron on turn 2.
+      expect(tsumogiri(discarded).missedWins.map(({ turn }) => turn)).toEqual([1]);
+
+      const fixed: FixedDeal = { hand: PINFU, draws: '5z6z7z', opponents: '1p1z1z4p2z3z' };
+      const passedUp = tsumogiri(pass(declare(south(fixed))));
+      expect(passedUp.missedWins.map(({ turn }) => turn)).toEqual([2]);
+    });
+
+    test('discarding the winning kind held does not make it furiten in hindsight', () => {
+      const state = pass(south({ hand: '234m567m234p678s5s', draws: '5z6z', opponents: '5s1z1z' }));
+      expect(play(state, discard(held(state, '5s'))).missedWins).toMatchObject([{ turn: 2, from: 'west' }]);
+    });
+
+    test('with the drawn tile winning too, it is one missed win, the self-draw', () => {
+      const state = tsumogiri(pass(south({ hand: PINFU, draws: '5z1p', opponents: '4p4p4p' })));
+      expect(state.missedWins).toMatchObject([{ turn: 2, from: null, winningTile: { kind: '1p' } }]);
+    });
+
+    test('of several, the highest-scoring is the one missed', () => {
+      const state = tsumogiri(pass(south({ hand: PINFU, draws: '5z6z', opponents: '1p1z4p' })));
+      expect(state.missedWins).toMatchObject([{ from: 'east', winningTile: { kind: '4p' } }]);
+    });
+  });
 });
 
 describe('opponents’ discards', () => {

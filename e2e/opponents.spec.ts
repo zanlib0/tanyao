@@ -75,9 +75,10 @@ test('each opponent’s discards are one tab stop, walked with the arrows', asyn
 
 test('the feedback counts them once they have landed, and so does the review', async ({ page }) => {
   // Ready on 3s and 6s: the first three discards take away three 3s, unseen until then.
+  // With no yaku, none of them is a missed Ron.
   await open(page, {
     seat: 'south',
-    hand: '123m456p789s45s99p',
+    hand: '111m456p789s45s99p',
     draws: '5z7z',
     opponents: '333s',
     doraIndicators: '1m',

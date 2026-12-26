@@ -5,10 +5,8 @@
  *
  * During play a decision is looked at only once it has been made.
  */
-import { isComplete } from './analysis';
 import { distanceToReady, usefulKinds } from './distance';
-import { groupTiles, revealedIndicators, type Decision, type RoundState, type Win } from './round';
-import { scoreHand } from './scoring';
+import { revealedIndicators, type RoundState, type Win } from './round';
 import { COPIES_PER_KIND, type Tile, type TileKind } from './tiles';
 
 export type Grade =
@@ -56,8 +54,8 @@ export interface ReviewEntry {
   readonly after: Outcome | null;
   /** Every best discard, in hand order. None for a missed win. */
   readonly best: readonly Outcome[];
-  /** The complete hand of a missed win, in its groups. */
-  readonly win: Pick<Win, 'winningTile' | 'groups' | 'winningGroup' | 'score'> | null;
+  /** The win passed up, with the complete hand in its groups. */
+  readonly win: Win | null;
 }
 
 export interface Review {
@@ -126,28 +124,13 @@ function graded(made: Outcome, best: Outcome): { grade: Grade; efficiency: numbe
   return { grade: 'best', efficiency: 1 };
 }
 
-/** The complete hand a decision gave up, read the way that would have scored most. */
-function passedBy(state: RoundState, { hand, drawn, kans }: Decision): ReviewEntry['win'] {
-  const held = [...hand, drawn];
-  const complete = { concealed: kindsOf(held), kans: kans.map((kan) => kan[0]!.kind) };
-  if (!isComplete(complete, state.level)) return null;
-  const score = scoreHand(
-    complete,
-    drawn.kind,
-    { selfDrawn: true, riichi: false, seat: state.deal.seat },
-    state.level,
-  )!;
-  return { winningTile: drawn, score, ...groupTiles(score.reading, [...held, ...kans.flat()], drawn) };
-}
-
 /**
  * One decision looked back on, by its place in `state.decisions`, or null for a
  * Kan that passed nothing by. Later play never changes the answer.
  */
 export function reviewDecision(state: RoundState, at: number): ReviewEntry | null {
   const decision = state.decisions[at]!;
-  const { turn, hand, drawn, kans, discard, kan } = decision;
-  const win = passedBy(state, decision);
+  const { turn, hand, drawn, kans, discard, kan, missed: win } = decision;
   // A Kan is only looked back on when it passed a win by.
   if (!discard && !win) return null;
 

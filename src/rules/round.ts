@@ -49,8 +49,10 @@ export interface MissedWin {
   /** The complete hand that was held, sorted, without its Kans. */
   readonly tiles: readonly Tile[];
   readonly kans: readonly (readonly Tile[])[];
-  /** The drawn tile that completed it. */
+  /** The drawn tile, or an opponent's discard, that completed it. */
   readonly winningTile: Tile;
+  /** Who discarded the winning tile; null for a self-draw. */
+  readonly from: Wind | null;
   /** How the hand was given up: by a discard, or by declaring a Kan of this kind. */
   readonly discarded: Tile | null;
   readonly kan: TileKind | null;
@@ -69,6 +71,8 @@ export interface Decision {
   readonly riichi: boolean;
   /** The kind of the Kan, or null for a discard. */
   readonly kan: TileKind | null;
+  /** The win the move gave up, if there was one. */
+  readonly missed: Win | null;
 }
 
 export interface Win {
@@ -303,7 +307,6 @@ function discard(state: RoundState, drawn: Tile, tileId: number): ActionResult {
   }
 
   const turn = state.drawsUsed;
-  const missed = isComplete(handOf(held, state.kans), state.level);
   const goesOn = drawsLeft(state) > 0;
   const landing = state.live.slice(0, goesOn ? state.level.opponents : 0);
   const seats = opponentSeats(state.deal.seat);
@@ -323,33 +326,34 @@ function discard(state: RoundState, drawn: Tile, tileId: number): ActionResult {
     riichi: state.choosingRiichi
       ? { turn, double: turn === 1 && state.kans.length === 0, ippatsu: true }
       : state.riichi,
-    missedWins: missed
-      ? [...state.missedWins, missedWin(state, drawn, { discarded: tile, kan: null })]
-      : state.missedWins,
-    decisions: decided(state, drawn, { discard: tile, riichi: state.choosingRiichi, kan: null }),
+    ...decided(state, drawn, { discard: tile, riichi: state.choosingRiichi, kan: null }),
   });
 }
 
+/** Records a move that was accepted, from the state it was made in, with any win it gave up. */
 function decided(
   state: RoundState,
   drawn: Tile,
   move: Pick<Decision, 'discard' | 'riichi' | 'kan'>,
-): Decision[] {
+): Pick<RoundState, 'decisions' | 'missedWins'> {
   const { hand, kans, drawsUsed: turn } = state;
-  return [...state.decisions, { turn, hand, drawn, kans, ...move }];
-}
-
-function missedWin(
-  state: RoundState,
-  drawn: Tile,
-  givenUpBy: Pick<MissedWin, 'discarded' | 'kan'>,
-): MissedWin {
+  const missed = availableWin(state, drawn);
   return {
-    turn: state.drawsUsed,
-    tiles: sortTiles([...state.hand, drawn]),
-    kans: state.kans,
-    winningTile: drawn,
-    ...givenUpBy,
+    decisions: [...state.decisions, { turn, hand, drawn, kans, ...move, missed }],
+    missedWins: missed
+      ? [
+          ...state.missedWins,
+          {
+            turn,
+            tiles: sortTiles([...hand, missed.winningTile]),
+            kans,
+            winningTile: missed.winningTile,
+            from: missed.from,
+            discarded: move.discard,
+            kan: move.kan,
+          },
+        ]
+      : state.missedWins,
   };
 }
 
@@ -434,10 +438,7 @@ function declareKan(state: RoundState, drawn: Tile, wanted?: TileKind): ActionRe
     drawn: replacement,
     rinshan: true,
     riichi: state.riichi && { ...state.riichi, ippatsu: false },
-    missedWins: isComplete(handOf(held, state.kans), state.level)
-      ? [...state.missedWins, missedWin(state, drawn, { discarded: null, kan: kind })]
-      : state.missedWins,
-    decisions: decided(state, drawn, { discard: null, riichi: false, kan: kind }),
+    ...decided(state, drawn, { discard: null, riichi: false, kan: kind }),
   });
 }
 
@@ -504,14 +505,9 @@ function scoreWith(state: RoundState, winningTile: Tile, selfDrawn: boolean): Sc
   );
 }
 
-function won(state: RoundState, winningTile: Tile, from: Wind | null, score: Score): ActionResult {
+function winWith(state: RoundState, winningTile: Tile, from: Wind | null, score: Score): Win {
   const tiles = [...state.hand, winningTile, ...state.kans.flat()];
-  return accept({
-    ...state,
-    phase: 'won',
-    choosingRiichi: false,
-    win: { winningTile, from, ...groupTiles(score.reading, tiles, winningTile), score },
-  });
+  return { winningTile, from, ...groupTiles(score.reading, tiles, winningTile), score };
 }
 
 function furiten(state: RoundState): Furiten | null {
@@ -531,10 +527,8 @@ function furiten(state: RoundState): Furiten | null {
   return passedUp ? { cause: 'passed-up', kind: passedUp.tile.kind } : null;
 }
 
-function declareWin(state: RoundState, drawn: Tile): ActionResult {
-  const selfDraw = scoreWith(state, drawn, true);
-  if (selfDraw) return won(state, drawn, null, selfDraw);
-
+/** The highest-scoring discard that completes the hand, even if a Ron on it is not allowed. */
+function bestRon(state: RoundState) {
   const [best] = claimableDiscards(state)
     .flatMap(({ tile, seat }) => {
       const score = scoreWith(state, tile, false);
@@ -542,21 +536,37 @@ function declareWin(state: RoundState, drawn: Tile): ActionResult {
     })
     // On a tie the first to land stands.
     .sort((a, b) => compareScores(b.score, a.score));
-  if (!best) {
+  return best;
+}
+
+/** What Win takes: the player's own draw first, otherwise the best Ron allowed. */
+function availableWin(state: RoundState, drawn: Tile): Win | null {
+  const selfDraw = scoreWith(state, drawn, true);
+  if (selfDraw) return winWith(state, drawn, null, selfDraw);
+
+  const ron = bestRon(state);
+  if (!ron || ron.score.yaku.length === 0 || furiten(state)) return null;
+  return winWith(state, ron.tile, ron.seat, ron.score);
+}
+
+function declareWin(state: RoundState, drawn: Tile): ActionResult {
+  const win = availableWin(state, drawn);
+  if (win) return accept({ ...state, phase: 'won', choosingRiichi: false, win });
+
+  const ron = bestRon(state);
+  if (!ron) {
     const held = handOf([...state.hand, drawn], state.kans);
     const { melds, hasPair, message } = explainIncomplete(held, state.level);
     return refuse({ code: 'incomplete-hand', melds, hasPair }, message);
   }
-  if (best.score.yaku.length === 0) return refuse({ code: 'ron-no-yaku' }, 'A Ron needs a yaku.');
-  const barred = furiten(state);
-  if (barred) {
-    const did = barred.cause === 'discarded' ? 'discarded' : 'passed up';
-    return refuse(
-      { code: 'ron-furiten', ...barred },
-      `Furiten: you ${did} ${tileName(barred.kind)}.`,
-    );
-  }
-  return won(state, best.tile, best.seat, best.score);
+  if (ron.score.yaku.length === 0) return refuse({ code: 'ron-no-yaku' }, 'A Ron needs a yaku.');
+  // Nothing else keeps a Ron with a yaku from being taken.
+  const barred = furiten(state)!;
+  const did = barred.cause === 'discarded' ? 'discarded' : 'passed up';
+  return refuse(
+    { code: 'ron-furiten', ...barred },
+    `Furiten: you ${did} ${tileName(barred.kind)}.`,
+  );
 }
 
 function chooseRiichi(state: RoundState): ActionResult {

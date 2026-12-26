@@ -5,6 +5,7 @@ import { Roving } from '../components/Roving';
 import {
   sortTiles,
   tileName,
+  windName,
   type Outcome,
   type Review as ReviewModel,
   type ReviewEntry,
@@ -137,7 +138,12 @@ function Held({ entry }: { entry: ReviewEntry}) {
 function Detail({ entry }: { entry: ReviewEntry}) {
   const { grade, after, best, win } = entry;
   if (win) {
-    return <GroupedHand win={win} label="Your complete hand" still />;
+    return (
+      <>
+        {win.from && <p>Ron from {windName(win.from)}</p>}
+        <GroupedHand win={win} label="Your complete hand" still />
+      </>
+    );
   }
   const better = grade === 'slower' || grade === 'step-back' || grade === 'dead-end';
   const others = (better ? best.slice(1) : grade === 'best' ? best : []).filter(

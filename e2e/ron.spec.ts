@@ -142,6 +142,103 @@ test('after Riichi, one passed up rules out the next', async ({ page }) => {
   await expect(message(page)).toHaveText(`Furiten: you passed up ${name('1p')}.`);
 });
 
+const hit = (page: Page) => page.locator('.hit');
+
+/** Told at once, as a missed self-draw is. */
+async function toldMissed(page: Page) {
+  await expect(win(page)).toHaveClass(/button--missed/);
+  await expect(hit(page)).toHaveCount(1);
+  await expect(message(page)).toHaveText('Missed win');
+}
+
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`one passed up is told at once, then found in the review (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    // The self-draw that ends the hand comes two turns later.
+    await open(page, { hand: PINFU, draws: '5z6z7z1p', opponents: '1z4p2z3z3z3z4z4z4z' });
+    await drawn(page).click();
+    // Long enough for a verdict on the discard before, had it been a mistake.
+    await page.waitForTimeout(300);
+    await expect(message(page)).toHaveText('');
+    await expect(hit(page)).toHaveCount(0);
+    await drawn(page).click();
+    await toldMissed(page);
+    await expect(page.locator('.tile--best')).toHaveCount(0);
+    await expect(win(page)).not.toHaveClass(/button--missed/, { timeout: 4000 });
+
+    await drawn(page).click();
+    await win(page).click();
+    const summary = page.getByRole('region', { name: 'Your discards' });
+    await expect(summary).toContainText('Missed win, turn 2');
+    await expect(summary).toContainText('2 of 2 best');
+    await page.getByRole('button', { name: 'Review', exact: true }).click();
+    const review = page.getByRole('dialog', { name: 'Discards' });
+    const row = review.getByRole('button', { name: `Turn 2, ${name('6z')}, missed win` });
+    await row.click();
+    await expect(review.getByText('Ron from North', { exact: true })).toBeVisible();
+    const whole = review.getByRole('group', { name: 'Your complete hand' });
+    await expect(whole.getByRole('img')).toHaveCount(14);
+    await expect(whole.getByRole('group', { name: 'Sequence' })).toHaveCount(4);
+    await expect(whole.getByRole('img', { name: 'winning tile' })).toHaveAccessibleName(
+      `${name('4p')}, winning tile`,
+    );
+    await fits(page);
+  });
+}
+
+test('one passed up by a Kan is told too', async ({ page }) => {
+  await open(page, {
+    hand: '1111m23m23p555z99s',
+    draws: '6z7z',
+    opponents: '4p1z1z',
+    replacements: '2m',
+  });
+  await drawn(page).click();
+  await page.getByRole('button', { name: 'Kan', exact: true }).click();
+  await toldMissed(page);
+});
+
+test('one passed up by the last discard is told on the result', async ({ page }) => {
+  await open(page, {
+    hand: PINFU,
+    draws: '6666z7777z9999s7777p88p',
+    opponents: '1111m8888m9999p1111s2222s3333s4444s1111z2222z3333z4444z5555z4p',
+  });
+  for (let turn = 1; turn <= 17; turn++) await drawn(page).click();
+  await page.waitForTimeout(300);
+  await expect(hit(page)).toHaveCount(0);
+  await drawn(page).click();
+  await expect(title(page)).toHaveText('Out of draws');
+  await expect(hit(page)).toHaveCount(1);
+  await expect(page.locator('.feedback-said')).toHaveText('Missed win');
+  await expect(page.getByRole('region', { name: 'Your discards' })).toContainText('Missed win, turn 18');
+});
+
+test('without a yaku, or in furiten, none was missed', async ({ page }) => {
+  const nothingMissed = async () => {
+    await page.waitForTimeout(300);
+    await expect(hit(page)).toHaveCount(0);
+    await expect(win(page)).not.toHaveClass(/button--missed/);
+    await expect(message(page)).toHaveText('');
+  };
+  await open(page, { hand: '111m234p567p78s99p', draws: '5z6z7z', opponents: '6s1z2z' });
+  await drawn(page).click();
+  await drawn(page).click();
+  await nothingMissed();
+
+  // The 1p goes before the hand waits on it.
+  await open(page, { hand: '234m567m123p678s5s', draws: '6z5s7z1z', opponents: '2z2z3z4p1z2z' });
+  await hand(page).getByRole('button', { name: name('1p') }).click();
+  await drawn(page).waitFor();
+  await hand(page).getByRole('button', { name: name('6z') }).click();
+  await win(page).click();
+  await expect(message(page)).toHaveText(`Furiten: you discarded ${name('1p')}.`);
+  // The flash for breaking up the 123p goes first.
+  await expect(hit(page)).toHaveCount(0);
+  await drawn(page).click();
+  await nothingMissed();
+});
+
 test('Riichi, then Ippatsu by Ron', async ({ page }) => {
   await open(page, { hand: '111m234p567p78s99p', draws: '5z6z', opponents: '6s1z2z' });
   await riichi(page).click();
