@@ -3,7 +3,7 @@
  * best. The grade is the review's own (`reviewDecision`).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { reviewDecision, tileName, type RoundState } from '../rules';
+import { REASON_TEXT, reviewDecision, tileName, type RoundState } from '../rules';
 
 /** How long the mark is held, and how long it takes to leave. */
 const HOLD_MS = 2000;
@@ -14,8 +14,13 @@ const FLASH_MS = 420;
 
 export type Feedback = { readonly leaving: boolean } & (
   | { readonly type: 'win' }
-  /** One tile of each kind that would have been best. */
-  | { readonly type: 'best'; readonly ids: readonly number[]; readonly names: string }
+  /** One tile of each kind that would have been best, and why, when that is clear. */
+  | {
+      readonly type: 'best';
+      readonly ids: readonly number[];
+      readonly names: string;
+      readonly reason: string | null;
+    }
 );
 
 export interface Hit {
@@ -40,6 +45,7 @@ function judge(state: RoundState, at: number): Feedback | null {
         leaving: false,
         ids: entry.best.map(({ tile }) => held.find(({ kind }) => kind === tile)!.id),
         names: entry.best.map(({ tile }) => tileName(tile)).join(' or '),
+        reason: entry.reason && REASON_TEXT[entry.reason],
       };
     }
     default:

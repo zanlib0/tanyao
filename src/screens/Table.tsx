@@ -82,6 +82,7 @@ export function Table({
   const { state, notice, dispatch, dismiss } = useRound(level, deal, onMove);
   const namesOnHover = useContext(NamesOnHover);
   const missed = feedback?.type === 'win' ? feedback : null;
+  const better = feedback?.type === 'best' ? feedback : null;
   const kanButton = useRef<HTMLButtonElement>(null);
   /** Focus goes back to "Kan" when the choice closes, chosen or cancelled. */
   const kanChoiceClosed = useRef(false);
@@ -253,10 +254,22 @@ export function Table({
                 <span>{MISSED}</span>
               ) : state.choosingRiichi ? (
                 <span>Choose a discard</span>
-              ) : state.riichi ? (
-                // Seen in the dimmed tiles.
-                <span className="visually-hidden">Hand locked</span>
-              ) : null}
+              ) : (
+                <>
+                  {/* Seen in the dimmed tiles. */}
+                  {state.riichi && <span className="visually-hidden">Hand locked</span>}
+                  {/* Said with the best tile, below. */}
+                  {better?.reason && (
+                    <span
+                      key={hit?.id}
+                      className={better.leaving ? 'reason reason--leaving' : 'reason'}
+                      aria-hidden="true"
+                    >
+                      {better.reason}
+                    </span>
+                  )}
+                </>
+              )}
             </p>
             <div className="holding">
               <Hand
@@ -264,7 +277,7 @@ export function Table({
                 drawn={state.drawn}
                 order={order}
                 locked={state.riichi !== null}
-                best={feedback?.type === 'best' ? feedback : null}
+                best={better}
                 onArrange={arrange}
                 onDiscard={(tile) => dispatch({ type: 'discard', tileId: tile.id })}
               />
@@ -331,8 +344,8 @@ export function Table({
       </p>
       <p className="visually-hidden feedback-said" aria-live="polite">
         {/* A missed win is already said by the message, while there is one. */}
-        {feedback?.type === 'best'
-          ? `Best was ${feedback.names}`
+        {better
+          ? `Best was ${better.names}${better.reason ? `. ${better.reason}` : ''}`
           : missed && over
             ? MISSED
             : ''}

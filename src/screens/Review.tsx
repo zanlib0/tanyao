@@ -3,6 +3,7 @@ import { GroupedHand } from '../components/GroupedHand';
 import { Kans } from '../components/Kans';
 import { Roving } from '../components/Roving';
 import {
+  REASON_TEXT,
   sortTiles,
   tileName,
   windName,
@@ -38,6 +39,8 @@ function describe(entry: ReviewEntry) {
   const named = `Turn ${turn}, ${move.type === 'kan' ? `Kan of ${tile}` : `${tile}${riichi}`}`;
   const best = entry.best[0];
   const instead = best ? `best is ${tileName(best.tile)}` : '';
+  const reason = entry.reason && REASON_TEXT[entry.reason];
+  const because = reason ? `, ${reason.toLowerCase()}` : '';
 
   switch (grade) {
     case 'best': {
@@ -46,7 +49,7 @@ function describe(entry: ReviewEntry) {
     }
     case 'slower': {
       const what = usefulTiles(entry.after!.count);
-      return { what: `${entry.after!.count} useful`, instead: best, count: best!.count, name: `${named}, ${what}, ${instead} with ${best!.count}` };
+      return { what: `${entry.after!.count} useful`, instead: best, count: best!.count, reason, name: `${named}, ${what}, ${instead} with ${best!.count}${because}` };
     }
     case 'step-back':
     case 'dead-end': {
@@ -54,7 +57,8 @@ function describe(entry: ReviewEntry) {
       return {
         what: back ? 'Step back' : 'Dead end',
         instead: best,
-        name: `${named}, ${back ? 'step back' : 'dead end'}, ${instead}`,
+        reason,
+        name: `${named}, ${back ? 'step back' : 'dead end'}, ${instead}${because}`,
       };
     }
     case 'missed-win':
@@ -175,7 +179,7 @@ function Row({
   open: boolean;
   onToggle: () => void;
 }) {
-  const { what, instead, count, name } = describe(entry);
+  const { what, instead, count, reason, name } = describe(entry);
   const { move, turn } = entry;
   return (
     // Nothing went wrong: a chip, so that the rows left are the ones to look at.
@@ -202,6 +206,7 @@ function Row({
             best <Tile kind={instead.tile} picture /> {count}
           </span>
         )}
+        {reason && <span className="row__reason">{reason}</span>}
       </button>
       {open && (
         <div className="row__detail">
