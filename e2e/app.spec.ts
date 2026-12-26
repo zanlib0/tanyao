@@ -355,6 +355,21 @@ test('the guide lists the level’s yaku', async ({ page }) => {
   await expect(guide).toHaveCount(0);
 });
 
+for (const level of ['baby', 'junior', 'family', 'riichi']) {
+  test(`the ${level} guide explains tile efficiency`, async ({ page }) => {
+    await page.goto(`./?level=${level}&seed=7`);
+    await page.getByRole('button', { name: 'Guide' }).click();
+    const section = page.getByRole('region', { name: 'Tile efficiency' });
+    const shapes = section.getByRole('listitem');
+    await expect(shapes).toHaveCount(3);
+    await expect(shapes.nth(0)).toContainText('up to 8 tiles');
+    await expect(shapes.nth(0).getByRole('img', { name: name('6s') })).toBeVisible();
+    await expect(shapes.nth(2)).toContainText('up to 4 tiles');
+    await expect(section).toContainText('ignores what the hand is worth');
+    await fits(page);
+  });
+}
+
 test.describe('by touch', () => {
   test.use({ hasTouch: true });
 
