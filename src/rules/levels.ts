@@ -29,6 +29,8 @@ export interface LevelConfig {
   readonly closedKan: boolean;
   /** Each Kan reveals another dora indicator (with its uradora). */
   readonly kanDora: boolean;
+  /** How many opponents discard after each of the player's discards. They do nothing else. */
+  readonly opponents: 0 | 3;
   readonly scoring: 'han' | 'fu';
   /** The only yaku this level scores. */
   readonly yaku: readonly YakuId[];
@@ -106,6 +108,7 @@ const baby: LevelConfig = {
   dora: false,
   closedKan: false,
   kanDora: false,
+  opponents: 0,
   scoring: 'han',
   yaku: BABY_YAKU,
 };
@@ -139,12 +142,13 @@ const riichi: LevelConfig = {
   id: 'riichi',
   number: 4,
   name: 'Riichi',
-  summary: 'Adds winds, Thirteen Orphans and scoring with fu.',
+  summary: 'Adds winds, opponents, Thirteen Orphans and fu.',
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,
   draws: TABLE_DRAWS,
   kanDora: true,
+  opponents: 3,
   scoring: 'fu',
   yaku: RIICHI_YAKU,
 };

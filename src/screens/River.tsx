@@ -1,16 +1,27 @@
 import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
-import type { Discard } from '../rules';
+import type { Discard, OpponentDiscard } from '../rules';
 
 const PER_ROW = 6;
 
-/** The discards, in rows of six as at a real table. */
-export function River({ discards }: { discards: readonly Discard[]}) {
+/** Someone's discards, in rows of six as at a real table. */
+export function River({
+  discards,
+  label = 'Discards',
+  className = 'river',
+  newest,
+}: {
+  discards: readonly (Discard | OpponentDiscard)[];
+  label?: string;
+  className?: string;
+  /** The turn whose tile is marked as the newest. */
+  newest?: number;
+}) {
   const rows = Array.from({ length: Math.ceil(discards.length / PER_ROW) }, (_, row) =>
     discards.slice(row * PER_ROW, (row + 1) * PER_ROW),
   );
   return (
-    <Roving className="river" label="Discards" count={discards.length}>
+    <Roving className={className} label={label} count={discards.length}>
       {(tabIndex) => (
         <>
           {discards.length === 0 && (
@@ -26,7 +37,8 @@ export function River({ discards }: { discards: readonly Discard[]}) {
               <Piece
                 key={discard.tile.id}
                 tile={discard.tile}
-                sideways={discard.riichi}
+                sideways={'riichi' in discard && discard.riichi}
+                newest={discard.turn === newest}
                 tabIndex={tabIndex(at * PER_ROW + index)}
               />
             ))}

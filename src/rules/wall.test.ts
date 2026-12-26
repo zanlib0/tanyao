@@ -62,13 +62,16 @@ describe('fixed deals', () => {
       seat: 'west',
       hand: '123456789m11p23s',
       draws: '4s1111z',
+      opponents: '789s2z',
       replacements: '9p',
       doraIndicators: '1p',
       uraIndicators: '7z',
     });
     expect(deal.seat).toBe('west');
     expect(kinds(deal.hand)).toBe('123456789m11p23s');
-    expect(kinds(deal.live.slice(0, 5))).toBe('4s1111z');
+    // Each draw is followed by a discard from each opponent.
+    expect(kinds(deal.live.filter((_, at) => at % 4 === 0).slice(0, 5))).toBe('4s1111z');
+    expect(kinds(deal.live.filter((_, at) => at % 4 !== 0).slice(0, 4))).toBe('789s2z');
     expect(deal.replacements[0]?.kind).toBe('9p');
     expect(deal.doraIndicators[0]?.kind).toBe('1p');
     expect(deal.uraIndicators[0]?.kind).toBe('7z');
@@ -88,6 +91,7 @@ describe('fixed deals', () => {
     ['five of a kind', 'baby', { hand: '1111m234567p', draws: '1m' }],
     ['a tile the level lacks', 'baby', { hand: '123456789m7z' }],
     ['dora where there is none', 'baby', { hand: '123456789m1p', doraIndicators: '1s' }],
+    ['opponents where there are none', 'baby', { hand: '123456789m1p', opponents: '1s' }],
     ['a seat the level lacks', 'baby', { hand: '123456789m1p', seat: 'south' }],
   ] as const)('refuse %s', (_, id, fixed) => {
     expect(() => fixedDeal(getLevel(id), fixed)).toThrow();

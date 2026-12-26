@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
 import { formatTiles } from './notation';
-import { act, drawsLeft, kanOptions, revealedIndicators, revealedUradora, startRound, type Action, type Refusal, type RoundState } from './round';
+import { act, comingDraws, drawsLeft, kanOptions, newestOpponentDiscards, revealedIndicators, revealedUradora, startRound, type Action, type Refusal, type RoundState } from './round';
 import type { Tile } from './tiles';
 import { dealRound, fixedDeal, type FixedDeal } from './wall';
 
@@ -451,5 +451,80 @@ describe('Riichi level rounds', () => {
     expect(state.win!.score.yaku.map((y) => y.id)).toEqual(['suuankou', 'suukantsu']);
     expect(state.win!.groups.map(kinds)).toEqual(['1111m', '2222p', '3333s', '4444z', '99s']);
     expect(revealedIndicators(state)).toHaveLength(5);
+  });
+});
+
+describe('opponents’ discards', () => {
+  const level = getLevel('riichi');
+  const hand = '147m258p369s1234z';
+  const landed = (state: RoundState) =>
+    state.opponentDiscards.map(({ seat, tile, turn }) => `${turn} ${seat} ${tile.kind}`);
+
+  test('one from each opponent in turn order after each discard, then the next draw', () => {
+    const fixed: FixedDeal = { seat: 'south', hand, draws: '5z6z7z', opponents: '1m2m3m4p5p6p' };
+    let state = play(start(fixed, level), draw);
+    expect(state.opponentDiscards).toEqual([]);
+    expect(newestOpponentDiscards(state)).toEqual([]);
+
+    state = tsumogiri(state);
+    expect(landed(state)).toEqual(['1 west 1m', '1 north 2m', '1 east 3m']);
+    expect(drawsLeft(state)).toBe(17);
+    state = play(state, draw);
+    expect(state.drawn!.kind).toBe('6z');
+
+    state = tsumogiri(state);
+    expect(landed(state).slice(3)).toEqual(['2 west 4p', '2 north 5p', '2 east 6p']);
+    expect(newestOpponentDiscards(state).map(({ tile }) => tile.kind)).toEqual(['4p', '5p', '6p']);
+    expect(play(state, draw).drawn!.kind).toBe('7z');
+  });
+
+  test.each([
+    ['east', 51],
+    ['west', 48],
+  ] as const)('none after the last discard: as %s, %i in all', (seat, count) => {
+    let state = start({ seat, hand }, level);
+    const all = state.live.map((tile) => tile.id);
+    while (state.phase !== 'drawn-out') {
+      const coming = comingDraws(state);
+      expect(coming).toHaveLength(drawsLeft(state));
+      state = play(state, draw);
+      expect(state.drawn).toBe(coming[0]);
+      expect(comingDraws(state)).toEqual(coming.slice(1));
+      state = tsumogiri(state);
+    }
+    expect(state.opponentDiscards).toHaveLength(count);
+    expect(state.discards).toHaveLength(level.draws[seat]);
+    // Straight from the wall, and every tile in one place.
+    const gone = [...state.discards, ...state.opponentDiscards, ...state.live.map((tile) => ({ tile }))];
+    expect(gone.map(({ tile }) => tile.id).sort((a, b) => a - b)).toEqual(all.sort((a, b) => a - b));
+  });
+
+  test('a Kan brings none, and the newest stay the newest', () => {
+    const fixed: FixedDeal = { hand: '1111z456p789s45s9p', draws: '5z9m', opponents: '1m2m3m' };
+    const before = play(start(fixed, level), draw);
+    const kan = play(before, { type: 'kan' });
+    expect(kan.opponentDiscards).toEqual([]);
+    expect(comingDraws(kan)).toEqual(comingDraws(before));
+    const later = play(tsumogiri(before), draw, { type: 'kan' });
+    expect(newestOpponentDiscards(later)).toHaveLength(3);
+  });
+
+  test('the same seed gives the same ones', () => {
+    const run = (seed: number) => {
+      let state = startRound(level, dealRound(level, seed));
+      while (state.phase !== 'drawn-out') state = tsumogiri(play(state, draw));
+      return landed(state);
+    };
+    expect(run(123)).toEqual(run(123));
+    expect(run(123)).not.toEqual(run(124));
+  });
+
+  test('there are none in the other levels', () => {
+    for (const id of ['baby', 'junior', 'family'] as const) {
+      const other = getLevel(id);
+      const state = tsumogiri(play(startRound(other, dealRound(other, 1)), draw));
+      expect(state.opponentDiscards).toEqual([]);
+      expect(state.live).toHaveLength(dealRound(other, 1).live.length - 1);
+    }
   });
 });

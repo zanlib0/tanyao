@@ -10,11 +10,14 @@ import { useFeedback } from '../game/useFeedback';
 import { useRound } from '../game/useRound';
 import { useTravel } from '../motion/travel';
 import {
+  comingDraws,
   drawsLeft,
+  newestOpponentDiscards,
   revealedIndicators,
   ROUND_WIND,
   tileName,
   WIND_TILES,
+  windName,
   type Deal,
   type LevelConfig,
   type RoundState,
@@ -23,6 +26,7 @@ import { NamesOnHover } from '../tiles/names';
 import { Tile } from '../tiles/Tile';
 import { Hand } from './Hand';
 import { Result } from './Result';
+import { Opponents } from './Opponents';
 import { River } from './River';
 
 const drawsText = (left: number) => (left === 0 ? 'Last draw' : `${left} left`);
@@ -42,6 +46,9 @@ function announcement(state: RoundState): string {
     kan && `Kan of ${tileName(kan[0]!.kind)}.`,
     kan && state.level.kanDora && `New dora indicator ${tileName(revealedIndicators(state).at(-1)!.kind)}.`,
     !kan && last && `Discarded ${tileName(last.tile.kind)}.`,
+    ...(kan
+      ? []
+      : newestOpponentDiscards(state).map(({ seat, tile }) => `${windName(seat)} ${tileName(tile.kind)}.`)),
     state.drawn && `${kan ? 'Replacement tile' : 'Drew'} ${tileName(state.drawn.kind)}.`,
     `${spokenDraws(drawsLeft(state))}.`,
   ]
@@ -121,6 +128,7 @@ export function Table({
       className={[
         'table',
         level.melds > 3 && 'table--long',
+        level.opponents > 0 && 'table--opponents',
         over && 'table--over',
       ]
         .filter(Boolean)
@@ -191,7 +199,7 @@ export function Table({
         <>
           <div className="wall">
             <div className="wall__tiles" aria-hidden="true">
-              {state.live.slice(0, left).map((tile) => (
+              {comingDraws(state).map((tile) => (
                 <Piece key={tile.id} tile={tile} faceDown />
               ))}
             </div>
@@ -215,7 +223,19 @@ export function Table({
             </div>
           </div>
 
-          <River discards={state.discards} />
+          {level.opponents > 0 ? (
+            <div className="rivers">
+              <Opponents state={state} />
+              <div className="own">
+                <span className="rivers__name" aria-hidden="true">
+                  You
+                </span>
+                <River discards={state.discards} />
+              </div>
+            </div>
+          ) : (
+            <River discards={state.discards} />
+          )}
           {state.riichi && state.riichi.turn === state.discards.at(-1)?.turn && <Call word="Riichi" />}
           {state.rinshan && <Call key={state.kans.length} word="Kan" />}
 
