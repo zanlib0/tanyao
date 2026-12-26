@@ -144,10 +144,10 @@ test('a missed win by Kan', async ({ page }) => {
 
 test('a missed win on the last discard: the flash, then the result', async ({ page }) => {
   await open(page, { hand: '147m258p369s1p' });
-  for (let turn = 1; turn <= 16; turn++) await drawn(page).click();
+  for (let turn = 1; turn <= 29; turn++) await drawn(page).click();
   await nothingTold(page);
-  await open(page, { hand: '345p666s789s9p', draws: '1m1m1m1m2m2m2m2m3m3m3m3m4m4m4m4m9p' });
-  for (let turn = 1; turn <= 16; turn++) await drawn(page).click();
+  await open(page, { hand: '345p666s789s9p', draws: '1111222233334444555566667777m8m9p' });
+  for (let turn = 1; turn <= 29; turn++) await drawn(page).click();
   await drawn(page).click();
   await expect(page.locator('.result__title')).toHaveText('Out of draws');
   await expect(flash(page)).toHaveCount(1);
@@ -205,7 +205,7 @@ test('fast discards are all taken, and the newest mistake is the one shown', asy
     await page.mouse.click(last!.x + last!.width / 2, last!.y + last!.height / 2);
   }
   await expect(discards(page)).toHaveCount(5);
-  await expect(page.getByText('11 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('24 left', { exact: true })).toBeVisible();
   // Two mistakes one after the other.
   await tile(page, '5s').click();
   await tile(page, '6s').click();

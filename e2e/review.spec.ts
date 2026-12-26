@@ -96,7 +96,7 @@ test('slower and step-back discards', async ({ page }) => {
   // Turn 4: back to a wait, and a win on the 9p is not there.
   await drawn(page).click();
   await expect(button(page, 'Win')).toBeVisible();
-  for (let turn = 5; turn <= 17; turn++) await drawn(page).click();
+  for (let turn = 5; turn <= 30; turn++) await drawn(page).click();
   await openReview(page);
   await expect(rows(page).nth(1)).toHaveAccessibleName(
     `Turn 2, ${name('4s')}, 2 useful tiles, best is ${name('9p')} with 6`,
@@ -119,7 +119,7 @@ test('missed wins and a dead end', async ({ page }) => {
   // Ready on 3s only. All four come and are thrown away, then the 7m is kept out.
   await open(page, { hand: '123m456p99s24s', draws: '3s3s3s3s7m1z'.replace('1z', '8m') });
   await tsumogiri(page, 5);
-  for (let turn = 6; turn <= 17; turn++) await drawn(page).click();
+  for (let turn = 6; turn <= 30; turn++) await drawn(page).click();
   await expect(summary(page)).toContainText('Missed wins, turn 1, 2, 3, 4');
   await openReview(page);
   await expect(rows(page).first()).toHaveAccessibleName(`Turn 1, ${name('3s')}, missed win`);
@@ -161,11 +161,11 @@ test('a Kan that passed a win by', async ({ page }) => {
 test('after Riichi nothing more is scored', async ({ page }) => {
   await open(page, { hand: '345p666s78s99p', draws: '1m2m3m' });
   await button(page, 'Riichi').click();
-  await tsumogiri(page, 17);
+  await tsumogiri(page, 30);
   await expect(title(page)).toHaveText('Out of draws');
   await expect(summary(page)).toContainText('1 of 1 best');
   await openReview(page);
-  await expect(rows(page)).toHaveCount(17);
+  await expect(rows(page)).toHaveCount(30);
   await expect(rows(page).first()).toHaveAccessibleName(
     `Turn 1, ${name('1m')} for Riichi, 7 useful tiles, best`,
   );
@@ -175,9 +175,9 @@ test('after Riichi nothing more is scored', async ({ page }) => {
 
 test('the last discard is not scored', async ({ page }) => {
   await open(page, { hand: '147m258p369s1p' });
-  await tsumogiri(page, 17);
+  await tsumogiri(page, 30);
   await openReview(page);
-  await expect(rows(page).last()).toHaveAccessibleName(/^Turn 17, .*, last discard$/);
+  await expect(rows(page).last()).toHaveAccessibleName(/^Turn 30, .*, last discard$/);
 });
 
 test('a win before any discard leaves nothing to review', async ({ page }) => {
@@ -232,7 +232,7 @@ for (const [level, fixed] of WINS) {
     // The fixed third draw wins; the wall may bring more.
     await expect(summary(page).locator('.review-summary__missed')).toHaveText(/^Missed wins?, turn 3\b/);
     await openReview(page);
-    expect(await rows(page).count()).toBeGreaterThanOrEqual(17);
+    await expect(rows(page)).toHaveCount(level === 'riichi' ? 18 : 30);
     await fits(page);
   });
 }

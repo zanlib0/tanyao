@@ -39,8 +39,9 @@ export interface LevelConfig {
 export const ROUND_WIND: Wind = 'east';
 
 const EVERY_SEAT: readonly Wind[] = ['east', 'south', 'west', 'north'];
-// The draw limit stands in for a four-player table.
-const EAST_ONLY_DRAWS = { east: 17, south: 17, west: 17, north: 17 };
+// Alone, a hand can only be won by self-draw, so it has more draws than at a table.
+const SOLO_DRAWS = { east: 30, south: 30, west: 30, north: 30 };
+// As at a four-player table.
 const TABLE_DRAWS = { east: 18, south: 18, west: 17, north: 17 };
 
 const BABY_YAKU: readonly YakuId[] = ['menzen-tsumo', 'riichi', 'tanyao'];
@@ -103,7 +104,7 @@ const baby: LevelConfig = {
   sevenPairs: false,
   thirteenOrphans: false,
   seats: ['east'],
-  draws: EAST_ONLY_DRAWS,
+  draws: SOLO_DRAWS,
   riichi: true,
   dora: false,
   closedKan: false,

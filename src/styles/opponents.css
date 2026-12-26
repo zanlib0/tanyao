@@ -123,6 +123,11 @@
     padding-bottom: var(--space-1);
   }
 
+  /* Kans take height: two rows are held open rather than three. */
+  .table--opponents:has(.kans) .river--opponent {
+    min-height: calc(2 * (var(--tile-width) * 1.5) + var(--space-4));
+  }
+
   .table--opponents .status .switch {
     min-height: 2rem;
   }

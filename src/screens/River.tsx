@@ -2,9 +2,10 @@ import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
 import type { Discard, OpponentDiscard } from '../rules';
 
-const PER_ROW = 6;
+/** As at a real table. */
+export const PER_ROW = 6;
 
-/** Someone's discards, in rows of six as at a real table. */
+/** Someone's discards, in rows of six. */
 export function River({
   discards,
   label = 'Discards',
