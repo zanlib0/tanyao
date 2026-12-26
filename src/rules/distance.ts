@@ -100,7 +100,14 @@ function orphansMissing(counts: readonly number[]): number {
   return 14 - kinds - (paired ? 1 : 0);
 }
 
-export function distanceToReady(hand: HandKinds, level: LevelConfig): number {
+/** How far the hand is from ready in each shape: `Infinity` for one it cannot take. */
+export interface ShapeDistances {
+  readonly standard: number;
+  readonly sevenPairs: number;
+  readonly thirteenOrphans: number;
+}
+
+export function shapeDistances(hand: HandKinds, level: LevelConfig): ShapeDistances {
   const kans = hand.kans ?? [];
   const counts = ALL_KINDS.map(() => 0);
   for (const kind of hand.concealed) counts[kindIndex(kind)]!++;
@@ -111,13 +118,16 @@ export function distanceToReady(hand: HandKinds, level: LevelConfig): number {
   const table = GROUPS.map(({ at, size, runs }) =>
     solveGroup(counts.slice(at, at + size), room.slice(at, at + size), runs),
   ).reduce(combine);
-  let missing = table[(level.melds - kans.length) * 2 + 1]!;
+  const closed = kans.length === 0;
+  return {
+    standard: table[(level.melds - kans.length) * 2 + 1]! - 1,
+    sevenPairs: closed && level.sevenPairs ? sevenPairsMissing(counts) - 1 : Infinity,
+    thirteenOrphans: closed && level.thirteenOrphans ? orphansMissing(counts) - 1 : Infinity,
+  };
+}
 
-  if (kans.length === 0) {
-    if (level.sevenPairs) missing = Math.min(missing, sevenPairsMissing(counts));
-    if (level.thirteenOrphans) missing = Math.min(missing, orphansMissing(counts));
-  }
-  return missing - 1;
+export function distanceToReady(hand: HandKinds, level: LevelConfig): number {
+  return Math.min(...Object.values(shapeDistances(hand, level)));
 }
 
 /**

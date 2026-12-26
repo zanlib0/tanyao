@@ -191,6 +191,11 @@
   text-wrap: balance;
 }
 
+/* High enough to clear the tags on the best tiles. */
+.reason {
+  align-self: start;
+}
+
 .near > .holding {
   align-self: stretch;
 }
@@ -491,6 +496,10 @@
     max-width: 22rem;
     min-height: 2.5em;
     line-height: 1.25;
+  }
+
+  .reason {
+    margin-top: -0.5rem;
   }
 
   .near {

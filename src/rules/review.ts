@@ -6,6 +6,7 @@
  * During play a decision is looked at only once it has been made.
  */
 import { distanceToReady, usefulKinds } from './distance';
+import { weakerReason, type Reason } from './reason';
 import { revealedIndicators, type RoundState, type Win } from './round';
 import { COPIES_PER_KIND, type Tile, type TileKind } from './tiles';
 
@@ -54,6 +55,8 @@ export interface ReviewEntry {
   readonly after: Outcome | null;
   /** Every best discard, in hand order. None for a missed win. */
   readonly best: readonly Outcome[];
+  /** Why the discard was weaker than the best, when one reason clearly explains it. */
+  readonly reason: Reason | null;
   /** The win passed up, with the complete hand in its groups. */
   readonly win: Win | null;
 }
@@ -140,20 +143,19 @@ export function reviewDecision(state: RoundState, at: number): ReviewEntry | nul
     ? ({ type: 'discard', tile: discard, riichi: decision.riichi } as const)
     : ({ type: 'kan', kind: kan! } as const);
   const base = { turn, hand, drawn, kans, move, after, win };
-  if (win) return { ...base, grade: 'missed-win', efficiency: null, best: [] };
+  if (win) return { ...base, grade: 'missed-win', efficiency: null, best: [], reason: null };
 
   const best = bestOf(all);
   const locked = state.decisions.slice(0, at).some((earlier) => earlier.riichi);
   const out = turn >= state.level.draws[state.deal.seat];
-  return {
-    ...base,
-    best,
-    ...(locked
-      ? { grade: 'forced', efficiency: null }
-      : out
-        ? { grade: 'last', efficiency: null }
-        : graded(after!, best[0]!)),
-  };
+  if (locked || out) {
+    return { ...base, best, grade: locked ? 'forced' : 'last', efficiency: null, reason: null };
+  }
+  const { grade, efficiency } = graded(after!, best[0]!);
+  const weaker = grade === 'slower' || grade === 'step-back' || grade === 'dead-end';
+  const held = { concealed: kindsOf([...hand, drawn]), kans: kans.map((kan) => kan[0]!.kind) };
+  const reason = weaker ? weakerReason(held, after!, best, state.level) : null;
+  return { ...base, best, grade, efficiency, reason };
 }
 
 /**

@@ -107,7 +107,7 @@ test('several best tiles are each marked', async ({ page }) => {
   await tile(page, '9p').click();
   await expect(marked(page)).toHaveCount(2);
   expect(await markedNames(page)).toEqual([name('1m'), name('9m')].sort());
-  await expect(said(page)).toHaveText(`Best was ${name('1m')} or ${name('9m')}`);
+  await expect(said(page)).toHaveText(`Best was ${name('1m')} or ${name('9m')}. Split a pair`);
 });
 
 test('a tile held several times is marked once', async ({ page }) => {
