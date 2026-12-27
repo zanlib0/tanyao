@@ -59,13 +59,13 @@ export const rememberBasics = () => remember(BASICS_KEY, 'seen');
 /** Neither the basics page nor a hand has been seen here before. */
 export const isNewPlayer = () => lastLevel() === null && recall(BASICS_KEY) === null;
 
-/** The basics page, and the level it leads to: none when opened from the picker. */
-export interface BasicsSpec {
-  readonly next: LevelId | null;
-}
+/** The basics page leads to a level: none when opened from the picker. */
+export type PageSpec =
+  | { readonly name: 'basics'; readonly next: LevelId | null }
+  | { readonly name: 'drill' };
 
-/** The basics page has a history entry at the picker's address, so it survives a reload. */
-export const basicsFromHistory = (): BasicsSpec | null => window.history.state?.basics ?? null;
+/** A page has a history entry at the picker's address, so it survives a reload. */
+export const pageFromHistory = (): PageSpec | null => window.history.state?.page ?? null;
 
 export const newSeed = () => Math.floor(Math.random() * 1_000_000);
 

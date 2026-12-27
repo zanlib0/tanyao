@@ -38,7 +38,7 @@ browser tests alone.
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the level picker, the basics page shown before a first hand,
-  and the table with its river, hand, result and the discard review that opens
+  the tile drill, and the table with its river, hand, result and the discard review that opens
   from it. `src/components/` holds the smaller parts, `src/tiles/` the `Tile`
   component and the art.
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
