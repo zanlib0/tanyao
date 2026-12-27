@@ -57,11 +57,16 @@ const faults = (page: Page) =>
     // One row, with nothing below it lying over it.
     const below = document.querySelector('.wall')!.getBoundingClientRect().top;
     for (const [label, box] of parts) if (box.bottom > below + 0.5) found.push(`${label} over the wall`);
-    // Every tile and call on the screen, with nothing on top of it.
+    // Every tile and call wholly on the screen, with nothing on top of it.
     for (const element of document.querySelectorAll('.river .tile, .holding .tile, .actions .button')) {
-      const box = element.getBoundingClientRect();
+      const label = element.getAttribute('aria-label') ?? element.textContent;
+      // A tile is pressed a little beyond what is seen of it.
+      const box = (element.querySelector('.tile__box') ?? element).getBoundingClientRect();
+      if (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight) {
+        found.push(`${label} off screen`);
+      }
       const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      if (!top || !element.contains(top)) found.push(`covered: ${element.ariaLabel ?? element.textContent}`);
+      if (!top || !element.contains(top)) found.push(`covered: ${label}`);
     }
     return found;
   });
@@ -99,6 +104,27 @@ for (const [level, fixed, kans] of DEALS) {
     }
     while (!(await page.getByText('Last draw', { exact: true }).isVisible())) await drawn(page).click();
     await fits(page, 'on the last draw');
+  });
+}
+
+for (const kans of [0, 1, 2, 3, 4]) {
+  test(`riichi with ${kans} Kans: the calls stay put and in sight on a short phone`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, 'riichi', { ...FOUR_KANS, seat: 'south' });
+    for (let kan = 1; kan <= kans; kan++) {
+      await button(page, 'Kan').click();
+      const choice = page.locator('.actions--choose button').first();
+      if (await choice.isVisible()) await choice.click();
+      await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(kan);
+    }
+    const place = async () => (await button(page, 'Win').boundingBox())!.y;
+    const at = await place();
+    for (let turn = 1; turn < 18; turn++) {
+      await drawn(page).click();
+      expect(await faults(page), `after ${turn} discards`).toEqual([]);
+      expect(await place(), `after ${turn} discards`).toBe(at);
+    }
+    await expect(page.getByText('Last draw', { exact: true })).toBeVisible();
   });
 }
 

@@ -663,10 +663,10 @@
   }
 }
 
-/* Alone, the discards leave less height for Kans on an upright phone. */
+/* Three Kans or more leave one line of hand, and need the height of the other. */
 @media (orientation: portrait) {
   @container (max-width: 35.99rem) {
-    .table--alone.table--short .hand {
+    .table.table--short .hand {
       width: calc((var(--row-hand) + 1.5) * var(--tile-width) + 8px);
       min-height: calc(var(--tile-width) * 1.43 + var(--space-2));
     }
