@@ -74,7 +74,8 @@ export function pairValues(kind: TileKind, seat: Wind | undefined): ('dragon' | 
   ];
 }
 
-function meldLine(meld: Meld, concealed: boolean): FuLine | null {
+/** Null when it adds nothing, as below. */
+export function meldLine(meld: Meld, concealed: boolean): FuLine | null {
   if (meld.type === 'sequence') return null;
   const kind = meld.tiles[0]!;
   const double = isTerminalOrHonour(kind);
@@ -84,7 +85,7 @@ function meldLine(meld: Meld, concealed: boolean): FuLine | null {
   return { fu, reason: `${called} of ${many(kind)}`, tiles: meld.tiles };
 }
 
-function pairLine(pair: TileKind, seat: Wind | undefined): FuLine | null {
+export function pairLine(pair: TileKind, seat: Wind | undefined): FuLine | null {
   const values = pairValues(pair, seat);
   if (values.length === 0) return null;
   const what =
@@ -94,7 +95,7 @@ function pairLine(pair: TileKind, seat: Wind | undefined): FuLine | null {
   return { fu: values.length * 2, reason: `${what} pair`, tiles: [pair, pair] };
 }
 
-function waitLine(win: WinReading, winningTile: TileKind): FuLine | null {
+export function waitLine(win: WinReading, winningTile: TileKind): FuLine | null {
   if (win.shape !== 'standard') return null;
   const wait = waitOf(win, winningTile);
   if (wait === 'open' || wait === 'triplet') return null;

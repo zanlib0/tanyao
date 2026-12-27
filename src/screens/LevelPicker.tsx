@@ -45,12 +45,14 @@ export function LevelPicker({
   onChoose,
   onBasics,
   onDrill,
+  onFu,
   back,
 }: {
   last: LevelId | null;
   onChoose: (level: LevelId) => void;
   onBasics: () => void;
   onDrill: () => void;
+  onFu: () => void;
   /** The page the player is on the way back from, whose button takes the focus. */
   back: PageSpec['name'] | null;
 }) {
@@ -64,6 +66,9 @@ export function LevelPicker({
           </button>
           <button type="button" className="button" onClick={onDrill} autoFocus={back === 'drill'}>
             Tiles
+          </button>
+          <button type="button" className="button" onClick={onFu} autoFocus={back === 'fu'}>
+            Fu
           </button>
         </span>
       </header>

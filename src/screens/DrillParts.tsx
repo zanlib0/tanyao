@@ -1,0 +1,180 @@
+/** What the drills share: the page before a round, and the round itself. */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { newSeed } from '../game/session';
+import { askAgain, createRandom, type Random } from '../rules';
+
+/** Something to look over, before a round and again after one. */
+export function DrillIntro({
+  title,
+  start,
+  onStart,
+  onLeave,
+  children,
+}: {
+  title: string;
+  start: string;
+  onStart: () => void;
+  onLeave: () => void;
+  children: ReactNode;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current!.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <main className="drill">
+      <header className="drill__head">
+        <h1 ref={heading} tabIndex={-1}>
+          {title}
+        </h1>
+        <button type="button" className="button button--primary" onClick={onStart}>
+          {start}
+        </button>
+        <button type="button" className="button button--quiet" onClick={onLeave}>
+          Levels
+        </button>
+      </header>
+      {children}
+    </main>
+  );
+}
+
+export interface DrillAnswer {
+  readonly name: string;
+  /** The digits that give this answer from the keyboard. */
+  readonly keys: string;
+}
+
+/**
+ * One question at a time, until each has been answered. Nothing here tells the
+ * answer before it is given, and `show` must not either.
+ */
+export function DrillRound<T>({
+  title,
+  prompt,
+  deal,
+  answers,
+  answerTo,
+  show,
+  correct,
+  onDone,
+  onLeave,
+}: {
+  title: string;
+  prompt: string;
+  /** The questions of a round, in the order to ask them. */
+  deal: (random: Random) => readonly T[];
+  answers: readonly DrillAnswer[];
+  /** The name of the right answer. */
+  answerTo: (question: T) => string;
+  show: (question: T, missed: boolean) => ReactNode;
+  /** What is said after a wrong answer. */
+  correct: (question: T, wrong: string) => ReactNode;
+  onDone: () => void;
+  onLeave: () => void;
+}) {
+  const [random] = useState(() => createRandom(newSeed()));
+  /** The first is the one being asked. */
+  const [left, setLeft] = useState(() => deal(random));
+  /** The wrong answer given, until the player continues. */
+  const [wrong, setWrong] = useState<string | null>(null);
+  /** The first digits of a longer answer. */
+  const typed = useRef('');
+  const asked = left[0]!;
+  const missed = wrong !== null;
+
+  const answer = (name: string) => {
+    if (missed) return;
+    typed.current = '';
+    if (name !== answerTo(asked)) setWrong(name);
+    else if (left.length === 1) onDone();
+    else setLeft(left.slice(1));
+  };
+  const goOn = () => {
+    setLeft(askAgain(left, random));
+    setWrong(null);
+  };
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  const question = useRef<HTMLHeadingElement>(null);
+  const next = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (missed) next.current!.focus();
+    else question.current!.focus({ preventScroll: true });
+  }, [missed]);
+
+  // The number keys answer, wherever the focus is.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat) {
+        // A key held down must not answer the next question or skip the correction.
+        if (event.key === 'Enter') event.preventDefault();
+        return;
+      }
+      if (missed || event.ctrlKey || event.altKey || event.metaKey || !/^\d$/.test(event.key)) return;
+      const startsAnswer = (keys: string) => answers.some((each) => each.keys.startsWith(keys));
+      const keys = [typed.current + event.key, event.key].find(startsAnswer) ?? '';
+      const chosen = answers.find((each) => each.keys === keys);
+      if (chosen) answer(chosen.name);
+      else typed.current = keys;
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  });
+
+  return (
+    <main className="drill drill--round">
+      <header className="drill__head">
+        <h1>{title}</h1>
+        <span role="status">{left.length} left</span>
+        <button type="button" className="button button--quiet" onClick={onLeave}>
+          Levels
+        </button>
+      </header>
+      <div className="drill__asked">{show(asked, missed)}</div>
+      <div className="drill__say">
+        {missed ? (
+          <>
+            <p id="drill-answer">{correct(asked, wrong)}</p>
+            <button
+              ref={next}
+              type="button"
+              className="button button--primary"
+              aria-describedby="drill-answer"
+              onClick={goOn}
+            >
+              Continue
+            </button>
+          </>
+        ) : (
+          <h2 ref={question} tabIndex={-1}>
+            {prompt}
+          </h2>
+        )}
+      </div>
+      <div className="drill__answers" role="group" aria-label="Answers" data-count={answers.length}>
+        {answers.map(({ name, keys }) => (
+          <button
+            key={name}
+            type="button"
+            className="button"
+            disabled={missed}
+            data-right={(missed && name === answerTo(asked)) || undefined}
+            aria-keyshortcuts={keys.length === 1 ? keys : undefined}
+            onClick={(event) => {
+              // The second half of a double press is not an answer to the next question.
+              if (event.detail < 2) answer(name);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+    </main>
+  );
+}
