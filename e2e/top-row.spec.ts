@@ -9,7 +9,6 @@ const drawn = (page: Page) =>
   page.getByRole('group', { name: 'Your hand', exact: true }).getByRole('button', { name: /just drawn$/ });
 
 async function open(page: Page, level: LevelId, fixed: FixedDeal) {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
   await page.goto(`./?level=${level}&seed=1`);
   await page.evaluate(() => document.fonts.ready);

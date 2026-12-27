@@ -65,6 +65,14 @@ played. A new one also needs its yaku in `YAKU_RULES` (`scoring.ts`) and
 a rule with `yakuman: true`: it stands alone, without ordinary yaku or dora.
 Tests check that each level has every entry.
 
+## Animations in browser tests
+
+Browser tests run with reduced motion, set in `playwright.config.ts`, so that they
+are quick and do not depend on timing. A test about movement, or about presses
+during it, turns animations on before loading the page:
+`await page.emulateMedia({ reducedMotion: 'no-preference' })`. A few whole hands
+are played that way too.
+
 ## Chosen tiles in browser tests
 
 Set `window.tanyaoTest = { deals: [{ hand: '345p666s789s9p', draws: '9p' }] }`

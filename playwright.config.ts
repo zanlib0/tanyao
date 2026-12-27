@@ -9,6 +9,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: url,
+    // Tests run without animations; one that needs them turns them on (see the README).
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
   },
   projects: [
