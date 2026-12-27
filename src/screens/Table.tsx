@@ -157,44 +157,57 @@ export function Table({
       }}
     >
       <header className="bar">
-        <button type="button" className="button button--quiet" onClick={onLevels}>
-          Levels
-        </button>
-        <h1>{level.name}</h1>
-        <button type="button" className="button button--quiet" onClick={() => setGuide(true)}>
-          Guide
-        </button>
-      </header>
+        <div className="bar__start">
+          <button
+            type="button"
+            className="button button--quiet"
+            aria-label="Levels"
+            onClick={onLevels}
+          >
+            <svg className="bar__arrow" viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M17 10H4M9.5 4 3.5 10l6 6" />
+            </svg>
+          </button>
+          <h1 className="bar__name">
+            <span>{level.name}</span>
+          </h1>
+        </div>
 
-      <div className="status">
-        {level.seats.length > 1 && (
-          <div className="status__winds">
-            {(
+        <div className="status" style={{ '--indicators': indicators.length } as React.CSSProperties}>
+          {level.seats.length > 1 &&
+            (
               [
                 ['Seat', deal.seat],
                 ['Round', ROUND_WIND],
               ] as const
             ).map(([label, wind]) => (
               <div className="status__item" role="group" aria-label={`${label} wind`} key={label}>
-                <span>{label}</span>
                 <Tile kind={WIND_TILES[wind]} />
+                <span className="status__label">{label}</span>
               </div>
             ))}
-          </div>
-        )}
-        {!over && indicators.length > 0 && (
-          <div className="status__item status__dora" role="group" aria-label="Dora indicators">
-            {/* Never just "Dora": the dora is the tile after the one shown. */}
-            <span className="status__label">
-              Dora after
-            </span>
-            {indicators.map((tile) => (
-              <Piece key={tile.id} tile={tile} />
-            ))}
-          </div>
-        )}
-        <NamesSwitch on={namesOnHover} onChange={onNamesOnHover} />
-      </div>
+          {!over && indicators.length > 0 && (
+            <div className="status__item status__dora" role="group" aria-label="Dora indicators">
+              <div className="status__tiles">
+                {indicators.map((tile) => (
+                  <Piece key={tile.id} tile={tile} />
+                ))}
+              </div>
+              {/* Never just "Dora": the dora is the tile after the one shown. */}
+              <span className="status__label" aria-hidden="true">
+                Dora &gt;
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="bar__end">
+          <NamesSwitch on={namesOnHover} onChange={onNamesOnHover} />
+          <button type="button" className="button button--quiet" onClick={() => setGuide(true)}>
+            Guide
+          </button>
+        </div>
+      </header>
 
       {over ? (
         <Result

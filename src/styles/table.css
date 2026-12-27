@@ -14,46 +14,101 @@
   padding: var(--space-1) var(--space-2) var(--space-3);
 }
 
+/*
+ * The top row. The sides share what the boxes leave, so the boxes are centred while
+ * there is room. It wraps only when enlarged text leaves no other way.
+ */
 .bar {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  --bar-gap: var(--space-3);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--bar-gap);
+}
+
+.bar__start,
+.bar__end {
+  display: flex;
+  flex: 1 1 0;
   align-items: center;
 }
 
-.bar .button:first-child {
-  justify-self: start;
+.bar__start {
+  min-width: 2.75rem;
 }
 
-.bar .button:last-child {
-  justify-self: end;
+.bar__end {
+  justify-content: flex-end;
+  gap: var(--bar-gap);
+  min-width: max-content;
+}
+
+.bar__start .button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.bar__arrow {
+  width: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A name with no room beside the arrow drops to a second line, which is cut off but still read out. */
+.bar__name {
+  flex: 1;
+  min-width: 0;
+  height: 1.5em;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+.bar__name::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+}
+
+.bar__name span {
+  display: inline-block;
+  white-space: nowrap;
 }
 
 .status {
   --tile-width: 1.625rem;
 
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1) var(--space-5);
+  gap: var(--space-1);
   color: var(--mist);
 }
 
+/* A small box: what it shows, and its label beneath. */
 .status__item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  padding: 2px;
+  border: 1px solid rgb(243 236 217 / 0.3);
+  border-radius: 0.375rem;
 }
 
-/* Seat and round wind, kept together. */
-.status__winds {
+.status__label {
+  font-size: var(--text-label);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status__tiles {
   display: flex;
-  gap: var(--space-4);
-}
-
-/* A Kan turns another indicator over beside the first. */
-.status__dora .piece + .piece {
-  margin-left: calc(var(--space-2) * -1 + 2px);
+  gap: 1px;
 }
 
 /* The draws still to come, face down. */
@@ -372,6 +427,55 @@
   }
 }
 
+/* No room for the full switch: the word is the toggle, filled while on. */
+@container (max-width: 31.99rem) {
+  .bar {
+    --bar-gap: var(--space-1);
+
+    margin-inline: -0.375rem;
+  }
+
+  .bar__start {
+    min-width: 2.25rem;
+  }
+
+  .bar__start .button {
+    width: 2.25rem;
+  }
+
+  .bar__end .button {
+    padding-inline: var(--space-1);
+  }
+
+  /* The indicators share what the rest of the row leaves. */
+  .status {
+    --tile-width: min(1.625rem, (100cqw - 16.5rem) / var(--indicators));
+
+    gap: 2px;
+  }
+
+  .bar .switch__track {
+    display: none;
+  }
+
+  .bar .switch__word {
+    padding: 0.2rem var(--space-1);
+    border: 1px solid var(--mist);
+    border-radius: 0.375rem;
+  }
+
+  .bar .switch input:checked ~ .switch__word {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--ink);
+  }
+
+  .bar .switch input:focus-visible ~ .switch__word {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
 /* Alone, there are more discards: smaller tiles, so that the last row fits too. */
 .table--alone {
   --river-width: min(2.75rem, 3.6dvh);
@@ -403,23 +507,12 @@
     grid-column: 1 / -1;
   }
 
-  /* The settings join the title bar. */
   .bar {
     grid-row: 1;
-    grid-template-columns: auto auto 1fr auto;
   }
 
   .status {
-    position: absolute;
-    top: 0;
-    right: 5.5rem;
-    flex-wrap: nowrap;
-    gap: var(--space-3);
-    white-space: nowrap;
-  }
-
-  .status__winds {
-    gap: var(--space-3);
+    --tile-width: 1.25rem;
   }
 
   .wall {
@@ -570,10 +663,10 @@
   }
 }
 
-/* Alone, the discards leave less height for Kans on an upright phone. */
+/* Three Kans or more leave one line of hand, and need the height of the other. */
 @media (orientation: portrait) {
   @container (max-width: 35.99rem) {
-    .table--alone.table--short .hand {
+    .table.table--short .hand {
       width: calc((var(--row-hand) + 1.5) * var(--tile-width) + 8px);
       min-height: calc(var(--tile-width) * 1.43 + var(--space-2));
     }
@@ -598,16 +691,4 @@
 /* A Kan stays on one line. */
 .kan {
   flex-wrap: nowrap;
-}
-
-/* A narrow, upright phone: winds and indicators share a line, leaving height for Kans. */
-@media (max-width: 30rem) and (orientation: portrait) {
-  .status {
-    column-gap: var(--space-3);
-  }
-
-  .status__winds {
-    gap: var(--space-3);
-  }
-
 }
