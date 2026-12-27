@@ -47,6 +47,60 @@ export interface DrillAnswer {
   readonly keys: string;
 }
 
+/** The questions of a round: each leaves once answered, and comes back after a miss. */
+export function useQuestions<T>(
+  /** The questions of a round, in the order to ask them. */
+  deal: (random: Random) => readonly T[],
+  onDone: () => void,
+) {
+  const [random] = useState(() => createRandom(newSeed()));
+  /** The first is the one being asked. */
+  const [left, setLeft] = useState(() => deal(random));
+  /** The wrong answer given, until the player continues. */
+  const [wrong, setWrong] = useState<string | null>(null);
+
+  // A key held down must not answer the next question or skip the correction.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat && event.key === 'Enter') event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  return {
+    asked: left[0]!,
+    count: left.length,
+    wrong,
+    answer: (given: string, right: string) => {
+      if (given !== right) setWrong(given);
+      else if (left.length === 1) onDone();
+      else setLeft(left.slice(1));
+    },
+    goOn: () => {
+      setLeft(askAgain(left, random));
+      setWrong(null);
+    },
+  };
+}
+
+/** The top of a round, with how many questions are left. */
+export function RoundHead({ title, count, onLeave }: { title: string; count: number; onLeave: () => void }) {
+  return (
+    <header className="drill__head">
+      <h1>{title}</h1>
+      <span role="status">{count} left</span>
+      <button type="button" className="button button--quiet" onClick={onLeave}>
+        Levels
+      </button>
+    </header>
+  );
+}
+
 /**
  * One question at a time, until each has been answered. Nothing here tells the
  * answer before it is given, and `show` must not either.
@@ -64,7 +118,6 @@ export function DrillRound<T>({
 }: {
   title: string;
   prompt: string;
-  /** The questions of a round, in the order to ask them. */
   deal: (random: Random) => readonly T[];
   answers: readonly DrillAnswer[];
   /** The name of the right answer. */
@@ -75,31 +128,16 @@ export function DrillRound<T>({
   onDone: () => void;
   onLeave: () => void;
 }) {
-  const [random] = useState(() => createRandom(newSeed()));
-  /** The first is the one being asked. */
-  const [left, setLeft] = useState(() => deal(random));
-  /** The wrong answer given, until the player continues. */
-  const [wrong, setWrong] = useState<string | null>(null);
+  const { asked, count, wrong, answer: give, goOn } = useQuestions(deal, onDone);
   /** The first digits of a longer answer. */
   const typed = useRef('');
-  const asked = left[0]!;
   const missed = wrong !== null;
 
   const answer = (name: string) => {
     if (missed) return;
     typed.current = '';
-    if (name !== answerTo(asked)) setWrong(name);
-    else if (left.length === 1) onDone();
-    else setLeft(left.slice(1));
+    give(name, answerTo(asked));
   };
-  const goOn = () => {
-    setLeft(askAgain(left, random));
-    setWrong(null);
-  };
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
 
   const question = useRef<HTMLHeadingElement>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -111,12 +149,7 @@ export function DrillRound<T>({
   // The number keys answer, wherever the focus is.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) {
-        // A key held down must not answer the next question or skip the correction.
-        if (event.key === 'Enter') event.preventDefault();
-        return;
-      }
-      if (missed || event.ctrlKey || event.altKey || event.metaKey || !/^\d$/.test(event.key)) return;
+      if (event.repeat || missed || event.ctrlKey || event.altKey || event.metaKey || !/^\d$/.test(event.key)) return;
       const startsAnswer = (keys: string) => answers.some((each) => each.keys.startsWith(keys));
       const keys = [typed.current + event.key, event.key].find(startsAnswer) ?? '';
       const chosen = answers.find((each) => each.keys === keys);
@@ -129,13 +162,7 @@ export function DrillRound<T>({
 
   return (
     <main className="drill drill--round">
-      <header className="drill__head">
-        <h1>{title}</h1>
-        <span role="status">{left.length} left</span>
-        <button type="button" className="button button--quiet" onClick={onLeave}>
-          Levels
-        </button>
-      </header>
+      <RoundHead title={title} count={count} onLeave={onLeave} />
       <div className="drill__question">
         <div className="drill__asked">{show(asked, missed)}</div>
         <div className="drill__say">

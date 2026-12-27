@@ -5,6 +5,7 @@ export * from './distance';
 export * from './drill';
 export * from './fu';
 export * from './fuDrill';
+export * from './fuHands';
 export * from './levels';
 export * from './names';
 export * from './notation';
