@@ -144,7 +144,8 @@ test('only the amount that was wrong is corrected', async ({ page }) => {
 test('two amounts by keyboard: moving between them, and correcting one', async ({ page }) => {
   await openPoints(page);
   await button(page, 'Start').click();
-  const right = amounts(await until(page, split));
+  // Every round has these. From 5 han, an amount can fill the field and leave no room for one digit more.
+  const right = amounts(await until(page, (hand) => split(hand) && hand.han < 5));
   const [east, others] = [entry(page, 'East pays'), entry(page, 'Others each')];
   const before = await left(page).innerText();
   await expect(east).toBeFocused();
