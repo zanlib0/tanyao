@@ -70,7 +70,7 @@
 }
 
 .drill--round {
-  --tile-width: clamp(6.25rem, 20dvh, 8.5rem);
+  --tile-width: min(8.5rem, 20dvh);
 
   gap: var(--space-4);
   justify-items: center;
@@ -79,6 +79,11 @@
 
 .drill--round .drill__head {
   width: 100%;
+}
+
+/* Only a box of its own on the shortest screens. */
+.drill__question {
+  display: contents;
 }
 
 .drill__asked {
@@ -130,7 +135,7 @@
 }
 
 /* A phone on its side: the tile and what is said of it, beside the answers. */
-@media (min-width: 36rem) and (max-height: 34rem) {
+@media (min-width: 35rem) and (max-height: 34rem) {
   .drill--round {
     --tile-width: clamp(6.25rem, 24dvh, 8.5rem);
 
@@ -167,26 +172,45 @@
   }
 }
 
-/* With the browser's bars showing there is no height to stack them: side by side. */
-@media (min-width: 36rem) and (max-height: 22rem) {
+/*
+ * Most phones on their side have no height to stack them: the correction
+ * stands beside the tile, or below it where the two do not fit the width.
+ */
+@media (min-width: 35rem) and (max-height: 24rem) {
   .drill--round {
-    /* The answers keep their half, whatever the width of what is asked. */
-    grid-template-columns: fit-content(9rem) minmax(0, 1fr) minmax(min-content, calc(50% - var(--space-4) / 2));
     grid-template-rows: auto 1fr;
     column-gap: var(--space-4);
   }
 
-  .drill__asked,
-  .drill__say,
-  .drill__answers {
-    grid-row: 2;
+  /* The fu answers are short, and a Kan is wide. */
+  .drill--round:has(.drill__answers[data-count='6']) {
+    grid-template-columns: 2fr 1fr;
   }
 
+  .drill__question {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-content: start;
+    align-items: start;
+    justify-content: center;
+    justify-self: stretch;
+  }
+
+  /* As wide as its tiles, with the words under them wrapped. */
+  .drill__asked {
+    display: grid;
+    grid-template-columns: fit-content(9rem);
+  }
+
+  /* The same for the question and the correction, so that a miss does not rearrange them. */
   .drill__say {
-    grid-column: 2;
+    flex: 1 0 8.25rem;
   }
 
-  .drill__answers {
-    grid-column: 3;
+  .drill__answers,
+  .drill__answers[data-count='5'] {
+    grid-template-columns: repeat(3, 1fr);
+    grid-row: 2;
   }
 }
