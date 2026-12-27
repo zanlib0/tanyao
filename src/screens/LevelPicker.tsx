@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { kanFaceDown } from '../components/Kans';
+import type { PageSpec } from '../game/session';
 import { LEVELS, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 
@@ -43,21 +44,28 @@ export function LevelPicker({
   last,
   onChoose,
   onBasics,
-  focusBasics,
+  onDrill,
+  back,
 }: {
   last: LevelId | null;
   onChoose: (level: LevelId) => void;
   onBasics: () => void;
-  /** On the way back from the basics. */
-  focusBasics: boolean;
+  onDrill: () => void;
+  /** The page the player is on the way back from, whose button takes the focus. */
+  back: PageSpec['name'] | null;
 }) {
   return (
     <main className="picker">
       <header className="picker__head">
         <h1>Tanyao</h1>
-        <button type="button" className="button" onClick={onBasics} autoFocus={focusBasics}>
-          Basics
-        </button>
+        <span className="picker__pages">
+          <button type="button" className="button" onClick={onBasics} autoFocus={back === 'basics'}>
+            Basics
+          </button>
+          <button type="button" className="button" onClick={onDrill} autoFocus={back === 'drill'}>
+            Tiles
+          </button>
+        </span>
       </header>
       <ol className="levels" aria-label="Levels">
         {LEVELS.map((level, step) => (
