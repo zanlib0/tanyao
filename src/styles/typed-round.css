@@ -1,4 +1,4 @@
-/* A drill round whose answer is a number: the question, what is typed, and keys to press. */
+/* A drill round whose answer is a number or two: the question, what is typed, and keys to press. */
 .typed {
   gap: var(--space-3);
   justify-items: center;
@@ -27,11 +27,36 @@
   gap: var(--space-4);
   align-items: center;
   justify-content: center;
-  height: 2.75rem;
+  min-height: 2.75rem;
 }
 
-.typed__say p {
+.typed__say[data-fields='2'] {
+  gap: var(--space-2);
+}
+
+.typed__say[data-fields='2'] .typed__entry {
+  width: 4.5rem;
+  padding: 0 var(--space-2);
+}
+
+/* In two lines, so that both fields fit on one. */
+.typed__say[data-fields='2'] label {
+  width: min-content;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.typed__say[data-fields='2'] label:not(:first-child) {
+  margin-left: var(--space-2);
+}
+
+.typed__correct {
   color: var(--accent);
+}
+
+/* A line for each number. */
+.typed__correct p {
+  line-height: 1.3;
 }
 
 .typed__entry {

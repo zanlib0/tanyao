@@ -190,3 +190,111 @@
 .fu-working [data-nothing] {
   color: var(--mist);
 }
+
+/* Fu and han to points: the charts, the hand being asked, and how it is paid. */
+.pay-chart {
+  width: 100%;
+  max-width: 22rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-chart caption {
+  padding-bottom: var(--space-1);
+  color: var(--mist);
+  text-align: left;
+}
+
+.pay-chart :is(th, td) {
+  padding: var(--space-1);
+  border-bottom: 1px solid var(--hairline);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pay-chart th {
+  color: var(--mist);
+}
+
+.pay-chart tbody th {
+  padding-left: 0;
+  text-align: left;
+}
+
+.pay-chart [aria-current] {
+  color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.points-guide__charts {
+  display: grid;
+  gap: var(--space-4) var(--space-6);
+}
+
+@media (min-width: 52rem) {
+  .fu-guide.points-guide > li:nth-child(n) {
+    grid-column: auto;
+  }
+
+  .fu-guide.points-guide > li:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .points-guide__charts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.points-asked {
+  text-align: center;
+}
+
+/* Two amounts and what was typed for them are long. */
+.typed:has(.points-asked) .typed__say:has(.typed__correct) {
+  gap: var(--space-3);
+}
+
+.typed:has(.points-asked) .typed__correct + .button {
+  padding: 0 var(--space-3);
+}
+
+.points-asked__worth {
+  /* On one line, however narrow the room beside the keys. */
+  font-size: min(var(--text-display), 100cqw / 7.6);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* A phone on its side: East's chart, with its longer amounts, needs more beside the question. */
+@media (min-width: 35rem) and (max-height: 34rem) {
+  .typed:has(.points-asked) {
+    grid-template-columns: 3fr minmax(14.5rem, 2fr);
+  }
+
+  .points-working .pay-chart :is(th, td) {
+    padding-inline: 2px;
+  }
+
+  .points-working .pay-chart tbody th {
+    padding-inline: 0;
+  }
+}
+
+.points-working {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  width: min(100%, 22rem);
+}
+
+.points-working :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points-working h2 {
+  margin-bottom: var(--space-1);
+  color: var(--mist);
+}

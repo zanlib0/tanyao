@@ -14,6 +14,7 @@ import {
 import { Tile } from '../tiles/Tile';
 import { DrillIntro, DrillRound } from './DrillParts';
 import { FuHands } from './FuHands';
+import { FuPoints, PointsGuide } from './FuPoints';
 
 /** The tiles of a piece, as they lie at the table, with the winning tile apart. */
 function PieceTiles({ piece: { type, tiles, winning } }: { piece: FuPiece }) {
@@ -148,15 +149,19 @@ const ANSWERS = PIECE_FU.map((fu) => ({ name: String(fu), keys: String(fu) }));
 const SETS = [
   { name: 'Pieces', about: 'What each piece of a hand is worth.' },
   { name: 'Hands', about: 'The total of a winning hand. All are closed, with Riichi.' },
+  { name: 'Points', about: 'What a closed hand pays, from its fu and han.' },
 ] as const;
 
-/** Learning to count the fu of a closed hand: piece by piece, then whole. */
+/** Learning to count the fu of a closed hand, piece by piece and whole, then what it pays. */
 export function FuDrill({ onLeave }: { onLeave: () => void }) {
   const [set, setSet] = useState<(typeof SETS)[number]>(SETS[0]);
   const [stage, setStage] = useState<'before' | 'round' | 'done'>('before');
 
   if (stage === 'round' && set.name === 'Hands') {
     return <FuHands onDone={() => setStage('done')} onLeave={onLeave} />;
+  }
+  if (stage === 'round' && set.name === 'Points') {
+    return <FuPoints onDone={() => setStage('done')} onLeave={onLeave} />;
   }
   if (stage === 'round') {
     return (
@@ -220,7 +225,7 @@ export function FuDrill({ onLeave }: { onLeave: () => void }) {
         </div>
         <p>{set.about}</p>
       </div>
-      <Guide />
+      {set.name === 'Points' ? <PointsGuide /> : <Guide />}
     </DrillIntro>
   );
 }

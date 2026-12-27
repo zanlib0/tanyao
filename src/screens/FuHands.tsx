@@ -60,10 +60,9 @@ export function FuHands({ onDone, onLeave }: { onDone: () => void; onLeave: () =
   return (
     <TypedRound
       title="Fu"
-      prompt="Total fu"
       deal={dealFuHands}
       digits={3}
-      answerTo={(hand) => countFuHand(hand)!.total}
+      answersTo={(hand) => [{ label: 'Total fu', value: countFuHand(hand)!.total }]}
       show={(hand, missed) => (
         <div
           className="fu-hand"
@@ -82,7 +81,7 @@ export function FuHands({ onDone, onLeave }: { onDone: () => void; onLeave: () =
           </p>
         </div>
       )}
-      correct={(hand, wrong) => `${countFuHand(hand)!.total} fu, not ${wrong}`}
+      correct={(hand, [wrong]) => `${countFuHand(hand)!.total} fu, not ${wrong}`}
       explain={(hand) => <Working hand={hand} />}
       onDone={onDone}
       onLeave={onLeave}
