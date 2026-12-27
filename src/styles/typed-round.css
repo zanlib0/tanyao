@@ -1,0 +1,91 @@
+/* A drill round whose answer is a number: the question, what is typed, and keys to press. */
+.typed {
+  gap: var(--space-3);
+  justify-items: center;
+}
+
+.typed .drill__head {
+  width: 100%;
+}
+
+.typed__question {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: center;
+  width: 100%;
+}
+
+/* What is asked can be sized to the room it has. */
+.typed__asked {
+  container-type: inline-size;
+  width: 100%;
+}
+
+/* What is typed, then the correction in its place. */
+.typed__say {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  height: 2.75rem;
+}
+
+.typed__say p {
+  color: var(--accent);
+}
+
+.typed__entry {
+  width: 5rem;
+  height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--mist);
+  border-radius: var(--radius);
+  background: var(--cloth-deep);
+  color: var(--ivory);
+  font: inherit;
+  text-align: center;
+}
+
+.typed__keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  width: min(100%, 22rem);
+}
+
+.typed__keys .button {
+  min-height: 3rem;
+  padding: 0;
+  border-radius: var(--radius);
+}
+
+.typed__why {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+/* A phone on its side: the question stays in view beside the keys, or the working. */
+@media (min-width: 35rem) and (max-height: 34rem) {
+  .typed {
+    grid-template-columns: 3fr minmax(12.75rem, 2fr);
+    column-gap: var(--space-4);
+    align-items: start;
+    padding-bottom: var(--space-3);
+  }
+
+  .typed .drill__head {
+    grid-column: 1 / -1;
+  }
+
+  .typed__question {
+    position: sticky;
+    /* Below the header. */
+    top: 4.5rem;
+    gap: var(--space-2);
+  }
+
+  .typed__keys .button {
+    min-height: 2.75rem;
+  }
+}

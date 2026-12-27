@@ -1,4 +1,12 @@
-/* The fu drill: its guide, and the piece being asked. The rest is the tile drill's. */
+/*
+ * The fu drill: its guide, the piece being asked, and the whole hand. The rest is
+ * the tile drill's and the typed round's.
+ */
+.fu-sets {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .fu-piece {
   display: inline-flex;
   gap: calc(var(--tile-width) * 0.3);
@@ -88,5 +96,97 @@
 .fu-asked__circumstance {
   display: block;
   min-height: 1.45em;
+  color: var(--mist);
+}
+
+/*
+ * A whole hand: two rows of tiles on a phone, one where there is room. The place
+ * is as high for every hand, open or in its groups, so that nothing below moves.
+ */
+.fu-hand {
+  /* Seven to a row; with Kans, or in groups, nine and the gaps between them. */
+  --seven: min(3rem, 11.5dvh, (100cqw - 0.6rem) / 7.35);
+  --nine: min(3rem, 11.5dvh, (100cqw - 0.75rem) / 9.95);
+
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  text-align: center;
+}
+
+.fu-hand__place {
+  --tile-width: var(--nine);
+
+  display: grid;
+  place-items: center;
+  width: 100%;
+  /* Two rows of the largest tiles, the gap, and the bar under the winning tile. */
+  min-height: calc(var(--seven) * 2.86 + 1.4rem);
+}
+
+.fu-hand:not([data-kans]) .fu-hand__tiles {
+  --tile-width: var(--seven);
+
+  max-width: calc(var(--seven) * 7.4 + 8px);
+}
+
+.fu-hand__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) 1px;
+  justify-content: center;
+  max-width: calc(var(--nine) * 9.8 + 12px);
+  padding-bottom: 9px;
+}
+
+.fu-hand__winning {
+  margin-left: calc(var(--tile-width) * 0.3);
+}
+
+.fu-hand__tiles .kan {
+  flex-wrap: nowrap;
+  margin-left: calc(var(--tile-width) * 0.45);
+}
+
+.fu-hand .reveal {
+  row-gap: var(--space-3);
+  padding-bottom: 9px;
+}
+
+.fu-hand__tiles .tile {
+  animation: lay-down var(--motion-travel) var(--ease-settle);
+}
+
+.fu-hand__winds {
+  margin-left: var(--space-2);
+  color: var(--mist);
+}
+
+@media (min-width: 48rem) and (min-height: 34.01rem) {
+  .fu-hand {
+    --seven: min(3rem, (100cqw - 1.5rem) / 18.9);
+    --nine: var(--seven);
+  }
+
+  .fu-hand__place {
+    min-height: calc(var(--seven) * 1.43 + 0.75rem);
+  }
+
+  .fu-hand__tiles,
+  .fu-hand:not([data-kans]) .fu-hand__tiles {
+    max-width: none;
+  }
+}
+
+.yaku.fu-working {
+  width: min(100%, 26rem);
+}
+
+.fu-working__detail {
+  display: block;
+  color: var(--mist);
+}
+
+.fu-working [data-nothing] {
   color: var(--mist);
 }

@@ -38,7 +38,8 @@ browser tests alone.
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the level picker, the basics page shown before a first hand,
-  the tile drill and the fu drill (which share `DrillParts`), and the table with
+  the tile drill and the fu drill (which share `DrillParts`; `TypedRound` is a
+  round answered with a number), and the table with
   its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
   the art and the shapes the tile drill traces over it (`Tracing`).

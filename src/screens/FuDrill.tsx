@@ -13,6 +13,7 @@ import {
 } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { DrillIntro, DrillRound } from './DrillParts';
+import { FuHands } from './FuHands';
 
 /** The tiles of a piece, as they lie at the table, with the winning tile apart. */
 function PieceTiles({ piece: { type, tiles, winning } }: { piece: FuPiece }) {
@@ -144,10 +145,19 @@ function Guide() {
 
 const ANSWERS = PIECE_FU.map((fu) => ({ name: String(fu), keys: String(fu) }));
 
-/** Learning what each piece of a closed hand is worth. */
+const SETS = [
+  { name: 'Pieces', about: 'What each piece of a hand is worth.' },
+  { name: 'Hands', about: 'The total of a winning hand. All are closed, with Riichi.' },
+] as const;
+
+/** Learning to count the fu of a closed hand: piece by piece, then whole. */
 export function FuDrill({ onLeave }: { onLeave: () => void }) {
+  const [set, setSet] = useState<(typeof SETS)[number]>(SETS[0]);
   const [stage, setStage] = useState<'before' | 'round' | 'done'>('before');
 
+  if (stage === 'round' && set.name === 'Hands') {
+    return <FuHands onDone={() => setStage('done')} onLeave={onLeave} />;
+  }
   if (stage === 'round') {
     return (
       <DrillRound
@@ -190,6 +200,26 @@ export function FuDrill({ onLeave }: { onLeave: () => void }) {
       onStart={() => setStage('round')}
       onLeave={onLeave}
     >
+      <div className="fu-sets">
+        <div className="drill__sets" role="group" aria-label="Set">
+          {SETS.map((other) => (
+            <button
+              key={other.name}
+              type="button"
+              className="button"
+              aria-pressed={other === set}
+              onClick={() => {
+                if (other === set) return;
+                setSet(other);
+                setStage('before');
+              }}
+            >
+              {other.name}
+            </button>
+          ))}
+        </div>
+        <p>{set.about}</p>
+      </div>
       <Guide />
     </DrillIntro>
   );
