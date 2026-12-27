@@ -45,6 +45,8 @@
 }
 
 .tile--sideways .tile__box {
+  /* The body is taller than the box until it is turned, so let it spill evenly. */
+  place-content: center;
   width: var(--h);
   height: calc(var(--w) + var(--depth));
 }
