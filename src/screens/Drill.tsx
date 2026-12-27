@@ -41,7 +41,7 @@ function Overview({
       <ul className="drill__tiles" aria-label={set.name}>
         {set.tiles.map(({ kind, meaning, mnemonic }) => (
           <li key={kind}>
-            <Tile kind={kind} picture />
+            <Tile kind={kind} picture traced />
             <span>
               <span className="drill__meaning">{meaning}</span>
               <span className="drill__mnemonic">{mnemonic}</span>
@@ -67,7 +67,13 @@ export function Drill({ onLeave }: { onLeave: () => void }) {
         answers={set.tiles.map(({ meaning }, index) => ({ name: meaning, keys: String(index + 1) }))}
         answerTo={({ meaning }) => meaning}
         show={({ kind, meaning }, missed) => (
-          <Tile key={kind} kind={kind} label={missed ? meaning : 'Tile to name'} tabIndex={-1} />
+          <Tile
+            key={kind}
+            kind={kind}
+            label={missed ? meaning : 'Tile to name'}
+            traced={missed}
+            tabIndex={-1}
+          />
         )}
         correct={({ meaning, mnemonic }, wrong) => (
           <>

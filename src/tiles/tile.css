@@ -75,8 +75,18 @@
 
 .tile__art {
   display: block;
+  grid-area: 1 / 1;
   width: 84%;
   height: 84%;
+  pointer-events: none;
+}
+
+/* The same box as the art, in the same cell. */
+.tile__tracing {
+  grid-area: 1 / 1;
+  width: 84%;
+  height: 84%;
+  overflow: visible;
   pointer-events: none;
 }
 

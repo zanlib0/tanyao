@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type FocusEve
 import { tileName, type TileKind } from '../rules';
 import { tileArt } from './art';
 import { NamesOnHover } from './names';
+import { Tracing } from './Tracing';
 import './tile.css';
 
 /** How long a touch must be held to ask for the name instead of pressing. */
@@ -24,6 +25,8 @@ export interface TileProps {
   newest?: boolean;
   /** Marked as the discard that would have been best, or losing that mark. */
   mark?: 'best' | 'leaving';
+  /** The shape its mnemonic describes is drawn over the art, if it describes one. */
+  traced?: boolean;
   /** No name floats or opens, as while a tile is being dragged. */
   hushed?: boolean;
   /** Makes the tile a button. A long press shows the name and does not call this. */
@@ -48,6 +51,7 @@ export function Tile({
   winning = false,
   newest = false,
   mark,
+  traced = false,
   hushed = false,
   picture = false,
   onPress,
@@ -149,6 +153,7 @@ export function Tile({
       <span className="tile__box">
         <span className="tile__body">
           {face && <img className="tile__art" src={tileArt(face)} alt="" draggable={false} />}
+          {face && traced && <Tracing kind={face} />}
           {mark && (
             <span className="tile__mark" aria-hidden="true">
               Best

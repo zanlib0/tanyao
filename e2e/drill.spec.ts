@@ -152,6 +152,91 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
   await expect(main.locator('.tile img')).toHaveAttribute('alt', '');
 });
 
+test('the shape in a mnemonic is traced over its tile, before a round and after a miss', async ({ page }) => {
+  await openDrill(page);
+  const traced = { Characters: ['4', '5', '6', '7', '8', '9'], 'Winds and Green': ['East', 'West', 'North'] };
+  const tracing = page.locator('.drill__asked .tile__tracing');
+  for (const [set, expected] of Object.entries(traced)) {
+    await button(page, set).click();
+    const rows = page.locator('.drill__tiles li').filter({ has: page.locator('.tile__tracing') });
+    await expect(rows.locator('.drill__meaning')).toHaveText(expected);
+
+    const known = await meanings(page);
+    await button(page, 'Start').click();
+    // Each tile is missed when first asked, then named.
+    const missed = new Set<string>();
+    for (let left = known.size; left > 0; ) {
+      await expect(page.getByRole('status')).toHaveText(`${left} left`);
+      await expect(question(page)).toBeVisible();
+      await expect(tracing).toHaveCount(0);
+      const art = (await asked(page))!;
+      const { meaning } = known.get(art)!;
+      if (missed.has(art)) {
+        await button(page, meaning).click();
+        left--;
+        continue;
+      }
+      missed.add(art);
+      await answers(page).filter({ hasNotText: meaning }).first().click();
+      await expect(button(page, 'Continue')).toBeVisible();
+      await expect(tracing).toHaveCount(expected.includes(meaning) ? 1 : 0);
+      await button(page, 'Continue').click();
+    }
+    await expect(page.getByRole('heading', { name: `All ${known.size} named` })).toBeVisible();
+  }
+});
+
+test('a tracing lies exactly over the art, in full view on a tile large enough to read it', async ({ page }) => {
+  // Without the tile settling into place, so that it can be measured at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openDrill(page);
+  const check = async () => {
+    const tiles = await page.locator('.tile:has(.tile__tracing)').evaluateAll((all) =>
+      all.map((tile) => {
+        const box = (selector: string) => {
+          const { x, y, width, height } = tile.querySelector(selector)!.getBoundingClientRect();
+          return { x, y, width, height };
+        };
+        return { art: box('.tile__art'), tracing: box('.tile__tracing'), width: tile.getBoundingClientRect().width };
+      }),
+    );
+    expect(tiles.length).toBeGreaterThan(0);
+    for (const { art, tracing, width } of tiles) {
+      for (const side of ['x', 'y', 'width', 'height'] as const) expect(tracing[side]).toBeCloseTo(art[side], 1);
+      expect(width).toBeGreaterThanOrEqual(100);
+    }
+  };
+  const sizes = [[360, 640], [360, 740], [640, 360], [740, 360], [740, 300], [740, 280], [667, 320], [1280, 720]] as const;
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await check();
+    const known = await meanings(page);
+    await button(page, 'Start').click();
+    // Name the tiles without a tracing until one with a tracing is asked.
+    let left = known.size;
+    for (;;) {
+      await expect(page.getByRole('status')).toHaveText(`${left} left`);
+      const { meaning } = known.get((await asked(page))!)!;
+      if (Number(meaning) >= 4) break;
+      await button(page, meaning).click();
+      left--;
+    }
+    const place = await answers(page).first().boundingBox();
+    await button(page, '1').click();
+    await expect(button(page, 'Continue')).toBeFocused();
+    await expect(button(page, 'Continue')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#drill-answer')).toBeInViewport({ ratio: 1 });
+    await check();
+    // Focus on Continue must not scroll the tile under the header, which stays at the top.
+    const header = (await page.locator('.drill__head').boundingBox())!;
+    const tile = (await page.locator('.drill__asked .tile').boundingBox())!;
+    expect(tile.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(tile.y + tile.height).toBeLessThanOrEqual(height);
+    expect(await answers(page).first().boundingBox()).toEqual(place);
+    await page.reload();
+  }
+});
+
 test('the player can go back at any point, and Back and reload keep to the drill', async ({ page }) => {
   await openDrill(page);
   await button(page, 'Levels').click();

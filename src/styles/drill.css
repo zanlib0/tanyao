@@ -1,6 +1,7 @@
 /* The tile drill: a set to look over, then one large tile and its answers. */
 .drill {
-  --tile-width: 3.5rem;
+  /* Below this the lines traced over a tile are too thin to read. */
+  --tile-width: 6.25rem;
 
   display: grid;
   gap: var(--space-5);
@@ -80,6 +81,11 @@
   width: 100%;
 }
 
+/* Only a box of its own on the shortest screens. */
+.drill__question {
+  display: contents;
+}
+
 .drill__asked {
   padding-top: var(--space-2);
 }
@@ -129,13 +135,13 @@
 }
 
 /* A phone on its side: the tile and what is said of it, beside the answers. */
-@media (min-width: 36rem) and (max-height: 34rem) {
+@media (min-width: 35rem) and (max-height: 34rem) {
   .drill--round {
-    --tile-width: min(8.5rem, 24dvh);
+    --tile-width: clamp(6.25rem, 24dvh, 8.5rem);
 
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto 1fr;
-    column-gap: var(--space-5);
+    gap: var(--space-2) var(--space-5);
     width: min(100%, 48rem);
     padding-bottom: var(--space-3);
   }
@@ -149,14 +155,62 @@
     grid-column: 1;
   }
 
+  .drill__asked {
+    padding-top: 0;
+  }
+
   .drill__say {
     align-content: start;
+    /* The answers are beside it, so it cannot move them. */
+    min-height: 0;
   }
 
   .drill__answers {
     grid-row: 2 / 4;
     grid-column: 2;
     align-self: start;
-    padding-top: var(--space-2);
+  }
+}
+
+/*
+ * Most phones on their side have no height to stack them: the correction
+ * stands beside the tile, or below it where the two do not fit the width.
+ */
+@media (min-width: 35rem) and (max-height: 24rem) {
+  .drill--round {
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-4);
+  }
+
+  /* The fu answers are short, and a Kan is wide. */
+  .drill--round:has(.drill__answers[data-count='6']) {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .drill__question {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-content: start;
+    align-items: start;
+    justify-content: center;
+    justify-self: stretch;
+  }
+
+  /* As wide as its tiles, with the words under them wrapped. */
+  .drill__asked {
+    display: grid;
+    grid-template-columns: fit-content(9rem);
+  }
+
+  /* The same for the question and the correction, so that a miss does not rearrange them. */
+  .drill__say {
+    flex: 1 0 8.25rem;
+  }
+
+  .drill__answers,
+  .drill__answers[data-count='5'] {
+    grid-template-columns: repeat(3, 1fr);
+    grid-row: 2;
   }
 }

@@ -195,3 +195,45 @@ test('everything fits, and the answers stay put', async ({ page }) => {
     await button(page, 'Levels').click();
   }
 });
+
+test('a missed piece and its correction fit side by side on a phone on its side', async ({ page }) => {
+  await page.goto('./');
+  await button(page, 'Fu').click();
+  const pieceTiles = page.locator('.fu-piece .tile');
+  const correction = page.locator('#drill-answer');
+  // The narrowest has the least room beside a Kan, the lowest the least under the header.
+  for (const [width, height] of [[576, 352], [740, 280], [667, 320]] as const) {
+    await page.setViewportSize({ width, height });
+    await button(page, 'Start').click();
+    const place = (await answers(page).first().boundingBox())!;
+    // Every piece is missed when first asked, the Kans among them, then answered.
+    const missed = new Set<string>();
+    let kans = 0;
+    for (let remaining = 16; remaining > 0; ) {
+      await expect(left(page)).toHaveText(`${remaining} left`);
+      const piece = await asked(page).innerHTML();
+      if (missed.has(piece)) {
+        await button(page, String(await worth(page))).click();
+        remaining--;
+        continue;
+      }
+      missed.add(piece);
+      if ((await pieceTiles.count()) === 4) kans++;
+      await button(page, (await worth(page)) === 0 ? '2' : '0').click();
+      await expect(continueButton(page)).toBeFocused();
+      await expect(continueButton(page)).toBeInViewport({ ratio: 1 });
+      // Nor has focus scrolled the piece under the header.
+      expect(await answers(page).first().boundingBox()).toEqual(place);
+      // Tiles, then the correction, then the answers, with nothing over anything else.
+      const tile = (await pieceTiles.last().boundingBox())!;
+      for (const part of [continueButton(page), correction]) {
+        const box = (await part.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(tile.x + tile.width);
+        expect(box.x + box.width).toBeLessThanOrEqual(place.x);
+      }
+      await continueButton(page).click();
+    }
+    expect(kans).toBeGreaterThan(0);
+    await page.reload();
+  }
+});

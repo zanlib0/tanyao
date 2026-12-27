@@ -136,26 +136,28 @@ export function DrillRound<T>({
           Levels
         </button>
       </header>
-      <div className="drill__asked">{show(asked, missed)}</div>
-      <div className="drill__say">
-        {missed ? (
-          <>
-            <p id="drill-answer">{correct(asked, wrong)}</p>
-            <button
-              ref={next}
-              type="button"
-              className="button button--primary"
-              aria-describedby="drill-answer"
-              onClick={goOn}
-            >
-              Continue
-            </button>
-          </>
-        ) : (
-          <h2 ref={question} tabIndex={-1}>
-            {prompt}
-          </h2>
-        )}
+      <div className="drill__question">
+        <div className="drill__asked">{show(asked, missed)}</div>
+        <div className="drill__say">
+          {missed ? (
+            <>
+              <p id="drill-answer">{correct(asked, wrong)}</p>
+              <button
+                ref={next}
+                type="button"
+                className="button button--primary"
+                aria-describedby="drill-answer"
+                onClick={goOn}
+              >
+                Continue
+              </button>
+            </>
+          ) : (
+            <h2 ref={question} tabIndex={-1}>
+              {prompt}
+            </h2>
+          )}
+        </div>
       </div>
       <div className="drill__answers" role="group" aria-label="Answers" data-count={answers.length}>
         {answers.map(({ name, keys }) => (
