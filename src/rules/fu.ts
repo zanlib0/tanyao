@@ -54,6 +54,13 @@ export const LIMITS: readonly { han: number; points: number; limit: Limit }[] = 
   { han: 5, points: LIMIT_BASE, limit: 'mangan' },
 ];
 
+/** `5`, `6–7`, `13+`: the han that share a limit, from its lowest. */
+export function hanRange(lowest: number): string {
+  const next = LIMITS[LIMITS.findIndex(({ han }) => han === lowest) - 1]?.han;
+  if (!next) return `${lowest}+`;
+  return next - lowest > 1 ? `${lowest}–${next - 1}` : `${lowest}`;
+}
+
 const DRAGON_NAMES = ['White', 'Green', 'Red'];
 const WIND_NAMES = ['East', 'South', 'West', 'North'];
 
@@ -148,7 +155,7 @@ export function basePoints(
   return points >= LIMIT_BASE ? { points: LIMIT_BASE, limit: 'mangan' } : { points, limit: null };
 }
 
-const roundUp = (points: number) => Math.ceil(points / 100) * 100;
+export const roundUp = (points: number) => Math.ceil(points / 100) * 100;
 
 /** For a self-draw: East pays and is paid double. Each payment is rounded up on its own. */
 export function paymentFor(base: number, seat: Wind): Payment {
@@ -167,10 +174,13 @@ export function ronPaymentFor(base: number, seat: Wind): Payment {
   return { each: 0, fromDiscarder: paid, total: paid };
 }
 
+export const rounded = (exact: number, paid: number) =>
+  exact === paid ? `${exact}` : `${exact}, rounded up to ${paid}`;
+
 /** How fu and han became the payment, a sum to a step. Not for a hand without a yaku. */
 export function explainPayment(
   score: {
-    readonly fu?: Fu;
+    readonly fu?: Pick<Fu, 'total'>;
     readonly han: number;
     readonly yakuman: number;
     readonly base?: number;
@@ -192,8 +202,6 @@ export function explainPayment(
       `${fu!.total} fu doubled ${2 + han} times: ${doubled}` +
       (limit ? `, mangan caps it at ${base}` : '');
   }
-  const rounded = (exact: number, paid: number) =>
-    exact === paid ? `${exact}` : `${exact}, rounded up to ${paid}`;
   if (payment.fromDiscarder !== undefined) {
     const share = ronShare(seat);
     return [first, `Discarder pays ${share} times: ${rounded(share * base, payment.fromDiscarder)}`];

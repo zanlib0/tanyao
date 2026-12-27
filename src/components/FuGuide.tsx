@@ -1,4 +1,4 @@
-import { basePoints, LIMITS, paymentFor, ronPaymentFor } from '../rules';
+import { basePoints, hanRange, LIMITS, paymentFor, ronPaymentFor } from '../rules';
 
 /** What adds fu, in the order the result lists it. */
 const LINES: readonly (readonly [what: string, fu: string])[] = [
@@ -79,11 +79,9 @@ export function FuGuide() {
       basePoints(fu, han, 0).points,
     ]),
   );
-  const limits = [...LIMITS].reverse().map((entry, index, all): [string, number] => {
-    const next = all[index + 1]?.han;
-    const range = !next ? `${entry.han}+` : next - entry.han > 1 ? `${entry.han}–${next - 1}` : `${entry.han}`;
+  const limits = [...LIMITS].reverse().map((entry): [string, number] => {
     const name = entry.limit === 'yakuman' ? 'Yakuman' : entry.limit.replace(/^./, (c) => c.toUpperCase());
-    return [`${name}, ${range} han`, entry.points];
+    return [`${name}, ${hanRange(entry.han)} han`, entry.points];
   });
   return (
     <>
