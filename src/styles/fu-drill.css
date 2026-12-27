@@ -1,0 +1,92 @@
+/* The fu drill: its guide, and the piece being asked. The rest is the tile drill's. */
+.fu-piece {
+  display: inline-flex;
+  gap: calc(var(--tile-width) * 0.3);
+  /* Room for the bar under the winning tile. */
+  padding-bottom: 9px;
+}
+
+.fu-piece .group {
+  flex-wrap: nowrap;
+}
+
+.fu-guide {
+  --tile-width: 1.75rem;
+
+  display: grid;
+  gap: var(--space-5) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fu-guide__extras {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.fu-guide > li,
+.fu-guide__extras section {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.fu-guide h2 {
+  color: var(--accent);
+}
+
+.fu-guide__hand {
+  --tile-width: 1.375rem;
+}
+
+.fu-guide__pieces {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 26rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The same columns in every row, whatever the piece. */
+.fu-guide__pieces li {
+  display: grid;
+  grid-template-columns: calc(var(--tile-width) * 4 + 3px) 1fr auto;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.fu-guide__fu {
+  color: var(--accent);
+}
+
+@media (min-width: 52rem) {
+  .fu-guide {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fu-guide > li:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+
+  .fu-guide__extras {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.fu-asked {
+  --tile-width: min(4.5rem, 12dvh);
+
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  text-align: center;
+}
+
+/* Kept when empty, so that nothing below moves from one piece to the next. */
+.fu-asked__circumstance {
+  display: block;
+  min-height: 1.45em;
+  color: var(--mist);
+}

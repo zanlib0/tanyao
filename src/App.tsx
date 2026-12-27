@@ -15,6 +15,7 @@ import {
 import { getLevel, type LevelId } from './rules';
 import { Basics } from './screens/Basics';
 import { Drill } from './screens/Drill';
+import { FuDrill } from './screens/FuDrill';
 import { LevelPicker } from './screens/LevelPicker';
 import { Table } from './screens/Table';
 import { NamesOnHover } from './tiles/names';
@@ -98,6 +99,7 @@ export function App() {
   };
 
   if (page?.name === 'drill') return <Drill onLeave={backToPicker} />;
+  if (page?.name === 'fu') return <FuDrill onLeave={backToPicker} />;
   if (page) {
     const { next } = page;
     return (
@@ -114,6 +116,7 @@ export function App() {
         onChoose={choose}
         onBasics={() => openFromPicker({ name: 'basics', next: null })}
         onDrill={() => openFromPicker({ name: 'drill' })}
+        onFu={() => openFromPicker({ name: 'fu' })}
         back={opened}
       />
     );

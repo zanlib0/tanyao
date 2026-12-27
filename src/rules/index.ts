@@ -4,6 +4,7 @@ export * from './basics';
 export * from './distance';
 export * from './drill';
 export * from './fu';
+export * from './fuDrill';
 export * from './levels';
 export * from './names';
 export * from './notation';

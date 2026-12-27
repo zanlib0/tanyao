@@ -62,7 +62,8 @@ export const isNewPlayer = () => lastLevel() === null && recall(BASICS_KEY) === 
 /** The basics page leads to a level: none when opened from the picker. */
 export type PageSpec =
   | { readonly name: 'basics'; readonly next: LevelId | null }
-  | { readonly name: 'drill' };
+  | { readonly name: 'drill' }
+  | { readonly name: 'fu' };
 
 /** A page has a history entry at the picker's address, so it survives a reload. */
 export const pageFromHistory = (): PageSpec | null => window.history.state?.page ?? null;
