@@ -29,7 +29,7 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('the built site loads from the sub-path with no failed requests', async ({ page }) => {
+test('the built site loads from the root with no failed requests', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()));
   page.on('response', (response) => {
@@ -38,7 +38,7 @@ test('the built site loads from the sub-path with no failed requests', async ({ 
   });
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Tanyao' })).toBeVisible();
-  expect(new URL(page.url()).pathname).toBe('/tanyao/');
+  expect(new URL(page.url()).pathname).toBe('/');
   await fits(page);
   expect(problems).toEqual([]);
 });
