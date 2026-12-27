@@ -62,6 +62,15 @@ export function TypedRound<T>({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // The second half of a double press on OK does not take the focus from Continue.
+  useEffect(() => {
+    const onMouseDown = (event: MouseEvent) => {
+      if (next.current && event.detail > 1) event.preventDefault();
+    };
+    window.addEventListener('mousedown', onMouseDown);
+    return () => window.removeEventListener('mousedown', onMouseDown);
+  }, []);
+
   const noteTravel = useTravel(root);
   const enter = () => {
     if (entry === '') return;

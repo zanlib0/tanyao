@@ -139,7 +139,8 @@ export function countFuHand(hand: FuHand): FuHandCount | null {
   };
   const context = { selfDrawn: hand.won === 'self-draw', riichi: true, seat: hand.seat };
   const score = scoreHand(kinds, winning, context, LEVEL);
-  if (!score || score.yakuman > 0) return null;
+  // The limit is also reached by 13 han of ordinary yaku.
+  if (!score || score.limit === 'yakuman') return null;
 
   const tiles = [...hand.concealed, winningTile, ...hand.kans.flat()];
   const count = (win: WinReading) => {

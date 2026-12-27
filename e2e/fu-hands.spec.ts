@@ -158,13 +158,17 @@ test('typing works from anywhere, and beside the keys on the screen', async ({ p
   await expect(page.getByText(/^\d+ fu, not 17$/)).toBeVisible();
 });
 
-test('a double press on OK does not skip the correction', async ({ page }) => {
+test('a double press on OK neither skips the correction nor takes the focus from Continue', async ({ page }) => {
   await openHands(page);
   await button(page, 'Start').click();
   await button(page, '1').click();
+  const first = await hand(page).innerHTML();
   await button(page, 'OK').dblclick();
-  await expect(continueButton(page)).toBeVisible();
+  await expect(continueButton(page)).toBeFocused();
   await expect(left(page)).toHaveText('10 left');
+  await page.keyboard.press('Enter');
+  await expect(entry(page)).toBeFocused();
+  expect(await hand(page).innerHTML()).not.toBe(first);
 });
 
 test('nothing gives the answer away while a question is open', async ({ page }) => {

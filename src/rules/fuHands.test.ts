@@ -212,6 +212,8 @@ test.each<[string, ReturnType<typeof count>]>([
   ['Pinfu that is also a closed wait', count('2344m567p234678s', '4m', 'ron', 'south')],
   ['two double sequences that are also Seven Pairs', count('112233m445566p9s', '9s', 'ron', 'south')],
   ['a yakuman', count('111333m555p777s9s', '9s', 'ron', 'south')],
+  // Chinitsu 6, Junchan 3, Ryanpeiko 3, Riichi 1, Menzen Tsumo 1.
+  ['a counted yakuman', count('1122337789999m', '8m', 'self-draw', 'south')],
   ['a hand that is not complete', count('111333m555p778s9s', '9s', 'ron', 'south')],
 ])('no count for %s', (_, counted) => {
   expect(counted).toBeNull();
