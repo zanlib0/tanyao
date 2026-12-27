@@ -13,13 +13,13 @@ Needs Node 26 and npm.
 
 ```sh
 npm ci
-npm run dev        # http://localhost:5173/tanyao/
-npm run build      # static site in dist/, served from /tanyao/
-npm run preview    # serve the build at http://localhost:4173/tanyao/
+npm run dev        # http://localhost:5173/
+npm run build      # static site in dist/, served from the root
+npm run preview    # serve the build at http://localhost:4173/
 ```
 
 A hand can be dealt again from its address, e.g.
-`/tanyao/?level=riichi&seed=123`. The level is `baby`, `junior`, `family` or
+`/?level=riichi&seed=123`. The level is `baby`, `junior`, `family` or
 `riichi`.
 
 ## Checks
@@ -53,7 +53,7 @@ browser tests alone.
   CSS can do alone are in `src/styles/motion.css`.
 - `src/motion/drag.ts`: rearranging the hand by dragging, with mouse or touch.
 - `tiles.html`: every tile and state, under `npm run dev` only, at
-  http://localhost:5173/tanyao/tiles.html. Browser tests for development-only
+  http://localhost:5173/tiles.html. Browser tests for development-only
   pages are named `*.dev.spec.ts`.
 - `e2e/`: browser tests.
 

@@ -1,5 +1,5 @@
 /**
- * Development only: every tile and tile state, at /tanyao/tiles.html under
+ * Development only: every tile and tile state, at /tiles.html under
  * `npm run dev`. It is not an entry of the production build.
  */
 import { useState } from 'react';

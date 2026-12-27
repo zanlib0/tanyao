@@ -19,5 +19,5 @@ Issue #1 is the source of truth for rules, scope and design. Read the sections a
 - Spec: issue #1
 - Setup: `npm ci` (Playwright's Chromium is installed once per machine: `npx playwright install chromium`)
 - Check: `npm run check`
-- Run: `npm run dev -- --port 5180 --strictPort`, then http://localhost:5180/tanyao/ (add `?level=riichi&seed=123` for a repeatable hand)
+- Run: `npm run dev -- --port 5180 --strictPort`, then http://localhost:5180/ (add `?level=riichi&seed=123` for a repeatable hand)
 - CI: yes
