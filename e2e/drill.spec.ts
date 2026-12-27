@@ -186,7 +186,7 @@ test('the shape in a mnemonic is traced over its tile, before a round and after 
   }
 });
 
-test('a tracing lies exactly over the art, on a tile large enough to read it', async ({ page }) => {
+test('a tracing lies exactly over the art, in full view on a tile large enough to read it', async ({ page }) => {
   // Without the tile settling into place, so that it can be measured at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDrill(page);
@@ -206,7 +206,8 @@ test('a tracing lies exactly over the art, on a tile large enough to read it', a
       expect(width).toBeGreaterThanOrEqual(100);
     }
   };
-  for (const [width, height] of [[360, 640], [740, 360], [1280, 720]] as const) {
+  const sizes = [[360, 640], [360, 740], [640, 360], [740, 360], [740, 300], [740, 280], [667, 320], [1280, 720]] as const;
+  for (const [width, height] of sizes) {
     await page.setViewportSize({ width, height });
     await check();
     const known = await meanings(page);
@@ -220,9 +221,18 @@ test('a tracing lies exactly over the art, on a tile large enough to read it', a
       await button(page, meaning).click();
       left--;
     }
+    const place = await answers(page).first().boundingBox();
     await button(page, '1').click();
+    await expect(button(page, 'Continue')).toBeFocused();
     await expect(button(page, 'Continue')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#drill-answer')).toBeInViewport({ ratio: 1 });
     await check();
+    // Focus on Continue must not scroll the tile under the header, which stays at the top.
+    const header = (await page.locator('.drill__head').boundingBox())!;
+    const tile = (await page.locator('.drill__asked .tile').boundingBox())!;
+    expect(tile.y).toBeGreaterThanOrEqual(header.y + header.height);
+    expect(tile.y + tile.height).toBeLessThanOrEqual(height);
+    expect(await answers(page).first().boundingBox()).toEqual(place);
     await page.reload();
   }
 });

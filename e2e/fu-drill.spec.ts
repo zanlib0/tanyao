@@ -195,3 +195,23 @@ test('everything fits, and the answers stay put', async ({ page }) => {
     await button(page, 'Levels').click();
   }
 });
+
+test('a missed piece and its correction fit on a phone on its side with the browser bars showing', async ({ page }) => {
+  await page.goto('./');
+  await button(page, 'Fu').click();
+  for (const [width, height] of [[740, 280], [667, 320]] as const) {
+    await page.setViewportSize({ width, height });
+    await button(page, 'Start').click();
+    const place = await answers(page).first().boundingBox();
+    for (let miss = 0; miss < 16; miss++) {
+      await button(page, (await worth(page)) === 0 ? '2' : '0').click();
+      await expect(continueButton(page)).toBeFocused();
+      await expect(continueButton(page)).toBeInViewport({ ratio: 1 });
+      // Nor has focus scrolled the piece under the header.
+      expect(await answers(page).first().boundingBox()).toEqual(place);
+      await continueButton(page).click();
+      await button(page, String(await worth(page))).click();
+    }
+    await page.reload();
+  }
+});

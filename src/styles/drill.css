@@ -166,3 +166,27 @@
     align-self: start;
   }
 }
+
+/* With the browser's bars showing there is no height to stack them: side by side. */
+@media (min-width: 36rem) and (max-height: 22rem) {
+  .drill--round {
+    /* The answers keep their half, whatever the width of what is asked. */
+    grid-template-columns: fit-content(9rem) minmax(0, 1fr) minmax(min-content, calc(50% - var(--space-4) / 2));
+    grid-template-rows: auto 1fr;
+    column-gap: var(--space-4);
+  }
+
+  .drill__asked,
+  .drill__say,
+  .drill__answers {
+    grid-row: 2;
+  }
+
+  .drill__say {
+    grid-column: 2;
+  }
+
+  .drill__answers {
+    grid-column: 3;
+  }
+}
