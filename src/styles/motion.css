@@ -46,18 +46,20 @@
 }
 
 /* The shadow it leaves on the cloth below. */
-.hand [data-piece]::before {
+/* Made only for the drag: even unseen, it would reach below the screen and let the page scroll. */
+.hand [data-piece][data-dragging]::before {
   content: '';
   position: absolute;
   inset: 30% -20% -25%;
   background: radial-gradient(closest-side, rgb(3 14 11 / 0.55), transparent);
-  opacity: 0;
   pointer-events: none;
+  animation: drag-shadow var(--motion-shift);
 }
 
-.hand [data-piece][data-dragging]::before {
-  opacity: 1;
-  transition: opacity var(--motion-shift);
+@keyframes drag-shadow {
+  from {
+    opacity: 0;
+  }
 }
 
 .dragging,
@@ -367,7 +369,7 @@
 @keyframes mark-ring {
   from {
     opacity: 0;
-    transform: scale(1.25, 1.6);
+    transform: scale(var(--ring-wide, 1.25), 1.6);
   }
 }
 
