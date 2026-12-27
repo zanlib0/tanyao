@@ -746,7 +746,7 @@ test.describe('small screens', () => {
     test(`the indicator is never called the dora itself at ${size.width} wide`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('./?level=riichi&seed=4');
-      await expect(page.getByText('Dora after', { exact: true })).toBeVisible();
+      await expect(page.getByText('Dora >', { exact: true })).toBeVisible();
       await fits(page);
     });
   }

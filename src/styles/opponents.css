@@ -128,10 +128,6 @@
     min-height: calc(2 * (var(--tile-width) * 1.5) + var(--space-4));
   }
 
-  .table--opponents .status .switch {
-    min-height: 2rem;
-  }
-
   /* Kans take height that short screens lack. */
   .table--opponents:has(.kans) .near {
     gap: var(--space-1);

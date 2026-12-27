@@ -238,7 +238,8 @@ for (const [level, fixed] of WINS) {
 }
 
 test('Back returns to the result as it was left, and no further', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 560 });
+  // Short enough that the page scrolls to reach "Review".
+  await page.setViewportSize({ width: 360, height: 530 });
   await open(page, READY);
   await tsumogiri(page, 2);
   await button(page, 'Win').click();
