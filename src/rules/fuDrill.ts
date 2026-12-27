@@ -40,17 +40,16 @@ export interface PieceFu {
 /** Every answer there is, in order. */
 export const PIECE_FU: readonly number[] = [0, 2, 4, 8, 16, 32];
 
-/** From the plain triplet up, as the guide teaches it. */
-function workingOf(type: 'triplet' | 'kan', kind: TileKind, concealed: boolean): string {
+/** From the plain triplet up, as the guide teaches it. None when nothing doubles it. */
+function workingOf(type: 'triplet' | 'kan', kind: TileKind, concealed: boolean): string | undefined {
   const plain = meldLine({ type: 'triplet', tiles: parseTiles('222m') }, false)!.fu;
-  return [
+  const factors = [
     `${plain}`,
     concealed && '2 concealed',
     isTerminalOrHonour(kind) && (isHonour(kind) ? '2 honour' : `2 for ${rankOf(kind)}`),
     type === 'kan' && '4 Kan',
-  ]
-    .filter(Boolean)
-    .join(' × ');
+  ].filter(Boolean);
+  return factors.length > 1 ? factors.join(' × ') : undefined;
 }
 
 /** What one piece adds, or that it adds nothing. */
@@ -66,7 +65,12 @@ export function fuOfPiece({ type, tiles, winning, won, seat }: FuPiece): PieceFu
         { type, tiles: winning ? [...tiles, winning] : tiles },
         concealed,
       )!;
-      return { fu, reason, working: workingOf(type, first, concealed) };
+      return {
+        fu,
+        // The likeliest mistake is to count it as concealed.
+        reason: concealed ? reason : 'Completed by Ron, so not concealed',
+        working: workingOf(type, first, concealed),
+      };
     }
     case 'pair':
       return pairLine(first, seat) ?? { fu: 0, reason: 'Not a dragon, seat wind or round wind' };

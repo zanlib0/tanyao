@@ -20,8 +20,8 @@ const wait = (tiles: string, winning: TileKind): FuPiece => ({
 
 test.each<[string, FuPiece, number, string]>([
   ['a sequence', { type: 'sequence', tiles: parseTiles('789m') }, 0, 'Sequences add nothing'],
-  ['a triplet completed by Ron', triplet('55p', 'ron', '5p'), 2, 'Triplet of 5s'],
-  ['the same of an honour', triplet('33z', 'ron', '3z'), 4, 'Triplet of West winds'],
+  ['a triplet completed by Ron', triplet('55p', 'ron', '5p'), 2, 'Completed by Ron, so not concealed'],
+  ['the same of an honour', triplet('33z', 'ron', '3z'), 4, 'Completed by Ron, so not concealed'],
   ['a triplet completed by self-draw', triplet('55p', 'self-draw', '5p'), 4, 'Concealed triplet of 5s'],
   ['a triplet complete before the Ron', triplet('555p', 'ron'), 4, 'Concealed triplet of 5s'],
   ['a concealed triplet of 9s', triplet('999p', 'ron'), 8, 'Concealed triplet of 9s'],
@@ -71,6 +71,13 @@ test('a round covers every rule and every answer, and explains each', () => {
       expect(product).toBe(fu);
     }
   }
+});
+
+test('a triplet completed by Ron is not doubled as concealed, only as an honour or terminal', () => {
+  expect(fuOfPiece(triplet('22p', 'ron', '2p')).working).toBeUndefined();
+  expect(fuOfPiece(triplet('55z', 'ron', '5z')).working).toBe('2 × 2 honour');
+  expect(fuOfPiece(triplet('99p', 'ron', '9p')).working).toBe('2 × 2 for 9');
+  expect(fuOfPiece(triplet('99p', 'self-draw', '9p')).working).toBe('2 × 2 concealed × 2 for 9');
 });
 
 test('the guide gives the amounts of issue #58', () => {

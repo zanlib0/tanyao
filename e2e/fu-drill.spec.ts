@@ -56,6 +56,10 @@ test('the guide teaches fu in four steps, with tiles', async ({ page }) => {
     'Seven Pairs is 25 fu.',
     'Pinfu is 20 by self-draw, 30 by Ron.',
     '22 for a self-draw, 30 for a closed Ron.',
+    '2 fu. Double if concealed. Double if 1, 9 or an honour.',
+    'A Kan is four times the triplet. A triplet completed by Ron is not concealed.',
+    '2 fu for dragons, the seat wind or the round wind. 4 if it is both winds.',
+    '2 fu if closed, edge or single.',
     '22 + 8 + 2 + 2 = 34, so 40 fu.',
     'A self-draw is 30 unless the extras pass 8. A closed Ron is 40 unless they pass 10.',
   ]) {
@@ -91,6 +95,17 @@ test('a missed piece is explained, comes back, and the round ends when all are r
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('16 left');
+});
+
+test('a missed triplet completed by Ron is said not to be concealed', async ({ page }) => {
+  await openDrill(page);
+  await button(page, 'Start').click();
+  for (let count = 16; !(await asked(page).innerText()).includes('Completed by Ron'); count--) {
+    await button(page, String(await worth(page))).click();
+    await expect(left(page)).toHaveText(`${count - 1} left`);
+  }
+  await button(page, '32').click();
+  await expect(page.getByText('Completed by Ron, so not concealed')).toBeVisible();
 });
 
 test('a round by keyboard, typing each amount', async ({ page }) => {

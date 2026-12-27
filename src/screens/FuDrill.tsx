@@ -104,6 +104,7 @@ function Guide() {
             <h3>Triplet</h3>
             <p>
               2 fu. Double if concealed. Double if 1, 9 or an honour. A Kan is four times the triplet.
+              A triplet completed by Ron is not concealed.
             </p>
             <Pieces
               pieces={GUIDE_PIECES.triplets}
