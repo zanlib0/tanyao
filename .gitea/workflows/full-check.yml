@@ -1,31 +1,30 @@
-name: check
+name: full-check
 
+# The whole check, with the browser tests. The night shift starts it by pushing
+# a tag when it wraps up (see AGENTS.md).
 on:
-  pull_request:
   push:
-    branches: [master]
+    tags: ['full-check-*']
 
 permissions:
   contents: read
 
-concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  check:
+  full-check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      # No npm cache, as in check.yml.
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
+          package-manager-cache: false
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
-      - uses: actions/upload-artifact@v7
+      # v3: Gitea does not support the artifact API that v4 and later use.
+      - uses: actions/upload-artifact@v3
         if: failure()
         with:
           name: playwright-report

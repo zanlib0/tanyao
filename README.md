@@ -33,6 +33,10 @@ npm run check                     # everything below
 the Playwright tests against the build. `npm run test:e2e` builds and runs the
 browser tests alone.
 
+CI runs `npm run check:fast`, which is `check` without the browser tests, on pull
+requests and on master. The whole `check` runs when a
+`full-check-*` tag is pushed, which a night shift does when it wraps up.
+
 ## Layout
 
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
