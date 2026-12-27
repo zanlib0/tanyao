@@ -35,6 +35,7 @@ const HOPELESS: FixedDeal = {
 };
 
 test('three land after each discard, by seat, and the next draw is there at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, HOPELESS);
   for (const seat of ['West', 'North', 'East']) {
     await expect(page.locator('.opponents').getByText(seat, { exact: true })).toBeVisible();
@@ -105,6 +106,7 @@ test('the same seed lays down the same discards', async ({ page }) => {
 });
 
 test('presses land while the tiles are still on their way', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, HOPELESS);
   // Pressed again as soon as each draw is shown, long before anything has landed.
   await page.evaluate(async () => {
@@ -142,7 +144,6 @@ test('they travel from the wall, and with reduced motion are simply there', asyn
 for (const [width, height] of [[360, 740], [360, 640], [740, 360], [1280, 720]] as const) {
   test(`with 51 on the table everything is in reach at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await open(page, HOPELESS);
     for (let turn = 1; turn < 18; turn++) await drawn(page).click();
     await expect(page.getByText('Last draw', { exact: true })).toBeVisible();

@@ -69,6 +69,7 @@ test('a best discard shows nothing', async ({ page }) => {
 });
 
 test('slower: a flash, and the drawn tile that should have gone is marked', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, SLOWER);
   await tile(page, '4s').click();
   await expect(marked(page)).toHaveCount(1);
@@ -173,6 +174,7 @@ test('the next move takes the mark away, and a second mistake starts again', asy
 });
 
 test('the mark stays on its tile through the draw, the closing up and a drag', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   // The held 1m is the one to go, not the 4p: the gap closes and the drawn tile joins.
   await open(page, { hand: '1m345p666s78s9p', draws: '9p2m' });
   await tile(page, '4p').click();
@@ -194,6 +196,7 @@ test('the mark stays on its tile through the draw, the closing up and a drag', a
 });
 
 test('fast discards are all taken, and the newest mistake is the one shown', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, { hand: '123m456p4567s', draws: '9p1m2m3m4m5m' });
   const spot = async (notation: string) => {
     const box = (await tile(page, notation).boundingBox())!;
@@ -215,6 +218,7 @@ test('fast discards are all taken, and the newest mistake is the one shown', asy
 });
 
 test('the flash is one pulse under half a second, and takes no presses', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, SLOWER);
   await tile(page, '4s').click();
   const pulse = await flash(page).evaluate((element) => {
@@ -244,25 +248,34 @@ test('with reduced motion: a still edge, and a mark that does not move', async (
 });
 
 test('a discard is painted at once with a slow processor', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, SLOWER);
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  // From the press to the first frame that has the discard in it, and to the feedback.
-  const times = await tile(page, '4s').evaluate(
+  // How long until a frame has the discard in it, and until one has the feedback; and which frames.
+  const { painted, told } = await tile(page, '4s').evaluate(
     (button: HTMLElement) =>
-      new Promise<{ painted: number; told: number }>((done) => {
+      new Promise<Record<'painted' | 'told', { frame: number; ms: number }>>((done) => {
         const start = performance.now();
-        let painted = 0;
+        const now = () => ({ frame, ms: performance.now() - start });
+        let frame = 0;
+        let painted: ReturnType<typeof now> | undefined;
         button.click();
-        requestAnimationFrame(() => (painted = performance.now() - start));
         const look = () => {
-          if (document.querySelector('.hit')) done({ painted, told: performance.now() - start });
+          frame++;
+          if (document.querySelector('.river .tile')) painted ??= now();
+          if (painted && document.querySelector('.hit')) done({ painted, told: now() });
           else requestAnimationFrame(look);
         };
         requestAnimationFrame(look);
       }),
   );
-  console.log(`4x CPU: discard painted after ${times.painted.toFixed(0)}ms, told after ${times.told.toFixed(0)}ms`);
-  expect(times.painted).toBeLessThan(150);
-  expect(times.told).toBeLessThan(400);
+  console.log(`4x CPU: discard painted after ${painted.ms.toFixed(0)}ms, told after ${told.ms.toFixed(0)}ms`);
+  // The very next frame, and not held up by working out the feedback: true at any speed.
+  expect(painted.frame).toBe(1);
+  expect(told.frame).toBeGreaterThan(1);
+  // GitHub's runner is several times slower, and varies.
+  const slack = process.env.CI ? 4 : 1;
+  expect(painted.ms).toBeLessThan(150 * slack);
+  expect(told.ms).toBeLessThan(400 * slack);
 });

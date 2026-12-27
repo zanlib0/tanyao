@@ -80,11 +80,21 @@ test('with reduced motion the winning hand is simply there', async ({ page }) =>
 });
 
 test('nothing on the page tells a discard that wins from one that does not', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   // The same hand and draws; only the North discard differs, and its name is taken out.
   const look = async (tile: string) => {
     await open(page, { ...RON, opponents: `1z${tile}2z` });
     await drawn(page).focus();
     return page.evaluate(async (called) => {
+      const settled = async () => {
+        while (document.getAnimations().length > 0) {
+          await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null)));
+          await new Promise(requestAnimationFrame);
+        }
+      };
+      // A tile in flight is marked by how far it has to go, so a press during the deal would
+      // make the page depend on when it came.
+      await settled();
       const seen: string[] = [];
       const note = () => {
         const body = document.querySelector('main')!.cloneNode(true) as HTMLElement;
@@ -102,7 +112,7 @@ test('nothing on the page tells a discard that wins from one that does not', asy
       await new Promise(requestAnimationFrame);
       note();
       // Long enough for the feedback on the discard, which is the best either way, to have come.
-      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null)));
+      await settled();
       await new Promise((done) => setTimeout(done, 300));
       note();
       return seen;
@@ -240,6 +250,8 @@ test('without a yaku, or in furiten, none was missed', async ({ page }) => {
 });
 
 test('Riichi, then Ippatsu by Ron', async ({ page }) => {
+  // A whole hand with animations on, as it is played.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, { hand: '111m234p567p78s99p', draws: '5z6z', opponents: '6s1z2z' });
   await riichi(page).click();
   await drawn(page).click();

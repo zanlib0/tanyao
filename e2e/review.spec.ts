@@ -238,6 +238,7 @@ for (const [level, fixed] of WINS) {
 }
 
 test('Back returns to the result as it was left, and no further', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   // Short enough that the page scrolls to reach "Review".
   await page.setViewportSize({ width: 360, height: 530 });
   await open(page, READY);
@@ -348,6 +349,7 @@ test('the guide opens over the review and closes back to it', async ({ page }) =
 });
 
 test('rows move softly, and not at all with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page, READY);
   await tsumogiri(page, 2);
   await button(page, 'Win').click();

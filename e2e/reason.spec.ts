@@ -80,7 +80,6 @@ for (const size of [
 ]) {
   test(`${size.width}x${size.height}: the reason moves nothing and clears the tags`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     // The lone winds stand in the middle of the hand, under the message.
     await open(page, { hand: '123m456p12z23s789s', draws: '9p3p' }, 'riichi');
     const top = () => hand(page).evaluate((element) => element.getBoundingClientRect().top);

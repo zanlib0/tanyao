@@ -100,6 +100,7 @@ for (const kind of ['mouse', 'touch'] as const) {
     test.use({ hasTouch: kind === 'touch' });
 
     test('within the hand, without discarding', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
       await open(page);
       const from = await middle(page, '9s');
       const to = await middle(page, '3m');
@@ -263,6 +264,7 @@ test.describe('a long hand in two rows', () => {
 });
 
 test('Escape mid-drag keeps the Riichi choice', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
   await page.getByRole('button', { name: 'Riichi', exact: true }).click();
   const before = await shown(page);
@@ -367,7 +369,6 @@ test('on a narrow phone Baby stands in two rows, and a tile is dragged between t
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
   const boxes = await hand(page)
     .locator('.tile__box')

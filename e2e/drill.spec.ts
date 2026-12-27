@@ -187,8 +187,6 @@ test('the shape in a mnemonic is traced over its tile, before a round and after 
 });
 
 test('a tracing lies exactly over the art, in full view on a tile large enough to read it', async ({ page }) => {
-  // Without the tile settling into place, so that it can be measured at once.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openDrill(page);
   const check = async () => {
     const tiles = await page.locator('.tile:has(.tile__tracing)').evaluateAll((all) =>

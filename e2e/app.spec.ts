@@ -44,6 +44,8 @@ test('the built site loads from the sub-path with no failed requests', async ({ 
 });
 
 test('a Junior win with Riichi, dora and uradora', async ({ page }) => {
+  // A whole hand with animations on, as it is played.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const fixed = {
     hand: '234678s333p678m7p',
     draws: '1m7p',
@@ -77,6 +79,8 @@ test('a Junior win with Riichi, dora and uradora', async ({ page }) => {
 });
 
 test('a Kan followed by a Rinshan win', async ({ page }) => {
+  // A whole hand with animations on, as it is played.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const fixed = { hand: '111m234p567p78s99p', draws: '1m', replacements: '6s' };
   await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
   await page.goto('./?level=family&seed=1');
@@ -128,8 +132,6 @@ test('with two Kans to choose from, the player picks one', async ({ page }) => {
 
 test('on a narrow phone a long hand stands in two rows of readable tiles', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  // Measured at rest, not on the way from the wall.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./?level=junior&seed=3');
   const boxes = await hand(page)
     .locator('.tile__box')
@@ -272,6 +274,8 @@ test('a missed win is told when it happens and again in the result', async ({ pa
 });
 
 test('running out of draws, by keyboard', async ({ page }) => {
+  // A whole hand with animations on, as it is played.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await deal(page, { hand: '147m258p369s1p' });
   await drawn(page).focus();
   for (let turn = 1; turn <= 30; turn++) {
@@ -296,7 +300,6 @@ const LATE: [string, LevelId, FixedDeal, number][] = [
 
 for (const [label, level, fixed, kans] of LATE) {
   test(`${label}: on the last draw everything is in reach`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
     await page.goto(`./?level=${level}&seed=1`);
     for (let kan = 1; kan <= kans; kan++) {
@@ -455,6 +458,7 @@ test.describe('by touch', () => {
 });
 
 test('a press lands while the tiles are still moving', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await deal(page, { hand: '147m258p369s1p' });
   const spot = (await drawn(page).boundingBox())!;
   // Pressed far faster than a draw travels, always where the drawn tile belongs.
@@ -469,6 +473,7 @@ test.describe('motion', () => {
   const moving = (page: Page) => page.evaluate(() => document.getAnimations().length);
 
   test('the uradora indicator is turned over in the result', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.addInitScript((hook) => (window.tanyaoTest = hook), {
       deals: [{ hand: '234678s333p678m7p', draws: '1m7p' }],
     });
@@ -487,6 +492,7 @@ test.describe('motion', () => {
   });
 
   test('tiles travel, and come to rest', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await deal(page, { hand: '147m258p369s1p' });
     await expect.poll(() => moving(page)).toBe(0);
     await drawn(page).click();
@@ -631,7 +637,6 @@ test.describe('fu in Riichi', () => {
   ];
 
   test('the button is the same on every win, and nothing gives the answer away', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     const looks: string[] = [];
     for (const [what, fixed, turns, paid] of HANDS) {
       await test.step(what, async () => {
@@ -680,6 +685,7 @@ test.describe('fu in Riichi', () => {
   });
 
   test('the working can be skipped at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await winFuHand(page);
     await showFu(page).click();
     const building = () =>
@@ -761,7 +767,6 @@ test.describe('small screens', () => {
 
   test('with several Kans, nothing covers the hand or the Kans', async ({ page }) => {
     await page.setViewportSize(phone);
-    await page.emulateMedia({ reducedMotion: 'reduce' });
     await dealWith(page, 'riichi', KANS);
     const kan = page.getByRole('button', { name: 'Kan', exact: true });
     const choice = page.getByRole('group', { name: 'Which Kan?' });
@@ -777,6 +782,7 @@ test.describe('small screens', () => {
   });
 
   test('the fu build-up is followed down the page', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.setViewportSize(phone);
     await dealWith(page, 'riichi', FU_HAND);
     await drawn(page).click();
@@ -790,7 +796,6 @@ test.describe('small screens', () => {
 });
 
 test('a double press on "Play again" discards nothing from the new hand', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await deal(page, { hand: '345p666s789s9p', draws: '9p' });
   // Where the drawn tile will be in the new hand.
   const spot = (await drawn(page).boundingBox())!;
