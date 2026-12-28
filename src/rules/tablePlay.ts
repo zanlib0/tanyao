@@ -25,3 +25,27 @@ export const READY_EXAMPLE = '345p 222s 78s 99p';
 
 export const readyExampleWaits = (): TileKind[] =>
   usefulKinds({ concealed: parseTiles(READY_EXAMPLE.replaceAll(' ', '')) }, getLevel('baby'));
+
+/** Another player, as seen from your seat. Play passes to your right. */
+export type Opponent = 'left' | 'across' | 'right';
+
+/** Which tile of a called group lies sideways, saying who it was taken from. */
+export const CALLED_AT: Readonly<Record<Opponent, number>> = { left: 0, across: 1, right: 2 };
+
+/** A Pon and a Chii: the tile taken, and the two from the hand. */
+export const CALL_EXAMPLES: Readonly<Record<'pon' | 'chii', { called: TileKind; own: string }>> = {
+  pon: { called: '5p', own: '55p' },
+  chii: { called: '4s', own: '23s' },
+};
+
+/** The same open hand with two different called groups: only one can win. */
+export const OPEN_HAND_EXAMPLES = { concealed: '456p 678s 234s 55p', none: '999m', simple: '222m' };
+
+/** What the players who are not ready pay, all together, to those who are. */
+const DRAW_POOL = 3000;
+
+/** What a draw pays among four players, `ready` of them ready. */
+export function drawPayments(ready: number): { gets: number; pays: number } {
+  if (ready === 0 || ready === 4) return { gets: 0, pays: 0 };
+  return { gets: DRAW_POOL / ready, pays: DRAW_POOL / (4 - ready) };
+}
