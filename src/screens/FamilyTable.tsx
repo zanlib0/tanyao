@@ -1,18 +1,7 @@
+import { FuritenDiagram } from '../components/FuritenDiagram';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
-import {
-  CLOSED_KAN_EXAMPLE,
-  formatTiles,
-  FURITEN_EXAMPLE,
-  getLevel,
-  parseTiles,
-  usefulKinds,
-} from '../rules';
+import { CLOSED_KAN_EXAMPLE } from '../rules';
 import type { PageProps } from './chapters';
-
-const family = getLevel('family');
-const WAITS = formatTiles(
-  usefulKinds({ concealed: parseTiles(FURITEN_EXAMPLE.hand.replaceAll(' ', '')) }, family),
-);
 
 /** What a table playing Junior changes to play Family. */
 export function FamilyTable({ next, onLeave }: PageProps) {
@@ -24,32 +13,18 @@ export function FamilyTable({ next, onLeave }: PageProps) {
       <Section title="Furiten">
         <p>
           The tiles that would complete your ready hand are its <strong>waits</strong>. When you are{' '}
-          <strong>furiten</strong>, you cannot Ron on any of them.
+          <strong>furiten</strong>, you cannot Ron on any of them, only Tsumo.
         </p>
         <h3>You discarded a wait</h3>
-        <HandRow notation={FURITEN_EXAMPLE.hand} />
-        <p className="basics__waits">
-          Waits <Tiles notation={WAITS} />
-        </p>
-        <p className="basics__waits">
-          Your discards <Tiles notation={FURITEN_EXAMPLE.discards} />
-        </p>
-        <p className="basics__waits">
-          Another player discards <Tiles notation={FURITEN_EXAMPLE.thrown} />
-        </p>
-        <p>No Ron: one of your waits is in your discards, though it is not the one discarded now.</p>
-        <p>
-          This lasts until you change your hand so that no wait is among your discards. A discard that
-          someone took from you still counts.
-        </p>
+        <FuritenDiagram />
+        <p>This lasts until you change to waits you have not discarded. Discards others took still count.</p>
         <h3>You passed one up</h3>
         <p>
-          Someone discards a wait and you do not take it: no Ron until your next turn. This is so even if you
-          had no yaku for it.
+          Someone discards a wait and you do not take it: no Ron until your next turn, even with no yaku for
+          it.
         </p>
         <h3>You passed one up after Riichi</h3>
         <p>No Ron for the rest of the hand.</p>
-        <p>Furiten never stops a Tsumo.</p>
       </Section>
 
       <Section title="Closed Kan">

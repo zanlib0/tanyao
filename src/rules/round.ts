@@ -9,6 +9,7 @@ import {
   type HandKinds,
   type WinReading,
 } from './analysis';
+import { discardedWait } from './furiten';
 import type { LevelConfig } from './levels';
 import { tileName } from './names';
 import { compareScores, scoreHand, type Score } from './scoring';
@@ -513,8 +514,8 @@ function winWith(state: RoundState, winningTile: Tile, from: Wind | null, score:
 function furiten(state: RoundState): Furiten | null {
   const waits = winningTiles(handOf(state.hand, state.kans), state.level);
   const completes = ({ tile }: { readonly tile: Tile }) => waits.includes(tile.kind);
-  const discarded = state.discards.find(completes);
-  if (discarded) return { cause: 'discarded', kind: discarded.tile.kind };
+  const discarded = discardedWait(waits, state.discards.map(({ tile }) => tile.kind));
+  if (discarded) return { cause: 'discarded', kind: discarded };
 
   // The hand is locked after Riichi, so its waits were the same all along.
   const { riichi } = state;

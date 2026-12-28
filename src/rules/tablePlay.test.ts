@@ -17,7 +17,7 @@ import { calledAt, KAN_KIND_EXAMPLES, RIICHI_KAN_EXAMPLES, ROB_KAN_EXAMPLE } fro
 import { usefulKinds } from './distance';
 import { act, kanOptions, startRound } from './round';
 import { fixedDeal } from './wall';
-import { CLOSED_KAN_EXAMPLE, FURITEN_EXAMPLE } from './tablePlay';
+import { CLOSED_KAN_EXAMPLE } from './tablePlay';
 import { COPIES_PER_KIND } from './tiles';
 import {
   breakWall,
@@ -89,22 +89,6 @@ function after(state: ReturnType<typeof startRound>, action: Parameters<typeof a
   if (!result.ok) throw new Error(result.refusal.message);
   return result.state;
 }
-
-test('the furiten hand shown waits on two tiles, and is refused a Ron on the one not discarded', () => {
-  const level = getLevel('family');
-  const hand = FURITEN_EXAMPLE.hand.replaceAll(' ', '');
-  expect(usefulKinds({ concealed: parseTiles(hand) }, level)).toEqual(['5s', '8s']);
-  expect(parseTiles(FURITEN_EXAMPLE.discards)).toContain('5s');
-  expect(FURITEN_EXAMPLE.thrown).toBe('8s');
-
-  // The wait is drawn and thrown back, and then the other lands.
-  const deal = fixedDeal(level, { hand, draws: '5s9p', opponents: `${FURITEN_EXAMPLE.thrown}1p1p` });
-  let state = after(startRound(level, deal), { type: 'draw' });
-  state = after(state, { type: 'discard', tileId: state.drawn!.id });
-  state = after(state, { type: 'draw' });
-  const result = act(state, { type: 'win' });
-  expect(result.ok === false && result.refusal.reason).toMatchObject({ code: 'ron-furiten', kind: '5s' });
-});
 
 test('the hand shown before a closed Kan can declare it, and only it', () => {
   const level = getLevel('family');
