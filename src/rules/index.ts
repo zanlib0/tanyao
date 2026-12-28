@@ -10,6 +10,7 @@ export * from './fuDrill';
 export * from './fuHands';
 export * from './fuPoints';
 export * from './furiten';
+export * from './kanSteps';
 export * from './levels';
 export * from './moves';
 export * from './names';

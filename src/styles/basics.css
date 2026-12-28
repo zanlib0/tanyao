@@ -189,13 +189,6 @@
   gap: var(--space-3);
 }
 
-/* Words and the tile they are about, never on two lines. */
-.kan-take {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
 /* The face-up indicator on the tile under it, which shows below. */
 .dora-stack {
   display: inline-grid;
@@ -379,31 +372,6 @@
   visibility: hidden;
 }
 
-.dead-wall {
-  --tile-width: min(2.5rem, (var(--column) - 6 * var(--space-2)) / 7);
-
-  display: grid;
-  gap: var(--space-2);
-}
-
-.dead-wall__ends {
-  display: flex;
-  justify-content: space-between;
-  color: var(--mist);
-}
-
-.basics .dead-wall ol {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.dead-wall li {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: center;
-}
-
 /* The four seats round the table, East at the bottom. */
 .basics .seats {
   --tile-width: 2.25rem;
@@ -475,32 +443,76 @@
   flex-direction: column;
 }
 
-/* Three groups of up to four in a row, where they fit. */
-.basics .basics__calls.kan-calls {
-  --tile-width: min(2rem, (var(--column) - 2 * var(--space-4) - 12px) / 13.5);
+/* Two rows of choices, the second keeping its place when a closed Kan has none. */
+.kan-choices {
+  display: grid;
+  grid-template-rows: repeat(2, minmax(2.75rem, auto));
+  gap: var(--space-2);
 }
 
-/* The three kinds of Kan, one under another to compare. */
-.kan-kinds {
-  --tile-width: min(1.75rem, var(--column) / 14);
-
-  width: 100%;
-  border-collapse: collapse;
+.kan-choices > [role='group'] {
+  display: flex;
+  gap: var(--space-1);
 }
 
-.kan-kinds :is(th, td) {
-  padding: var(--space-2) var(--space-2) var(--space-2) 0;
-  border-bottom: 1px solid var(--hairline);
-  text-align: left;
-  vertical-align: middle;
+.kan-table {
+  display: grid;
+  gap: var(--space-3);
 }
 
-.kan-kinds thead th {
+/* Both layers of the dead wall, a place beside it, and the last stack of the wall. */
+.dead-wall {
+  --tile-width: min(1.625rem, (var(--column) - 8 * var(--space-1) - var(--space-3)) / 9);
+
+  display: grid;
+  gap: var(--space-1);
+}
+
+.dead-wall__ends,
+.dead-wall__row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dead-wall__ends {
   color: var(--mist);
 }
 
-.kan-kinds .group {
+.basics .dead-wall ol {
   display: flex;
+  gap: var(--space-1);
+}
+
+.dead-wall li,
+.dead-wall__last {
+  display: grid;
+  grid-template-rows: repeat(2, calc(var(--tile-width) * 1.43 + 3px));
+  gap: 1px;
+  align-content: start;
+  justify-items: center;
+}
+
+.dead-wall__joined > * {
+  grid-row: 2;
+}
+
+/* Up to fifteen tiles, one of them sideways, and the drawn one set apart. */
+.kan-table .call-table__hand {
+  --tile-width: min(2.3rem, (var(--column) - 12px - 2 * var(--space-2)) / 15.5);
+
+  /* Room above for the added tile, and below for the mark of the drawn one. */
+  min-height: calc(var(--tile-width) * 2.3 + 10px);
+  padding-bottom: 10px;
+}
+
+/* No notes go under the discards here. */
+.kan-table .call-table .call-table__seat {
+  min-height: 0;
+}
+
+.call-table__drawn {
+  display: flex;
+  margin: 0 auto 0 var(--space-2);
 }
 
 /* A line of the strategy page's lists: words, then the tiles they are about. */

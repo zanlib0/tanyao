@@ -31,7 +31,7 @@ export const CALL_HAND_EXAMPLE: { hand: string; discard: TileKind } = {
 };
 
 /** What everyone has discarded before the tile that is taken. */
-const EARLIER_DISCARDS: Readonly<Record<Place, string>> = {
+export const EARLIER_DISCARDS: Readonly<Record<Place, string>> = {
   you: '7z1m',
   right: '7z9p',
   across: '1p9m',
@@ -45,8 +45,18 @@ export type CallStep = (typeof CALL_STEPS)[number];
 export interface TableView {
   /** Your concealed tiles. */
   readonly hand: readonly Tile[];
-  /** Your called group, once it is made. */
-  readonly group?: { readonly called: Tile; readonly own: readonly Tile[]; readonly from: Opponent };
+  /** The tile just drawn, kept apart from the hand. */
+  readonly drawn?: Tile;
+  /** Your called group, once it is made. `added` is the fourth tile of an added Kan. */
+  readonly group?: {
+    readonly called: Tile;
+    readonly own: readonly Tile[];
+    readonly from: Opponent;
+    readonly added?: Tile;
+  };
+  readonly closedKan?: readonly Tile[];
+  /** How many tiles that player had discarded before the one in the group, if more followed it. */
+  readonly gapAt?: number;
   readonly discards: Readonly<Record<Place, readonly Tile[]>>;
   /** The last tile discarded, while it still lies there. */
   readonly newest?: Tile;

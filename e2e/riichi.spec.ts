@@ -55,8 +55,8 @@ const control = (page: Page, name: string) => diagram(page).getByRole('button', 
 const picture = (page: Page) => diagram(page).getByRole('img');
 /** What a reader can see of the steps. */
 const steps = (page: Page) =>
-  diagram(page)
-    .getByRole('listitem')
+  page
+    .locator('.wall-diagram__steps li, .call-diagram__steps li')
     .evaluateAll((all) =>
       all.filter((step) => getComputedStyle(step).visibility === 'visible').map((step) => step.textContent),
     );
@@ -226,88 +226,198 @@ test('rolled again, every total is shown on its side, its words clear of each ot
   }
 });
 
-test('open and added Kan: each laid down for every player it can come from', async ({ page }) => {
+const kanDiagram = (page: Page) => page.locator('.call-diagram');
+const choice = (page: Page, name: string) => kanDiagram(page).getByRole('button', { name, exact: true });
+const seat = (page: Page, name: string) => kanDiagram(page).getByRole('group', { name, exact: true });
+/** Each place along the called group: how many tiles lie sideways there, one beyond the other. */
+const places = (page: Page) =>
+  kanDiagram(page)
+    .locator('.called-group')
+    .evaluate((group) =>
+      [...group.children].map(
+        (place) => place.querySelectorAll('.tile--sideways').length + Number(place.matches('.tile--sideways')),
+      ),
+    );
+/** The dead wall: which stacks show an indicator, which have lost their top tile, and how many tiles it holds. */
+const deadWall = (page: Page) =>
+  kanDiagram(page)
+    .getByRole('list', { name: 'Dead wall, from the break' })
+    .evaluate((list) => {
+      const stacks = [...list.children];
+      const at = (selector: string) => stacks.flatMap((stack, index) => (stack.querySelector(selector) ? [index + 1] : []));
+      return { shown: at('.tile--face'), taken: at('.call-table__gap'), tiles: list.querySelectorAll('.tile').length };
+    });
+
+test('a finished open Kan is shown before anything is pressed', async ({ page }) => {
   await page.goto('/riichi/kan');
   await expect(page.locator('main')).toContainText('The app has only closed Kan');
-  const where = (name: string) =>
-    section(page, name)
-      .locator('.kan-calls li')
-      .evaluateAll((all) =>
-        all.map((li) => ({
-          from: li.textContent,
-          // Each place along the group: a sideways tile, a pair of them, or upright.
-          places: [...li.querySelector('.group')!.children].map((child) =>
-            child.matches('.added-kan') ? child.querySelectorAll('.tile--sideways').length : Number(child.matches('.tile--sideways')),
-          ),
-        })),
-      );
-  expect(await where('Open Kan')).toEqual([
-    { from: 'From left', places: [1, 0, 0, 0] },
-    { from: 'From across', places: [0, 1, 0, 0] },
-    { from: 'From right', places: [0, 0, 0, 1] },
+  await expect(choice(page, 'Open')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
+  expect(await places(page)).toEqual([0, 1, 0, 0]);
+  expect(await deadWall(page)).toEqual({ shown: [3, 4], taken: [1], tiles: 14 });
+  expect(await steps(page)).toEqual([
+    'Across discards the fourth.',
+    'Say “Kan” and take it. Your hand is now open.',
+    'Draw a replacement tile from the dead wall. The last tile of the wall joins the dead wall.',
+    'Discard.',
+    'Turn up a new dora indicator.',
   ]);
-  expect(await where('Added Kan')).toEqual([
-    { from: 'From left', places: [2, 0, 0] },
-    { from: 'From across', places: [0, 2, 0] },
-    { from: 'From right', places: [0, 0, 2] },
-  ]);
+});
+
+for (const { kan, from, laid, hand } of [
+  { kan: 'Closed', from: null, laid: null, hand: 'Your hand stays closed.' },
+  { kan: 'Open', from: 'Left', laid: [1, 0, 0, 0], hand: 'Your hand is now open.' },
+  { kan: 'Open', from: 'Across', laid: [0, 1, 0, 0], hand: 'Your hand is now open.' },
+  { kan: 'Open', from: 'Right', laid: [0, 0, 0, 1], hand: 'Your hand is now open.' },
+  { kan: 'Added', from: 'Left', laid: [2, 0, 0], hand: 'Your hand was already open.' },
+  { kan: 'Added', from: 'Across', laid: [0, 2, 0], hand: 'Your hand was already open.' },
+  { kan: 'Added', from: 'Right', laid: [0, 0, 2], hand: 'Your hand was already open.' },
+]) {
+  test(`${kan} Kan${from ? ` from ${from}` : ''}, step by step`, async ({ page, hasTouch }) => {
+    const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
+    const mine = seat(page, 'Your hand').getByRole('img');
+    const drawn = seat(page, 'Your hand').getByRole('img', { name: /just drawn/ });
+    await page.goto('/riichi/kan');
+    await press(kan);
+    if (from) await press(from);
+    else await expect(kanDiagram(page).getByRole('group', { name: 'From', exact: true })).toHaveCount(0);
+    const height = (await kanDiagram(page).boundingBox())!.height;
+    await expect(mine).toHaveCount(kan === 'Open' ? 13 : 14);
+    await expect(drawn).toHaveCount(kan === 'Open' ? 0 : 1);
+    if (kan === 'Open') await expect(seat(page, from!).getByRole('img', { name: /newest/ })).toBeVisible();
+    expect(await deadWall(page)).toEqual({ shown: [3], taken: [], tiles: 14 });
+    expect(await steps(page)).toHaveLength(1);
+
+    await press('Next');
+    await expect(mine).toHaveCount(14);
+    await expect(drawn).toHaveCount(0);
+    if (laid) expect(await places(page)).toEqual(laid);
+    else {
+      const four = seat(page, 'Closed Kan').getByRole('img');
+      await expect(four).toHaveCount(4);
+      for (const at of [1, 2]) await expect(four.nth(at)).toHaveAccessibleName(down.name);
+    }
+    expect((await steps(page)).at(-1)).toContain(hand);
+    expect((await deadWall(page)).shown).toEqual([3]);
+
+    if (kan === 'Closed') {
+      await press('Next');
+      expect(await deadWall(page)).toEqual({ shown: [3, 4], taken: [], tiles: 14 });
+    }
+    const shown = kan === 'Closed' ? [3, 4] : [3];
+
+    await press('Next');
+    await expect(drawn).toHaveAccessibleName('(3) san-sou, just drawn');
+    await expect(mine).toHaveCount(15);
+    expect(await deadWall(page)).toEqual({ shown, taken: [1], tiles: 14 });
+    await expect(seat(page, 'Last of the wall').getByRole('img')).toHaveCount(1);
+
+    await press('Next');
+    await expect(mine).toHaveCount(14);
+    await expect(seat(page, 'You').getByRole('img').last()).toHaveAccessibleName('(North) pei, newest');
+    expect((await deadWall(page)).shown).toEqual(shown);
+
+    if (kan !== 'Closed') {
+      await press('Next');
+      expect((await deadWall(page)).shown).toEqual([3, 4]);
+    }
+    expect(await steps(page)).toHaveLength(5);
+    expect((await kanDiagram(page).boundingBox())!.height).toBe(height);
+    await press('Replay');
+    expect((await deadWall(page)).shown).toEqual([3]);
+  });
+}
+
+test('the replacement tile travels from the dead wall and turns over', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/riichi/kan');
+  await choice(page, 'Across').click();
+  await choice(page, 'Next').click();
+  const wall = kanDiagram(page).getByRole('list', { name: 'Dead wall, from the break' });
+  const before = (await wall.locator('.tile__box').first().boundingBox())!;
+  // Held as they set out.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      animation.pause();
+      return animation;
+    };
+  });
+  await choice(page, 'Next').click();
+  const box = seat(page, 'Your hand').locator('.tile--drawn .tile__box');
+  const start = (await box.boundingBox())!;
+  expect(start.x + start.width / 2).toBeCloseTo(before.x + before.width / 2, 0);
+  expect(start.y + start.height / 2).toBeCloseTo(before.y + before.height / 2, 0);
+  expect(await box.locator('.tile__body').evaluate((body) => body.getAnimations({ subtree: true }).length)).toBe(2);
 });
 
 for (const width of [360, 1280]) {
   test(`every called group stands on one line, an added tile beyond it, at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
     await page.goto('/riichi/kan');
-    const groups = await page.locator('main .group:has(.tile--sideways)').evaluateAll((all) =>
-      all.map((group) => {
-        // The added tile is the first of the two stacked; every other tile is the Pon or Kan as called.
-        const added = group.querySelector('.added-kan > :first-child .tile__box');
-        // The boxes are what is seen: a stretched tile reaches further than its picture.
-        const bottoms = [...group.querySelectorAll('.tile__box')]
-          .filter((tile) => tile !== added)
-          .map((tile) => tile.getBoundingClientRect().bottom);
-        const taken = group.querySelector('.added-kan > :last-child .tile__box');
-        return {
-          apart: Math.max(...bottoms) - Math.min(...bottoms),
-          beyond: !added || added.getBoundingClientRect().bottom <= taken!.getBoundingClientRect().top + 1,
-        };
-      }),
-    );
-    // Three open, three added, two in the table and the one robbed.
-    expect(groups).toHaveLength(9);
-    for (const { apart, beyond } of groups) {
-      expect(apart).toBeLessThanOrEqual(1);
-      expect(beyond).toBe(true);
+    const check = async (count: number) => {
+      const groups = await page.locator('main .group:has(.tile--sideways)').evaluateAll((all) =>
+        all.map((group) => {
+          // The added tile is the first of the two stacked; every other tile is the Pon or Kan as called.
+          const added = group.querySelector('.added-kan > :first-child .tile__box');
+          // The boxes are what is seen: a stretched tile reaches further than its picture.
+          const bottoms = [...group.querySelectorAll('.tile__box')]
+            .filter((tile) => tile !== added)
+            .map((tile) => tile.getBoundingClientRect().bottom);
+          const taken = group.querySelector('.added-kan > :last-child .tile__box');
+          return {
+            apart: Math.max(...bottoms) - Math.min(...bottoms),
+            beyond: !added || added.getBoundingClientRect().bottom <= taken!.getBoundingClientRect().top + 1,
+          };
+        }),
+      );
+      expect(groups).toHaveLength(count);
+      for (const { apart, beyond } of groups) {
+        expect(apart).toBeLessThanOrEqual(1);
+        expect(beyond).toBe(true);
+      }
+    };
+    // The one in the diagram and the one robbed.
+    await check(2);
+    for (const kan of ['Closed', 'Open', 'Added']) {
+      await choice(page, kan).click();
+      for (let step = 0; step < 5; step++) {
+        // Nothing runs out of the diagram, and the whole hand stands on one line.
+        const { past, uneven } = await kanDiagram(page).evaluate((root) => {
+          const right = root.getBoundingClientRect().right;
+          const bottoms = [...root.querySelectorAll('.call-table__hand .tile__box')].map((t) => t.getBoundingClientRect());
+          const line = Math.max(...bottoms.map(({ bottom }) => bottom));
+          return {
+            past: [...root.querySelectorAll('*')].filter((each) => each.getBoundingClientRect().right > right + 0.5).length,
+            uneven: bottoms.filter(({ bottom }) => line - bottom > 1).length,
+          };
+        });
+        expect(past, `${kan} ${step}`).toBe(0);
+        expect(uneven, `${kan} ${step}`).toBe(kan === 'Added' && step > 0 ? 1 : 0);
+        if (step < 4) await choice(page, 'Next').click();
+      }
     }
-    // The tile taken stays on the line that says so.
-    const [words, tile] = await page.getByText('and take', { exact: true }).evaluate((span) => {
-      const text = document.createRange();
-      text.selectNode(span.firstChild!);
-      return [text.getBoundingClientRect().toJSON(), span.querySelector('.tile')!.getBoundingClientRect().toJSON()] as DOMRect[];
-    });
-    expect(words!.right).toBeLessThanOrEqual(tile!.left);
-    expect(words!.top).toBeGreaterThan(tile!.top);
-    expect(words!.bottom).toBeLessThan(tile!.bottom);
+    await check(2);
   });
 }
 
-test('the three Kans side by side, the dead wall, robbing, Riichi and the limit', async ({ page }) => {
+test('every Kan in words, the dead wall, robbing, Riichi and the limit', async ({ page }) => {
   await page.goto('/riichi/kan');
-  await expect(section(page, 'All three').getByRole('row')).toHaveText([
-    'KanYour handNew dora',
-    'ClosedStays closedAt once',
-    'OpenOpens itAfter your discard',
-    'AddedAlready openAfter your discard',
-  ]);
-  await expect(section(page, 'All three')).toContainText('draw a replacement tile from the dead wall');
+  const making = section(page, 'Making a Kan');
+  await expect(making).toContainText('first for left, second for across, last for right');
+  await expect(making).toContainText('Every Kan counts as one triplet');
+  await expect(making).toContainText('A closed Kan leaves your hand closed');
+  await expect(making).toContainText('An open or added Kan is not a concealed triplet, and your hand is open');
   await expect(section(page, 'Open Kan')).toContainText('Ron comes first, then Pon or Kan, then Chii');
+  await expect(section(page, 'Open Kan')).toContainText('cannot call it after Riichi, or on the last discard');
+  await expect(section(page, 'Added Kan')).toContainText('the tile you just drew or one you kept, but never a discard');
   const dead = section(page, 'At the dead wall');
   await expect(dead).toContainText('from the end at the break: the top tile of stack 1');
-  await expect(dead).toContainText('the top tile of stack 4, then 5, 6 and 7');
+  await expect(dead).toContainText('the top tile of the next stack: 4, then 5, 6 and 7');
   await expect(dead).toContainText('leaves one draw fewer');
   await expect(dead).toContainText('Closed Kan: at once');
   await expect(dead).toContainText('Open or added Kan: after your discard');
-  const stacks = dead.getByRole('list', { name: 'Dead wall, from the break' }).getByRole('listitem');
-  await expect(stacks.getByRole('img', down)).toHaveCount(5);
   const rob = section(page, 'Robbing a Kan');
   await expect(rob).toContainText('a yaku worth 1 han');
   await expect(rob).toContainText('A closed Kan cannot be robbed');
@@ -416,6 +526,17 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await expect(button(page, 'Next Kan')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Kan', level: 1 })).toBeFocused();
+  // The diagram can be worked on the way, and keeps the focus.
+  for (const name of ['Closed', 'Open', 'Added', 'Left', 'Across', 'Right', 'Replay']) {
+    await page.keyboard.press('Tab');
+    await expect(choice(page, name)).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  for (let step = 0; step < 4; step++) {
+    await expect(choice(page, 'Next')).toBeFocused();
+    await page.keyboard.press('Space');
+  }
+  await expect(choice(page, 'Replay')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Next Riichi yaku')).toBeFocused();
   await page.keyboard.press('Enter');
