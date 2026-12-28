@@ -455,6 +455,10 @@
   gap: var(--space-2);
 }
 
-.strategy-source a {
+/* The sources: each link a comfortable press, with what it is for below. */
+.credits a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
   color: var(--accent);
 }

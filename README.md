@@ -38,6 +38,7 @@ Every page has an address of its own:
 | `/riichi/yaku` | the yaku Riichi adds |
 | `/riichi/game` | a whole game: the deal, counters, draws, mistakes and manners |
 | `/strategy` | a strategy guide, optional, after playing Riichi |
+| `/credits` | the sources Tanyao is based on, linked from the foot of the home screen |
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tile drill: the characters, the dragons, the winds |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
 
@@ -80,7 +81,7 @@ requests and on master. The whole `check` runs when a
 
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
-- `src/screens/`: the home screen (`Road`) and the chapters along it as data
+- `src/screens/`: the home screen (`Road`), the credits page it links to (`Credits`), the chapters along it as data
   (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
   `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame` and `Strategy`, built on `components/GuidePage`), the tile drill and the fu drill (which share
   `DrillParts`; `TypedRound` is a round answered with a number or two), and the

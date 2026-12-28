@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Link } from 'wouter';
 import { kanFaceDown } from '../components/Kans';
+import { FROM_ROAD } from '../game/session';
 import { getLevel, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { CREDITS_PATH } from './Credits';
 import { ROAD, stopName, type Chapter } from './chapters';
 
 /** What each level brings, laid out its own way. The winds sit round a table. */
@@ -62,12 +65,15 @@ export function Road({
   last: LevelId | null;
   /** The ids of the stops opened so far. */
   opened: ReadonlySet<string>;
-  /** The id of the stop the player is on the way back from, which takes the focus. */
+  /** The id of the stop, or `credits`, that the player is on the way back from, which takes the focus. */
   left: string | null;
   onOpen: (chapter: Chapter) => void;
   onPlay: (level: LevelId) => void;
 }) {
-  const back = useRef<HTMLButtonElement>(null);
+  const back = useRef<HTMLElement | null>(null);
+  const focusHere = (element: HTMLElement | null) => {
+    back.current = element;
+  };
   useLayoutEffect(() => {
     const element = back.current;
     if (!element) return;
@@ -82,7 +88,7 @@ export function Road({
   const stop = (id: string, className: string, onClick: () => void, content: ReactNode, more?: object) => (
     <li key={id}>
       <button
-        ref={id === left ? back : undefined}
+        ref={id === left ? focusHere : undefined}
         type="button"
         className={`stop ${className}`}
         onClick={onClick}
@@ -144,6 +150,16 @@ export function Road({
           </li>
         ))}
       </ol>
+      <footer className="home__foot">
+        <Link
+          ref={left === 'credits' ? focusHere : undefined}
+          className="home__credits"
+          href={CREDITS_PATH}
+          state={FROM_ROAD}
+        >
+          Credits
+        </Link>
+      </footer>
     </main>
   );
 }

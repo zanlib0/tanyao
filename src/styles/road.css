@@ -244,6 +244,30 @@ li:has(> .level) + li {
   }
 }
 
+/* Small to see, at the end of the page, with room to press. */
+.home__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.home__credits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 4.5rem;
+  min-height: 2.75rem;
+  /* The text ends where the signs' arrows do. */
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border-radius: var(--radius);
+  color: var(--mist);
+  font-size: var(--text-label);
+  touch-action: manipulation;
+}
+
+.home__credits:hover {
+  color: var(--ivory);
+}
+
 /* At the end of a guide page, a sign to the stop after it. */
 .next-stop {
   display: flex;

@@ -16,6 +16,7 @@ import {
 import { readEntry } from './game/address';
 import { NextStop } from './components/NextStop';
 import { getLevel, type LevelId } from './rules';
+import { Credits, CREDITS_PATH } from './screens/Credits';
 import { chapterAt, stopAfter, stopName, type Chapter } from './screens/chapters';
 import { Road } from './screens/Road';
 import { Table } from './screens/Table';
@@ -31,8 +32,13 @@ function useOnePressEach(screen: string | null) {
   const pressed = useRef(screen);
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
-      if (event.detail > 1 && pressed.current !== screen) event.stopPropagation();
-      else pressed.current = screen;
+      if (event.detail <= 1 || pressed.current === screen) {
+        pressed.current = screen;
+        return;
+      }
+      event.stopPropagation();
+      // Nor does it follow a link there.
+      event.preventDefault();
     };
     window.addEventListener('click', onClick, true);
     return () => window.removeEventListener('click', onClick, true);
@@ -43,17 +49,20 @@ export function App() {
   const [location, navigate] = useLocation();
   const path = location.replace(/(.)\/$/, '$1');
   const chapter = chapterAt(path);
-  const unknown = path !== '/' && !chapter;
+  const credits = path === CREDITS_PATH;
+  const unknown = path !== '/' && !chapter && !credits;
   const [round, setRound] = useState(initialRound);
   /** The stop the player is at: none on the road itself. */
   const stop = chapter?.id ?? round?.level ?? null;
-  /** The stop they were at last, where the road opens. */
-  const [left, setLeft] = useState(stop);
-  if (stop && stop !== left) setLeft(stop);
+  /** The screen off the road: a stop, or the credits, which are not one. */
+  const screen = credits ? 'credits' : stop;
+  /** The one they were at last, where the road opens. */
+  const [left, setLeft] = useState(screen);
+  if (screen && screen !== left) setLeft(screen);
   /** Going back from a page has been asked for and not yet happened. */
   const leaving = useRef(false);
   const [namesOnHover, setNamesOnHover] = useState(false);
-  useOnePressEach(stop);
+  useOnePressEach(screen);
 
   useEffect(() => {
     if (round) rememberLevel(round.level);
@@ -112,6 +121,7 @@ export function App() {
     window.history.back();
   };
 
+  if (credits) return <Credits onLeave={backToRoad} />;
   if (chapter) {
     const { Page } = chapter;
     const next = stopAfter(chapter);

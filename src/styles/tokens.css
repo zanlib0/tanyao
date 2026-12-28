@@ -29,7 +29,7 @@
 
   /*
    * One size for all text. The display size is for the name, the outcome and the points,
-   * and the label size for the boxes in the table's top row.
+   * and the label size for the boxes in the table's top row and the road's credits link.
    */
   --text: 1rem;
   --text-label: 0.6875rem;

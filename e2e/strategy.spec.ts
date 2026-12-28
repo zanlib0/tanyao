@@ -12,7 +12,7 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('building a hand, Riichi, calling, defence and push or fold, with the book credited', async ({ page }) => {
+test('building a hand, Riichi, calling, defence and push or fold', async ({ page }) => {
   await page.goto('/strategy');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Building a hand',
@@ -50,11 +50,8 @@ test('building a hand, Riichi, calling, defence and push or fold, with the book 
   await expect(defence).toContainText('suji');
   await expect(defence.getByText('Only safer:')).toHaveCount(2);
   await expect(section(page, 'Push or fold')).toContainText('fold');
-  await expect(page.getByRole('link', { name: 'Riichi Book 1' })).toHaveAttribute(
-    'href',
-    'https://riichi.wiki/Riichi_Book_1',
-  );
-  await expect(page.locator('main')).toContainText('Daina Chiba');
+  // The sources are on the credits page.
+  await expect(page.locator('main').getByRole('link')).toHaveCount(0);
   // Nothing follows it.
   await expect(page.locator('.next-stop')).toHaveCount(0);
 });
@@ -87,12 +84,10 @@ for (const width of [360, 1280]) {
   });
 }
 
-test('by keyboard: from the road to the page, to the book’s link, and back', async ({ page }) => {
+test('by keyboard: from the road to the page and back', async ({ page }) => {
   await page.goto('./');
   await button(page, 'Strategy: optional').press('Enter');
   await expect(heading(page)).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Riichi Book 1' })).toBeFocused();
   await page.goBack();
   await expect(button(page, 'Strategy: optional')).toBeFocused();
 });

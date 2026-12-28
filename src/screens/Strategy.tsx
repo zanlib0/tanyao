@@ -206,11 +206,6 @@ export function Strategy({ next, onLeave }: PageProps) {
           <Tiles notation={SAFE_IN_HAND} />
         </p>
       </Section>
-
-      <p className="strategy-source">
-        These ideas come from <a href="https://riichi.wiki/Riichi_Book_1">Riichi Book 1</a> by Daina Chiba.
-        Follow the link for more.
-      </p>
     </GuidePage>
   );
 }
