@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { parseTiles } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { kanFaceDown } from './Kans';
 import { TopBar } from './TopBar';
 
 /** A chapter to read: one column of words and pictures, with the way on at its end. */
@@ -42,25 +43,53 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 /** Pictures, not controls: read out by name, but no stops for the Tab key. */
-export function Tiles({ notation, sideways }: { notation: string; sideways?: number }) {
+export function Tiles({
+  notation,
+  sideways,
+  kan = false,
+}: {
+  notation: string;
+  sideways?: number;
+  /** Set down as a closed Kan: the two middle tiles face down. */
+  kan?: boolean;
+}) {
   return (
     <span className="group">
-      {parseTiles(notation).map((kind, index) => (
-        <Tile key={index} kind={kind} sideways={index === sideways} tabIndex={-1} />
-      ))}
+      {parseTiles(notation).map((kind, index) => {
+        const down = kan && kanFaceDown(index);
+        return (
+          <Tile
+            key={index}
+            kind={down ? undefined : kind}
+            faceDown={down}
+            sideways={index === sideways}
+            tabIndex={-1}
+          />
+        );
+      })}
     </span>
   );
 }
 
 /** A whole hand in one row, with a gap at each space. */
-export function HandRow({ notation }: { notation: string }) {
-  // Fourteen tiles need to be smaller than Baby's eleven.
-  const long = parseTiles(notation.replaceAll(' ', '')).length > 11;
+export function HandRow({
+  notation,
+  kans = false,
+}: {
+  notation: string;
+  /** Groups of four alike are closed Kans, already set down. */
+  kans?: boolean;
+}) {
+  const count = parseTiles(notation.replaceAll(' ', '')).length;
+  // Fourteen tiles need to be smaller than Baby's eleven, and a Kan makes one more.
+  const size = count > 14 ? ' hand-row--long hand-row--kan' : count > 11 ? ' hand-row--long' : '';
   return (
-    <span className={long ? 'hand-row hand-row--long' : 'hand-row'}>
-      {notation.split(' ').map((group, index) => (
-        <Tiles key={index} notation={group} />
-      ))}
+    <span className={`hand-row${size}`}>
+      {notation.split(' ').map((group, index) => {
+        const tiles = parseTiles(group);
+        const kan = kans && tiles.length === 4 && new Set(tiles).size === 1;
+        return <Tiles key={index} notation={group} kan={kan} />;
+      })}
     </span>
   );
 }

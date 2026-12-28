@@ -76,7 +76,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   rinshan: {
     explanation: "Win on a Kan's replacement tile.",
-    example: '123m 456m 789p 555s 44m',
+    example: '123m 456m 789p 5555s 44m',
   },
   iipeiko: {
     explanation: 'The same sequence twice.',
@@ -129,7 +129,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   tenhou: {
     explanation: 'Win on the first draw as East.',
-    noWinds: 'Win on your first draw.',
+    noWinds: 'Win on your first draw as dealer.',
     example: '123m 456m 789p 555s 44m',
   },
   suuankou: {

@@ -17,7 +17,7 @@ const names = (page: Page) =>
 const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
   Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
-  Family: ['Play Family'],
+  Family: ['Playing Family', 'Family yaku', 'Play Family'],
   Riichi: ['Tiles: winds', 'Fu', 'Play Riichi'],
 };
 const ALL = Object.values(PARTS).flat();
@@ -88,7 +88,6 @@ test('each page leads on to the next stop, down to every level', async ({ page }
   await page.goto('about:blank');
   await page.goto('./');
   for (const names of Object.values(PARTS)) {
-    if (names.length === 1) continue;
     await stop(page, names[0]!).click();
     for (const next of names.slice(1)) {
       await button(page, `Next ${next}`).click();

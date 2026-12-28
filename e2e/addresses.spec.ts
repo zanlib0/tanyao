@@ -19,6 +19,8 @@ const PAGES = [
   { path: '/junior', title: 'Playing Junior', opener: 'Playing Junior', set: null },
   { path: '/dora', title: 'Dora', opener: 'Dora', set: null },
   { path: '/junior/yaku', title: 'Junior yaku', opener: 'Junior yaku', set: null },
+  { path: '/family', title: 'Playing Family', opener: 'Playing Family', set: null },
+  { path: '/family/yaku', title: 'Family yaku', opener: 'Family yaku', set: null },
   { path: '/fu', title: 'Fu', opener: 'Fu', set: 'Pieces' },
   { path: '/fu/hands', title: 'Fu', opener: 'Fu', set: 'Hands' },
   { path: '/fu/points', title: 'Fu', opener: 'Fu', set: 'Points' },

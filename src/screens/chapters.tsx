@@ -6,6 +6,8 @@ import { Basics } from './Basics';
 import { Dora } from './Dora';
 import { Drill } from './Drill';
 import { Efficiency } from './Efficiency';
+import { FamilyTable } from './FamilyTable';
+import { FamilyYaku } from './FamilyYaku';
 import { FU_SETS, FuDrill } from './FuDrill';
 import { JuniorTable } from './JuniorTable';
 import { JuniorYaku } from './JuniorYaku';
@@ -58,7 +60,10 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
     { id: 'dora', name: 'Dora', paths: ['/dora'], Page: Dora },
     { id: 'junior-yaku', name: 'Junior yaku', paths: ['/junior/yaku'], Page: JuniorYaku },
   ],
-  family: [],
+  family: [
+    { id: 'playing-family', name: 'Playing Family', paths: ['/family'], Page: FamilyTable },
+    { id: 'family-yaku', name: 'Family yaku', paths: ['/family/yaku'], Page: FamilyYaku },
+  ],
   riichi: [
     {
       id: 'winds',

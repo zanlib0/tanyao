@@ -100,6 +100,10 @@
   gap: var(--space-1);
 }
 
+.hand-row--kan {
+  --tile-width: min(2.3rem, (var(--column) - 11px - 4 * var(--space-1)) / 15);
+}
+
 .basics h3 + .hand-row,
 .basics h3 + .basics__calls {
   margin-top: calc(-1 * var(--space-2));

@@ -20,11 +20,14 @@ export function YakuList({
   level,
   ids,
   open = false,
+  notes,
 }: {
   level: LevelConfig;
   ids: readonly YakuId[];
   /** Says too what each is worth in an open hand. */
   open?: boolean;
+  /** What playing it at a table needs beyond the explanation. */
+  notes?: Partial<Record<YakuId, string>>;
 }) {
   return (
     <ul className="basics__yaku">
@@ -34,8 +37,9 @@ export function YakuList({
             {YAKU_RULES[id]!.name} <span>{YAKU_RULES[id]!.han} han</span>
           </h3>
           {open && <p className="basics__open">{openValue(YAKU_RULES[id]!)}</p>}
-          <HandRow notation={yakuExample(level, id)} />
+          <HandRow notation={yakuExample(level, id)} kans />
           <p>{yakuExplanation(level, id)}</p>
+          {notes?.[id] && <p>{notes[id]}</p>}
         </li>
       ))}
     </ul>
