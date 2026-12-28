@@ -6,9 +6,7 @@ import {
   lastLevel,
   newSeed,
   openedFromRoad,
-  openedStops,
   rememberLevel,
-  rememberOpened,
   roundFromUrl,
   urlFor,
   type RoundSpec,
@@ -67,10 +65,6 @@ export function App() {
   useEffect(() => {
     if (round) rememberLevel(round.level);
   }, [round]);
-
-  useEffect(() => {
-    if (stop) rememberOpened(stop);
-  }, [stop]);
 
   // An unknown address shows the road, at its own address.
   useEffect(() => {
@@ -140,7 +134,6 @@ export function App() {
     return (
       <Road
         last={typeof window === 'undefined' ? null : lastLevel()}
-        opened={openedStops()}
         left={left}
         onOpen={({ paths }) => navigate(paths[0], { state: FROM_ROAD })}
         onPlay={play}

@@ -26,7 +26,7 @@ export interface RoundSpec {
 }
 
 const LEVEL_KEY = 'tanyao.level';
-const OPENED_KEY = 'tanyao.opened';
+const TICKED_KEY = 'tanyao.ticked';
 const testHook = () => (typeof window === 'undefined' ? undefined : window.tanyaoTest);
 
 /** The level of that name. Riichi with fu was once a level of its own. */
@@ -57,16 +57,14 @@ function remember(key: string, value: string): void {
 export const lastLevel = (): LevelId | null => levelNamed(recall(LEVEL_KEY));
 export const rememberLevel = (level: LevelId) => remember(LEVEL_KEY, level);
 
-/** The ids of the stops on the road that have been opened: a page shown, or a hand dealt. */
-export function openedStops(): Set<string> {
-  const opened = new Set(recall(OPENED_KEY)?.split(','));
-  // What was remembered before there was a road.
-  if (recall('tanyao.basics')) opened.add('basics');
-  const last = lastLevel();
-  if (last) opened.add(last);
-  return opened;
+/** The ids of the stops on the road that the player has ticked. */
+export const tickedStops = (): Set<string> => new Set(recall(TICKED_KEY)?.split(','));
+export function rememberTick(id: string, ticked: boolean): void {
+  const stops = tickedStops();
+  if (ticked) stops.add(id);
+  else stops.delete(id);
+  remember(TICKED_KEY, [...stops].join());
 }
-export const rememberOpened = (id: string) => remember(OPENED_KEY, [...openedStops().add(id)].join());
 
 /** Marks the history entry of a page opened from the road: the road is one step back. */
 export const FROM_ROAD = { fromRoad: true };

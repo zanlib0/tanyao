@@ -6,13 +6,12 @@ const road = (page: Page) => page.getByRole('list', { name: 'Levels' });
 const stops = (page: Page) => road(page).getByRole('button');
 const stop = (page: Page, name: string) => road(page).getByRole('button', { name, exact: true });
 const hand = (page: Page) => page.getByRole('group', { name: 'Your hand' });
-const opened = (page: Page) =>
-  road(page)
-    .getByRole('listitem')
-    .filter({ has: page.getByText('Opened', { exact: true }) })
-    .locator(':scope > button');
+const boxes = (page: Page) => road(page).getByRole('checkbox');
+const box = (page: Page, name: string) => road(page).getByRole('checkbox', { name: `Done: ${name}`, exact: true });
 const names = (page: Page) =>
-  opened(page).evaluateAll((all) => all.map((each) => each.getAttribute('aria-label') ?? each.textContent!.trim()));
+  road(page)
+    .getByRole('checkbox', { checked: true })
+    .evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')!.replace('Done: ', '')));
 
 const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
@@ -46,7 +45,7 @@ for (const [width, height] of [[360, 740], [740, 360], [1280, 720]] as const) {
     const boxes = await stops(page).evaluateAll((all) =>
       all.map((each) => {
         const { top, bottom, height } = each.getBoundingClientRect();
-        const marker = each.querySelector('.stop__marker')!.getBoundingClientRect();
+        const marker = each.parentElement!.querySelector('.stop__marker')!.getBoundingClientRect();
         return { top, bottom, height, middle: marker.left + marker.width / 2, level: each.matches('.level') };
       }),
     );
@@ -62,26 +61,92 @@ for (const [width, height] of [[360, 740], [740, 360], [1280, 720]] as const) {
   });
 }
 
-test('every stop opens at any time, is marked from then on, and is where ← returns', async ({ page }) => {
+test('every stop opens at any time, unticked, and is where ← returns', async ({ page }) => {
   await page.goto('./');
-  await expect(opened(page)).toHaveCount(0);
-  // Backwards, so that nothing before a stop has been opened.
-  for (const [at, name] of [...ALL].reverse().entries()) {
+  await expect(boxes(page)).toHaveCount(ALL.length);
+  for (const name of [...ALL].reverse()) {
     await stop(page, name).click();
     await button(page, 'Levels').click();
     await expect(stop(page, name)).toBeFocused();
     await expect(stop(page, name)).toBeInViewport({ ratio: 1 });
-    expect(await names(page)).toEqual(ALL.slice(ALL.length - 1 - at));
+    expect(await names(page)).toEqual([]);
   }
-  await page.reload();
-  expect(await names(page)).toEqual(ALL);
 });
 
-test('an opened stop is marked by a tick, not by colour alone', async ({ page }) => {
-  await page.goto('/fu');
+test('a click on a checkbox ticks or unticks it, opens nothing, and survives a reload', async ({ page }) => {
   await page.goto('./');
-  await expect(stop(page, 'Fu').locator('.stop__marker path')).toBeVisible();
-  await expect(stop(page, 'Basics').locator('.stop__marker path')).toHaveCount(0);
+  for (const name of ALL) await box(page, name).click();
+  expect(await names(page)).toEqual(ALL);
+  await expect(page.getByRole('heading', { name: 'Tanyao', level: 1 })).toBeVisible();
+  await box(page, 'Dora').click();
+  const rest = ALL.filter((name) => name !== 'Dora');
+  expect(await names(page)).toEqual(rest);
+  await page.reload();
+  expect(await names(page)).toEqual(rest);
+  // Opening a ticked stop leaves it ticked.
+  await stop(page, 'Fu').click();
+  await button(page, 'Levels').click();
+  expect(await names(page)).toEqual(rest);
+});
+
+test('a ticked stop is marked by a tick, not by colour alone', async ({ page }) => {
+  await page.goto('./');
+  const tick = (name: string) => box(page, name).locator('~ .stop__marker path');
+  await expect(tick('Fu')).toBeHidden();
+  await box(page, 'Fu').click();
+  await expect(tick('Fu')).toBeVisible();
+  await expect(tick('Basics')).toBeHidden();
+});
+
+test('a checkbox is reached and ticked by keyboard, and shows that it has the focus', async ({ page }) => {
+  await page.goto('./');
+  await page.keyboard.press('Tab');
+  await expect(box(page, 'Basics')).toBeFocused();
+  await expect(box(page, 'Basics')).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Space');
+  await expect(box(page, 'Basics')).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(box(page, 'Basics')).not.toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(stop(page, 'Basics')).toBeFocused();
+});
+
+test('a checkbox responds to hover', async ({ page, hasTouch }) => {
+  test.skip(hasTouch, 'needs a mouse');
+  await page.goto('./');
+  const look = () =>
+    box(page, 'Basics').evaluate((input) => {
+      const ring = getComputedStyle(input.nextElementSibling!);
+      return [getComputedStyle(input).backgroundImage, ring.stroke];
+    });
+  const still = await look();
+  await box(page, 'Basics').hover();
+  await expect.poll(look).not.toEqual(still);
+});
+
+test('at 360px each checkbox has room of its own to be pressed', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./');
+  const areas = await road(page)
+    .locator('input, button')
+    .evaluateAll((all) =>
+      all.map((each) => {
+        const { left, right, top, bottom } = each.getBoundingClientRect();
+        return { left, right, top, bottom, checkbox: each.matches('input') };
+      }),
+    );
+  for (const [at, area] of areas.entries()) {
+    if (!area.checkbox) continue;
+    expect(area.left).toBeGreaterThanOrEqual(0);
+    expect(area.right - area.left).toBeGreaterThanOrEqual(44);
+    expect(area.bottom - area.top).toBeGreaterThanOrEqual(44);
+    for (const [other, next] of areas.entries()) {
+      if (other === at) continue;
+      const apart =
+        area.right <= next.left || next.right <= area.left || area.bottom <= next.top + 0.5 || next.bottom <= area.top + 0.5;
+      expect(apart, `${at} and ${other}`).toBe(true);
+    }
+  }
 });
 
 test('each page leads on to the next stop, down to every level', async ({ page }) => {
@@ -133,17 +198,19 @@ test('a returning player has their last level at the top', async ({ page }) => {
   expect(page.url()).toMatch(/level=riichi&seed=\d+/);
 });
 
-test('what was remembered before the road counts as opened', async ({ page }) => {
+test('what was opened before there were checkboxes is not ticked', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
+    localStorage.setItem('tanyao.opened', 'basics,fu');
     localStorage.setItem('tanyao.basics', 'seen');
     localStorage.setItem('tanyao.level', 'junior');
   });
   await page.reload();
-  expect(await names(page)).toEqual(['Basics', 'Play Junior']);
+  await expect(stop(page, 'Play Junior')).toHaveAttribute('aria-current', 'true');
+  expect(await names(page)).toEqual([]);
 });
 
-test('with storage refused, the marks last until the page is closed', async ({ page }) => {
+test('with storage refused, the ticks last until the page is closed', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
       get() {
@@ -152,8 +219,8 @@ test('with storage refused, the marks last until the page is closed', async ({ p
     });
   });
   await page.goto('./');
-  await stop(page, 'Basics').click();
-  await button(page, 'Levels').click();
+  await box(page, 'Basics').click();
+  await box(page, 'Play Baby').click();
   await stop(page, 'Play Baby').click();
   await expect(hand(page)).toBeVisible();
   await button(page, 'Levels').click();
@@ -163,6 +230,10 @@ test('with storage refused, the marks last until the page is closed', async ({ p
 test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');
+  await box(page, 'Tiles: dragons').tap();
+  await expect(box(page, 'Tiles: dragons')).toBeChecked();
+  await box(page, 'Tiles: dragons').tap();
+  await expect(box(page, 'Tiles: dragons')).not.toBeChecked();
   await stop(page, 'Tiles: dragons').tap();
   await button(page, 'Next Playing Junior').tap();
   await expect(page.getByRole('heading', { name: 'Playing Junior', level: 1 })).toBeVisible();
@@ -187,6 +258,7 @@ test('a double press does nothing on the screen it opens', async ({ page }) => {
         Object.assign(element.style, {
           position: 'fixed',
           zIndex: '99',
+          margin: '0',
           left: `${box.x}px`,
           top: `${box.y}px`,
           width: `${box.width}px`,

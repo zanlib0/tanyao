@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { kanFaceDown } from '../components/Kans';
-import { FROM_ROAD } from '../game/session';
+import { FROM_ROAD, rememberTick, tickedStops } from '../game/session';
 import { getLevel, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { CREDITS_PATH } from './Credits';
@@ -43,33 +43,43 @@ function Layout({ id, step }: { id: LevelId; step: number }) {
   );
 }
 
-/** A stop's place on the road: a ring, or a disc with a tick once it has been opened. */
-function Marker({ opened }: { opened: boolean }) {
+/** A stop's checkbox, at its place on the road: a ring, or a disc with a tick once ticked. */
+function Tick({ name, ticked, onTick }: { name: string; ticked: boolean; onTick: (ticked: boolean) => void }) {
   return (
-    <svg className="stop__marker" viewBox="0 0 20 20" aria-hidden="true" data-opened={opened || undefined}>
-      <circle cx="10" cy="10" r="8.5" />
-      {opened && <path d="m6 10.3 2.8 2.8L14 7.5" />}
-    </svg>
+    <label className="stop__tick">
+      <input
+        type="checkbox"
+        aria-label={`Done: ${name}`}
+        checked={ticked}
+        onChange={(event) => onTick(event.target.checked)}
+      />
+      <svg className="stop__marker" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="8.5" />
+        <path d="m6 10.3 2.8 2.8L14 7.5" />
+      </svg>
+    </label>
   );
 }
 
 /** The home screen: the way from the first tile to full riichi, with the levels along it. */
 export function Road({
   last,
-  opened,
   left,
   onOpen,
   onPlay,
 }: {
   /** The level played last. */
   last: LevelId | null;
-  /** The ids of the stops opened so far. */
-  opened: ReadonlySet<string>;
   /** The id of the stop, or `credits`, that the player is on the way back from, which takes the focus. */
   left: string | null;
   onOpen: (chapter: Chapter) => void;
   onPlay: (level: LevelId) => void;
 }) {
+  const [ticked, setTicked] = useState(tickedStops);
+  const tick = (id: string, on: boolean) => {
+    rememberTick(id, on);
+    setTicked(tickedStops());
+  };
   const back = useRef<HTMLElement | null>(null);
   const focusHere = (element: HTMLElement | null) => {
     back.current = element;
@@ -85,8 +95,16 @@ export function Road({
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const stop = (id: string, className: string, onClick: () => void, content: ReactNode, more?: object) => (
-    <li key={id}>
+  const stop = (
+    id: Chapter['id'] | LevelId,
+    name: string,
+    className: string,
+    onClick: () => void,
+    content: ReactNode,
+    more?: object,
+  ) => (
+    <li key={id} className="road__stop">
+      <Tick name={name} ticked={ticked.has(id)} onTick={(on) => tick(id, on)} />
       <button
         ref={id === left ? focusHere : undefined}
         type="button"
@@ -94,16 +112,15 @@ export function Road({
         onClick={onClick}
         {...more}
       >
-        <Marker opened={opened.has(id)} />
         <span className="stop__sign">{content}</span>
       </button>
-      {opened.has(id) && <span className="visually-hidden">Opened</span>}
     </li>
   );
 
   const chapterStop = (chapter: Chapter) =>
     stop(
       chapter.id,
+      stopName(chapter),
       'stop--chapter',
       () => onOpen(chapter),
       <>
@@ -137,6 +154,7 @@ export function Road({
               {chapters.map(chapterStop)}
               {stop(
                 level.id,
+                stopName(level.id),
                 'level',
                 () => onPlay(level.id),
                 <>

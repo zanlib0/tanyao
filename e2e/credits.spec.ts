@@ -58,8 +58,8 @@ test('the link leads there, and ← and Back return to it, also after a reload',
       await expect(link(page)).toBeInViewport({ ratio: 1 });
     }
   }
-  // It is no stop: nothing is marked as opened.
-  await expect(page.getByText('Opened', { exact: true })).toHaveCount(0);
+  // It is no stop: it has no checkbox.
+  await expect(page.getByRole('checkbox', { name: /Credits/ })).toHaveCount(0);
 });
 
 test('by keyboard: the last thing on the road, and on to the sources', async ({ page }) => {

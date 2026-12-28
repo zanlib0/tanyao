@@ -29,7 +29,7 @@ export interface PageProps {
 }
 
 export interface Chapter {
-  /** Kept in the browser once the stop has been opened, so it must not change. */
+  /** Kept in the browser once the stop has been ticked, so it must not change. */
   id: string;
   name: string;
   /** Tells it from others of the same name. */
