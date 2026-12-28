@@ -1,0 +1,2 @@
+# Netlify: serve the app at every page's address. Files that exist are still served as themselves.
+/*  /index.html  200

@@ -18,9 +18,22 @@ npm run build      # static site in dist/, served from the root
 npm run preview    # serve the build at http://localhost:4173/
 ```
 
-A hand can be dealt again from its address, e.g.
-`/?level=riichi&seed=123`. The level is `baby`, `junior`, `family` or
-`riichi`.
+Every page has an address of its own:
+
+| Address | Page |
+| --- | --- |
+| `/` | the level picker |
+| `/?level=riichi&seed=123` | a hand, dealt again |
+| `/basics` | the basics |
+| `/tiles` | the tile drill |
+| `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
+
+The level is `baby`, `junior`, `family` or `riichi`. A new player's way to their
+first hand is `/basics?level=baby`. Any other address shows the picker.
+
+The site is deployed on Netlify, where `public/_redirects` serves the app at
+every address. Netlify serves a file that exists ahead of that rule, so the build
+must not come to hold one with a page's name, such as `tiles.html`.
 
 ## Checks
 
@@ -47,6 +60,7 @@ requests and on master. The whole `check` runs when a
   its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
   the art and the shapes the tile drill traces over it (`Tracing`).
+  `src/App.tsx` chooses between the screens by the address, with wouter.
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
   their hand in (`order`), the URL, what the browser remembers and test walls
   (`session`), what is shown after a discard that was not the best

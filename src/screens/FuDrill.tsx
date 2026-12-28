@@ -146,15 +146,26 @@ function Guide() {
 
 const ANSWERS = PIECE_FU.map((fu) => ({ name: String(fu), keys: String(fu) }));
 
-const SETS = [
-  { name: 'Pieces', about: 'What each piece of a hand is worth.' },
-  { name: 'Hands', about: 'The total of a winning hand. All are closed, with Riichi.' },
-  { name: 'Points', about: 'What a closed hand pays, from its fu and han.' },
+/** The three sets, each with an address of its own. */
+export const FU_SETS = [
+  { name: 'Pieces', path: '/fu', about: 'What each piece of a hand is worth.' },
+  { name: 'Hands', path: '/fu/hands', about: 'The total of a winning hand. All are closed, with Riichi.' },
+  { name: 'Points', path: '/fu/points', about: 'What a closed hand pays, from its fu and han.' },
 ] as const;
 
+type FuSet = (typeof FU_SETS)[number];
+
 /** Learning to count the fu of a closed hand, piece by piece and whole, then what it pays. */
-export function FuDrill({ onLeave }: { onLeave: () => void }) {
-  const [set, setSet] = useState<(typeof SETS)[number]>(SETS[0]);
+export function FuDrill({
+  set,
+  onSet,
+  onLeave,
+}: {
+  /** The set the address names. */
+  set: FuSet;
+  onSet: (set: FuSet) => void;
+  onLeave: () => void;
+}) {
   const [stage, setStage] = useState<'before' | 'round' | 'done'>('before');
 
   if (stage === 'round' && set.name === 'Hands') {
@@ -207,7 +218,7 @@ export function FuDrill({ onLeave }: { onLeave: () => void }) {
     >
       <div className="fu-sets">
         <div className="drill__sets" role="group" aria-label="Set">
-          {SETS.map((other) => (
+          {FU_SETS.map((other) => (
             <button
               key={other.name}
               type="button"
@@ -215,7 +226,7 @@ export function FuDrill({ onLeave }: { onLeave: () => void }) {
               aria-pressed={other === set}
               onClick={() => {
                 if (other === set) return;
-                setSet(other);
+                onSet(other);
                 setStage('before');
               }}
             >

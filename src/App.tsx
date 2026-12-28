@@ -1,53 +1,69 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useSearch } from 'wouter';
 import {
+  basicsAddress,
   dealFor,
+  FROM_PICKER,
   isNewPlayer,
   lastLevel,
   newSeed,
-  pageFromHistory,
+  nextAfterBasics,
+  openedFromPicker,
   rememberBasics,
   rememberLevel,
   roundFromUrl,
   urlFor,
-  type PageSpec,
+  type PageName,
   type RoundSpec,
 } from './game/session';
 import { getLevel, type LevelId } from './rules';
 import { Basics } from './screens/Basics';
 import { Drill } from './screens/Drill';
-import { FuDrill } from './screens/FuDrill';
+import { FU_SETS, FuDrill } from './screens/FuDrill';
 import { LevelPicker } from './screens/LevelPicker';
 import { Table } from './screens/Table';
 import { NamesOnHover } from './tiles/names';
 
 function initialRound(): RoundSpec | null {
-  const named = typeof window === 'undefined' ? null : roundFromUrl(window.location.search);
+  const named = typeof window === 'undefined' ? null : roundFromUrl(window.location);
   return named && { ...named, hand: 0 };
 }
 
 export function App() {
+  const [location, navigate] = useLocation();
+  const search = useSearch();
+  const path = location.replace(/(.)\/$/, '$1');
+  const fuSet = FU_SETS.find((set) => set.path === path);
+  const page: PageName | null =
+    path === '/basics' ? 'basics' : path === '/tiles' ? 'drill' : fuSet ? 'fu' : null;
+  const unknown = path !== '/' && !page;
   const [round, setRound] = useState(initialRound);
-  const [page, setPage] = useState(() =>
-    typeof window === 'undefined' ? null : pageFromHistory(),
-  );
-  /** The page last opened from the picker, where its button takes the focus back after it. */
-  const [opened, setOpened] = useState<PageSpec['name'] | null>(null);
+  /** The page just left, whose button on the picker takes the focus. */
+  const [opened, setOpened] = useState<PageName | null>(null);
   /** Going back from a page has been asked for and not yet happened. */
   const leaving = useRef(false);
   const [namesOnHover, setNamesOnHover] = useState(false);
 
   useEffect(() => {
-    if (round) rememberLevel(round.level);
-    if (page?.name === 'basics') rememberBasics();
-    window.history.replaceState(page && { page }, '', urlFor(round));
-  }, [round, page]);
+    if (!round) return;
+    rememberLevel(round.level);
+    window.history.replaceState(null, '', urlFor(round));
+  }, [round]);
+
+  useEffect(() => {
+    if (page === 'basics') rememberBasics();
+  }, [page]);
+
+  // An unknown address shows the picker, at its own address.
+  useEffect(() => {
+    if (unknown) navigate('/', { replace: true });
+  }, [unknown, navigate]);
 
   // The browser's back button leaves the table and the pages.
   useEffect(() => {
     const onPop = () => {
       leaving.current = false;
-      setPage(pageFromHistory());
-      const named = roundFromUrl(window.location.search);
+      const named = roundFromUrl(window.location);
       setRound((previous) => {
         // Still at the same hand, as on the way back from its review.
         if (previous && named?.level === previous.level && named.seed === previous.seed) {
@@ -63,45 +79,56 @@ export function App() {
   const level = round ? getLevel(round.level) : null;
   const deal = useMemo(() => (round ? dealFor(getLevel(round.level), round) : null), [round]);
 
-  const open = (next: PageSpec) => {
-    window.history.pushState({ page: next }, '', urlFor(null));
-    setPage(next);
-  };
-
-  const openFromPicker = (next: PageSpec) => {
-    open(next);
-    setOpened(next.name);
+  const openFromPicker = (name: PageName, address: string) => {
+    navigate(address, { state: FROM_PICKER });
+    setOpened(name);
   };
 
   const choose = (id: LevelId) => {
     setOpened(null);
     if (isNewPlayer()) {
-      open({ name: 'basics', next: id });
+      navigate(basicsAddress(id), { state: FROM_PICKER });
       return;
     }
     const next = { level: id, seed: newSeed(), hand: 0 };
-    window.history.pushState(null, '', urlFor(next));
+    navigate(urlFor(next));
     setRound(next);
   };
 
-  const playAfterBasics = (next: LevelId) => {
+  const playAfterBasics = (id: LevelId) => {
     // The hand takes the page's place in the history, so Back from it is the picker.
     window.scrollTo(0, 0);
-    setPage(null);
-    setRound({ level: next, seed: newSeed(), hand: 0 });
+    const next = { level: id, seed: newSeed(), hand: 0 };
+    navigate(urlFor(next), { replace: true });
+    setRound(next);
   };
 
   const backToPicker = () => {
+    // A page opened by its address has nothing of the app behind it.
+    if (!openedFromPicker()) {
+      setOpened(page);
+      navigate('/', { replace: true });
+      return;
+    }
     // Twice in a row must not go back past the picker.
     if (leaving.current) return;
     leaving.current = true;
     window.history.back();
   };
 
-  if (page?.name === 'drill') return <Drill onLeave={backToPicker} />;
-  if (page?.name === 'fu') return <FuDrill onLeave={backToPicker} />;
-  if (page) {
-    const { next } = page;
+  if (page === 'drill') return <Drill onLeave={backToPicker} />;
+  if (fuSet) {
+    return (
+      <FuDrill
+        set={fuSet}
+        // The set takes the page's place in the history, so Back is still the picker.
+        onSet={(set) => navigate(set.path, { replace: true, state: window.history.state })}
+        onLeave={backToPicker}
+      />
+    );
+  }
+  if (page === 'basics') {
+    const next = nextAfterBasics(search);
     return (
       <Basics
         play={next && getLevel(next).name}
@@ -115,9 +142,9 @@ export function App() {
       <LevelPicker
         last={typeof window === 'undefined' ? null : lastLevel()}
         onChoose={choose}
-        onBasics={() => openFromPicker({ name: 'basics', next: null })}
-        onDrill={() => openFromPicker({ name: 'drill' })}
-        onFu={() => openFromPicker({ name: 'fu' })}
+        onBasics={() => openFromPicker('basics', basicsAddress(null))}
+        onDrill={() => openFromPicker('drill', '/tiles')}
+        onFu={() => openFromPicker('fu', FU_SETS[0].path)}
         back={opened}
       />
     );
@@ -131,7 +158,7 @@ export function App() {
         onNamesOnHover={setNamesOnHover}
         onAgain={() => setRound({ level: round.level, seed: newSeed(), hand: round.hand + 1 })}
         onLevels={() => {
-          window.history.pushState(null, '', urlFor(null));
+          navigate('/');
           setRound(null);
         }}
       />

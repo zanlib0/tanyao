@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { kanFaceDown } from '../components/Kans';
-import type { PageSpec } from '../game/session';
+import type { PageName } from '../game/session';
 import { LEVELS, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 
@@ -54,7 +54,7 @@ export function LevelPicker({
   onDrill: () => void;
   onFu: () => void;
   /** The page the player is on the way back from, whose button takes the focus. */
-  back: PageSpec['name'] | null;
+  back: PageName | null;
 }) {
   return (
     <main className="picker">

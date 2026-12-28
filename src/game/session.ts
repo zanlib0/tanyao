@@ -59,19 +59,28 @@ export const rememberBasics = () => remember(BASICS_KEY, 'seen');
 /** Neither the basics page nor a hand has been seen here before. */
 export const isNewPlayer = () => lastLevel() === null && recall(BASICS_KEY) === null;
 
-/** The basics page leads to a level: none when opened from the picker. */
-export type PageSpec =
-  | { readonly name: 'basics'; readonly next: LevelId | null }
-  | { readonly name: 'drill' }
-  | { readonly name: 'fu' };
+/** The pages beside the picker and the table. */
+export type PageName = 'basics' | 'drill' | 'fu';
 
-/** A page has a history entry at the picker's address, so it survives a reload. */
-export const pageFromHistory = (): PageSpec | null => window.history.state?.page ?? null;
+/** Marks the history entry of a page opened from the picker: the picker is one step back. */
+export const FROM_PICKER = { fromPicker: true };
+export const openedFromPicker = () => window.history.state?.fromPicker === true;
+
+/** The basics page leads to the level in its address: none when opened from the picker. */
+export const basicsAddress = (next: LevelId | null) => (next ? `/basics?level=${next}` : '/basics');
+export const nextAfterBasics = (search: string) => levelNamed(new URLSearchParams(search).get('level'));
 
 export const newSeed = () => Math.floor(Math.random() * 1_000_000);
 
-/** The round named by `?level=baby&seed=123`, if it names a level. */
-export function roundFromUrl(search: string): Pick<RoundSpec, 'level' | 'seed'> | null {
+/** The round named by `/?level=baby&seed=123`, if it names a level. */
+export function roundFromUrl({
+  pathname,
+  search,
+}: {
+  pathname: string;
+  search: string;
+}): Pick<RoundSpec, 'level' | 'seed'> | null {
+  if (pathname !== '/') return null;
   const params = new URLSearchParams(search);
   const level = levelNamed(params.get('level'));
   if (!level) return null;
@@ -79,10 +88,7 @@ export function roundFromUrl(search: string): Pick<RoundSpec, 'level' | 'seed'> 
   return { level, seed: Number.isInteger(seed) ? seed : newSeed() };
 }
 
-export function urlFor(spec: RoundSpec | null): string {
-  const path = window.location.pathname;
-  return spec ? `${path}?level=${spec.level}&seed=${spec.seed}` : path;
-}
+export const urlFor = (spec: RoundSpec) => `/?level=${spec.level}&seed=${spec.seed}`;
 
 export function dealFor(level: LevelConfig, spec: RoundSpec): Deal {
   const fixed = testHook()?.deals;
