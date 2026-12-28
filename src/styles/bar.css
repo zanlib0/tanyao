@@ -1,0 +1,230 @@
+/* The top bar of every screen but the level picker. */
+
+:root {
+  --bar-tile: 1.625rem;
+  /* A box's tile (its height and depth), label, padding and border. */
+  --bar-height: calc(var(--bar-tile) * (4 / 3 + 0.09) + var(--text-label) * 1.2 + 6px);
+}
+
+/*
+ * Focus and scrolling keep clear of the pinned bar: its height, its padding and
+ * room for a focus ring. The page scrolls under it, and so does the review.
+ */
+:root:has(.topbar),
+.review {
+  scroll-padding-top: calc(var(--bar-height) + 2 * var(--space-1) + var(--space-2));
+}
+
+/*
+ * Where the bar starts, on the table and away from it: centred on the window, whether or
+ * not there is a scrollbar, so that one coming and going does not shift it.
+ */
+.table,
+.topbar__inner {
+  --bar-left: max(0px, min(50vw - 33rem, 100% - 66rem));
+}
+
+/*
+ * Away from the table: as wide and as far from the edges as the table's own bar,
+ * over a band to both edges of the screen.
+ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 11;
+  width: 100%;
+  background: var(--cloth);
+}
+
+.topbar__inner {
+  container-type: inline-size;
+  width: min(100%, 66rem);
+  margin-left: var(--bar-left);
+  padding: var(--space-1) var(--space-2);
+}
+
+/* How many questions of a round are left. */
+.bar__count {
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The top row. The sides share what the boxes leave, so the boxes are centred while
+ * there is room. It wraps only when enlarged text leaves no other way.
+ */
+.bar {
+  --bar-gap: var(--space-3);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--bar-gap);
+  /* As high with nothing in the middle as with the table's boxes, so the arrow never moves. */
+  min-height: var(--bar-height);
+  /* The review lies over the result, which is centred. */
+  text-align: left;
+}
+
+.bar__start,
+.bar__end {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+}
+
+.bar__start {
+  min-width: 2.75rem;
+}
+
+.bar__end {
+  justify-content: flex-end;
+  gap: var(--bar-gap);
+  min-width: max-content;
+}
+
+.bar__start .button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+.bar__arrow {
+  width: 1.25rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* A name with no room beside the arrow drops to a second line, which is cut off but still read out. */
+.bar__name {
+  flex: 1;
+  min-width: 0;
+  height: 1.5em;
+  overflow: hidden;
+  line-height: 1.5;
+}
+
+.bar__name::before {
+  content: '';
+  display: inline-block;
+  width: 1px;
+}
+
+.bar__name span {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.status {
+  --tile-width: var(--bar-tile);
+
+  display: flex;
+  gap: var(--space-1);
+  color: var(--mist);
+}
+
+/* A small box: what it shows, and its label beneath. */
+.status__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px;
+  border: 1px solid rgb(243 236 217 / 0.3);
+  border-radius: 0.375rem;
+}
+
+.status__label {
+  font-size: var(--text-label);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status__tiles {
+  display: flex;
+  gap: 1px;
+}
+
+/* No room for the full switch: the word is the toggle, filled while on. */
+@container (max-width: 31.99rem) {
+  .bar {
+    --bar-gap: var(--space-1);
+
+    margin-inline: -0.375rem;
+  }
+
+  .bar__start {
+    min-width: 2.25rem;
+  }
+
+  .bar__start .button {
+    width: 2.25rem;
+  }
+
+  .bar__end .button {
+    padding-inline: var(--space-1);
+  }
+
+  .bar__end .button--primary {
+    padding-inline: var(--space-4);
+  }
+
+  /* The name is shown only with room to stand clear of the boxes, which give up some of theirs. */
+  .bar__name span {
+    padding-right: var(--space-1);
+  }
+
+  .status__item {
+    padding-inline: 1px;
+  }
+
+  /* The indicators share what the rest of the row leaves. */
+  .status {
+    --tile-width: min(1.625rem, (100cqw - 16.5rem) / var(--indicators));
+
+    gap: 2px;
+  }
+
+  .bar .switch__track {
+    display: none;
+  }
+
+  .bar .switch__word {
+    padding: 0.2rem var(--space-1);
+    border: 1px solid var(--mist);
+    border-radius: 0.375rem;
+  }
+
+  .bar .switch input:checked ~ .switch__word {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--ink);
+  }
+
+  .bar .switch input:focus-visible ~ .switch__word {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+}
+
+@media (min-width: 60rem) and (min-height: 45rem) {
+  :root {
+    --bar-tile: 2rem;
+  }
+}
+
+/* A phone on its side: every row counts. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  :root {
+    --bar-tile: 1.25rem;
+  }
+
+  .topbar__inner {
+    padding-top: 0;
+  }
+}

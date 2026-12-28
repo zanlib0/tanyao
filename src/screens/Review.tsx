@@ -1,3 +1,4 @@
+import { TopBar } from '../components/TopBar';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { GroupedHand } from '../components/GroupedHand';
 import { Kans } from '../components/Kans';
@@ -293,19 +294,20 @@ export function Review({
       // Some browsers close a dialog on a second Escape whatever is asked.
       onClose={onBack}
     >
+      <TopBar
+        pinned
+        back="Back"
+        onBack={onBack}
+        title="Discards"
+        level="h2"
+        titleRef={heading}
+        titleId="review-title"
+      >
+        <button type="button" className="button button--quiet" onClick={onGuide}>
+          Guide
+        </button>
+      </TopBar>
       <div className="review__inner">
-        <header className="review__head">
-          <button type="button" className="button button--quiet" onClick={onBack}>
-            Back
-          </button>
-          <h2 id="review-title" ref={heading} tabIndex={-1}>
-            Discards
-          </h2>
-          <button type="button" className="button button--quiet" onClick={onGuide}>
-            Guide
-          </button>
-        </header>
-
         <div className="review__top">
           {efficiency !== null && (
             <p className="efficiency">{efficiency}% efficient</p>

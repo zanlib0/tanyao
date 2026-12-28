@@ -108,87 +108,89 @@ export function TypedRound<T>({
   };
 
   return (
-    <main className="drill typed" ref={root}>
+    <>
       <RoundHead title={title} count={count} onLeave={onLeave} />
-      <div className="typed__question">
-        <div className="typed__asked">{show(asked, missed)}</div>
-        {missed ? (
-          <div className="typed__say">
-            <div id="typed-answer" className="typed__correct">{correct(asked, wrong.split(' '))}</div>
-            <button
-              ref={next}
-              type="button"
-              className="button button--primary"
-              aria-describedby="typed-answer"
-              onClick={(event) => {
-                // The second half of a double press on OK does not skip the correction.
-                if (event.detail > 1) return;
-                window.scrollTo(0, 0);
-                goOn();
+      <main className="drill typed" ref={root}>
+        <div className="typed__question">
+          <div className="typed__asked">{show(asked, missed)}</div>
+          {missed ? (
+            <div className="typed__say">
+              <div id="typed-answer" className="typed__correct">{correct(asked, wrong.split(' '))}</div>
+              <button
+                ref={next}
+                type="button"
+                className="button button--primary"
+                aria-describedby="typed-answer"
+                onClick={(event) => {
+                  // The second half of a double press on OK does not skip the correction.
+                  if (event.detail > 1) return;
+                  window.scrollTo(0, 0);
+                  goOn();
+                }}
+              >
+                Continue
+              </button>
+            </div>
+          ) : (
+            <form
+              className="typed__say"
+              data-fields={answers.length}
+              onSubmit={(event) => {
+                event.preventDefault();
+                enter();
               }}
             >
-              Continue
-            </button>
-          </div>
-        ) : (
-          <form
-            className="typed__say"
-            data-fields={answers.length}
-            onSubmit={(event) => {
-              event.preventDefault();
-              enter();
-            }}
-          >
-            {answers.map(({ label }, index) => (
-              <Fragment key={index}>
-                <label htmlFor={`typed-entry-${index}`}>{label}</label>
-                <input
-                  ref={(element) => {
-                    inputs.current[index] = element;
-                  }}
-                  id={`typed-entry-${index}`}
-                  className="typed__entry"
-                  // No keyboard opens on a phone: the keys below are there for it.
-                  inputMode="none"
-                  autoComplete="off"
-                  value={entries[index] ?? ''}
-                  onFocus={() => {
-                    current.current = index;
-                  }}
-                  onChange={(event) => change(index, event.target.value.replace(/\D/g, '').slice(0, digits))}
-                />
-              </Fragment>
-            ))}
-            {/* Without it, Enter does nothing in a form with two fields. */}
-            <button type="submit" hidden />
-            <span className="visually-hidden" aria-live="polite">
-              {pressed}
-            </span>
-          </form>
-        )}
-      </div>
-      {missed ? (
-        <div className="typed__why">{explain(asked)}</div>
-      ) : (
-        <div className="typed__keys" role="group" aria-label="Number keys">
-          {KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              className={key === 'OK' ? 'button button--primary' : 'button'}
-              aria-label={key}
-              // The focus stays in the answer, so that Enter still gives it.
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={(event) => {
-                // Nor is the second half of a double press an answer to the next question.
-                if (key !== 'OK' || event.detail < 2) press(key);
-              }}
-            >
-              {key === 'Delete' ? '⌫' : key}
-            </button>
-          ))}
+              {answers.map(({ label }, index) => (
+                <Fragment key={index}>
+                  <label htmlFor={`typed-entry-${index}`}>{label}</label>
+                  <input
+                    ref={(element) => {
+                      inputs.current[index] = element;
+                    }}
+                    id={`typed-entry-${index}`}
+                    className="typed__entry"
+                    // No keyboard opens on a phone: the keys below are there for it.
+                    inputMode="none"
+                    autoComplete="off"
+                    value={entries[index] ?? ''}
+                    onFocus={() => {
+                      current.current = index;
+                    }}
+                    onChange={(event) => change(index, event.target.value.replace(/\D/g, '').slice(0, digits))}
+                  />
+                </Fragment>
+              ))}
+              {/* Without it, Enter does nothing in a form with two fields. */}
+              <button type="submit" hidden />
+              <span className="visually-hidden" aria-live="polite">
+                {pressed}
+              </span>
+            </form>
+          )}
         </div>
-      )}
-    </main>
+        {missed ? (
+          <div className="typed__why">{explain(asked)}</div>
+        ) : (
+          <div className="typed__keys" role="group" aria-label="Number keys">
+            {KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={key === 'OK' ? 'button button--primary' : 'button'}
+                aria-label={key}
+                // The focus stays in the answer, so that Enter still gives it.
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={(event) => {
+                  // Nor is the second half of a double press an answer to the next question.
+                  if (key !== 'OK' || event.detail < 2) press(key);
+                }}
+              >
+                {key === 'Delete' ? '⌫' : key}
+              </button>
+            ))}
+          </div>
+        )}
+      </main>
+    </>
   );
 }

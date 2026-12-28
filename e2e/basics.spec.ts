@@ -51,7 +51,8 @@ test('the basics open again from the picker, and lead back to it', async ({ page
   await open.focus();
   await page.keyboard.press('Enter');
   await expect(basics(page)).toBeFocused();
-  await page.keyboard.press('Tab');
+  // The arrow comes before the title.
+  await page.keyboard.press('Shift+Tab');
   await expect(page.getByRole('button', { name: 'Levels' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(open).toBeFocused();

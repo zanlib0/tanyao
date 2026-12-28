@@ -226,7 +226,7 @@ test('a tracing lies exactly over the art, in full view on a tile large enough t
     await expect(page.locator('#drill-answer')).toBeInViewport({ ratio: 1 });
     await check();
     // Focus on Continue must not scroll the tile under the header, which stays at the top.
-    const header = (await page.locator('.drill__head').boundingBox())!;
+    const header = (await page.locator('.topbar').boundingBox())!;
     const tile = (await page.locator('.drill__asked .tile').boundingBox())!;
     expect(tile.y).toBeGreaterThanOrEqual(header.y + header.height);
     expect(tile.y + tile.height).toBeLessThanOrEqual(height);

@@ -1,5 +1,6 @@
 /** What the drills share: the page before a round, and the round itself. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { TopBar } from '../components/TopBar';
 import { newSeed } from '../game/session';
 import { askAgain, createRandom, type Random } from '../rules';
 
@@ -24,20 +25,14 @@ export function DrillIntro({
   }, []);
 
   return (
-    <main className="drill">
-      <header className="drill__head">
-        <h1 ref={heading} tabIndex={-1}>
-          {title}
-        </h1>
+    <>
+      <TopBar pinned title={title} titleRef={heading} onBack={onLeave}>
         <button type="button" className="button button--primary" onClick={onStart}>
           {start}
         </button>
-        <button type="button" className="button button--quiet" onClick={onLeave}>
-          Levels
-        </button>
-      </header>
-      {children}
-    </main>
+      </TopBar>
+      <main className="drill">{children}</main>
+    </>
   );
 }
 
@@ -91,13 +86,16 @@ export function useQuestions<T>(
 /** The top of a round, with how many questions are left. */
 export function RoundHead({ title, count, onLeave }: { title: string; count: number; onLeave: () => void }) {
   return (
-    <header className="drill__head">
-      <h1>{title}</h1>
-      <span role="status">{count} left</span>
-      <button type="button" className="button button--quiet" onClick={onLeave}>
-        Levels
-      </button>
-    </header>
+    <TopBar
+      pinned
+      title={title}
+      onBack={onLeave}
+      status={
+        <span className="bar__count" role="status">
+          {count} left
+        </span>
+      }
+    />
   );
 }
 
@@ -161,49 +159,51 @@ export function DrillRound<T>({
   });
 
   return (
-    <main className="drill drill--round">
+    <>
       <RoundHead title={title} count={count} onLeave={onLeave} />
-      <div className="drill__question">
-        <div className="drill__asked">{show(asked, missed)}</div>
-        <div className="drill__say">
-          {missed ? (
-            <>
-              <p id="drill-answer">{correct(asked, wrong)}</p>
-              <button
-                ref={next}
-                type="button"
-                className="button button--primary"
-                aria-describedby="drill-answer"
-                onClick={goOn}
-              >
-                Continue
-              </button>
-            </>
-          ) : (
-            <h2 ref={question} tabIndex={-1}>
-              {prompt}
-            </h2>
-          )}
+      <main className="drill drill--round">
+        <div className="drill__question">
+          <div className="drill__asked">{show(asked, missed)}</div>
+          <div className="drill__say">
+            {missed ? (
+              <>
+                <p id="drill-answer">{correct(asked, wrong)}</p>
+                <button
+                  ref={next}
+                  type="button"
+                  className="button button--primary"
+                  aria-describedby="drill-answer"
+                  onClick={goOn}
+                >
+                  Continue
+                </button>
+              </>
+            ) : (
+              <h2 ref={question} tabIndex={-1}>
+                {prompt}
+              </h2>
+            )}
+          </div>
         </div>
-      </div>
-      <div className="drill__answers" role="group" aria-label="Answers" data-count={answers.length}>
-        {answers.map(({ name, keys }) => (
-          <button
-            key={name}
-            type="button"
-            className="button"
-            disabled={missed}
-            data-right={(missed && name === answerTo(asked)) || undefined}
-            aria-keyshortcuts={keys.length === 1 ? keys : undefined}
-            onClick={(event) => {
-              // The second half of a double press is not an answer to the next question.
-              if (event.detail < 2) answer(name);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-    </main>
+        <div className="drill__answers" role="group" aria-label="Answers" data-count={answers.length}>
+          {answers.map(({ name, keys }) => (
+            <button
+              key={name}
+              type="button"
+              className="button"
+              disabled={missed}
+              data-right={(missed && name === answerTo(asked)) || undefined}
+              aria-keyshortcuts={keys.length === 1 ? keys : undefined}
+              onClick={(event) => {
+                // The second half of a double press is not an answer to the next question.
+                if (event.detail < 2) answer(name);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </main>
+    </>
   );
 }

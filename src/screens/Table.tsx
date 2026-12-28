@@ -5,6 +5,7 @@ import { Kans } from '../components/Kans';
 import { NamesSwitch } from '../components/NamesSwitch';
 import { Piece } from '../components/Piece';
 import { Reference } from '../components/Reference';
+import { TopBar } from '../components/TopBar';
 import { moveTo, reconcile } from '../game/order';
 import { useFeedback } from '../game/useFeedback';
 import { useRound } from '../game/useRound';
@@ -156,58 +157,44 @@ export function Table({
         if (event.repeat && event.key === 'Enter') event.preventDefault();
       }}
     >
-      <header className="bar">
-        <div className="bar__start">
-          <button
-            type="button"
-            className="button button--quiet"
-            aria-label="Levels"
-            onClick={onLevels}
-          >
-            <svg className="bar__arrow" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M17 10H4M9.5 4 3.5 10l6 6" />
-            </svg>
-          </button>
-          <h1 className="bar__name">
-            <span>{level.name}</span>
-          </h1>
-        </div>
-
-        <div className="status" style={{ '--indicators': indicators.length } as React.CSSProperties}>
-          {level.seats.length > 1 &&
-            (
-              [
-                ['Seat', deal.seat],
-                ['Round', ROUND_WIND],
-              ] as const
-            ).map(([label, wind]) => (
-              <div className="status__item" role="group" aria-label={`${label} wind`} key={label}>
-                <Tile kind={WIND_TILES[wind]} />
-                <span className="status__label">{label}</span>
+      <TopBar
+        title={level.name}
+        onBack={onLevels}
+        status={
+          <div className="status" style={{ '--indicators': indicators.length } as React.CSSProperties}>
+            {level.seats.length > 1 &&
+              (
+                [
+                  ['Seat', deal.seat],
+                  ['Round', ROUND_WIND],
+                ] as const
+              ).map(([label, wind]) => (
+                <div className="status__item" role="group" aria-label={`${label} wind`} key={label}>
+                  <Tile kind={WIND_TILES[wind]} />
+                  <span className="status__label">{label}</span>
+                </div>
+              ))}
+            {!over && indicators.length > 0 && (
+              <div className="status__item status__dora" role="group" aria-label="Dora indicators">
+                <div className="status__tiles">
+                  {indicators.map((tile) => (
+                    <Piece key={tile.id} tile={tile} />
+                  ))}
+                </div>
+                {/* Never just "Dora": the dora is the tile after the one shown. */}
+                <span className="status__label" aria-hidden="true">
+                  Dora &gt;
+                </span>
               </div>
-            ))}
-          {!over && indicators.length > 0 && (
-            <div className="status__item status__dora" role="group" aria-label="Dora indicators">
-              <div className="status__tiles">
-                {indicators.map((tile) => (
-                  <Piece key={tile.id} tile={tile} />
-                ))}
-              </div>
-              {/* Never just "Dora": the dora is the tile after the one shown. */}
-              <span className="status__label" aria-hidden="true">
-                Dora &gt;
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="bar__end">
-          <NamesSwitch on={namesOnHover} onChange={onNamesOnHover} />
-          <button type="button" className="button button--quiet" onClick={() => setGuide(true)}>
-            Guide
-          </button>
-        </div>
-      </header>
+            )}
+          </div>
+        }
+      >
+        <NamesSwitch on={namesOnHover} onChange={onNamesOnHover} />
+        <button type="button" className="button button--quiet" onClick={() => setGuide(true)}>
+          Guide
+        </button>
+      </TopBar>
 
       {over ? (
         <Result

@@ -117,7 +117,6 @@ test('a round by keyboard', async ({ page }) => {
   await button(page, 'Fu').focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab'); // Start
-  await page.keyboard.press('Tab'); // Levels
   await page.keyboard.press('Tab'); // Pieces
   await page.keyboard.press('Tab');
   await expect(button(page, 'Hands')).toBeFocused();
@@ -245,7 +244,7 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
           const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
           const tiles = [...document.querySelectorAll('.fu-hand .tile__box')].map((tile) => tile.getBoundingClientRect());
           return {
-            head: rect('.drill__head')!.bottom,
+            head: rect('.topbar')!.bottom,
             top: Math.min(...tiles.map((tile) => tile.top)),
             bottom: Math.max(...tiles.map((tile) => tile.bottom)),
             sides: [Math.min(...tiles.map((tile) => tile.left)), Math.max(...tiles.map((tile) => tile.right))],

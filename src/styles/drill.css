@@ -7,26 +7,7 @@
   gap: var(--space-5);
   width: min(100%, 60rem);
   margin: 0 auto;
-  padding: 0 var(--space-4) var(--space-6);
-}
-
-/* Starting and leaving stay in reach however far down the set. */
-.drill__head {
-  position: sticky;
-  top: 0;
-  z-index: 11;
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: var(--space-2) 0;
-  background: var(--cloth);
-  /* To both edges of the screen. */
-  box-shadow: 0 0 0 100vmax var(--cloth);
-  clip-path: inset(0 -100vmax);
-}
-
-.drill__head h1 {
-  margin-right: auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
 .drill__sets {
@@ -75,10 +56,7 @@
   gap: var(--space-4);
   justify-items: center;
   width: min(100%, 30rem);
-}
-
-.drill--round .drill__head {
-  width: 100%;
+  padding-top: var(--space-3);
 }
 
 /* Only a box of its own on the shortest screens. */
@@ -140,14 +118,10 @@
     --tile-width: clamp(6.25rem, 24dvh, 8.5rem);
 
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr;
     gap: var(--space-2) var(--space-5);
     width: min(100%, 48rem);
-    padding-bottom: var(--space-3);
-  }
-
-  .drill--round .drill__head {
-    grid-column: 1 / -1;
+    padding-block: var(--space-1) var(--space-3);
   }
 
   .drill__asked,
@@ -166,7 +140,7 @@
   }
 
   .drill__answers {
-    grid-row: 2 / 4;
+    grid-row: 1 / 3;
     grid-column: 2;
     align-self: start;
   }
@@ -178,7 +152,7 @@
  */
 @media (min-width: 35rem) and (max-height: 24rem) {
   .drill--round {
-    grid-template-rows: auto 1fr;
+    grid-template-rows: 1fr;
     column-gap: var(--space-4);
   }
 
@@ -211,6 +185,6 @@
   .drill__answers,
   .drill__answers[data-count='5'] {
     grid-template-columns: repeat(3, 1fr);
-    grid-row: 2;
+    grid-row: 1;
   }
 }

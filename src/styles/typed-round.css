@@ -4,10 +4,6 @@
   justify-items: center;
 }
 
-.typed .drill__head {
-  width: 100%;
-}
-
 .typed__question {
   display: grid;
   gap: var(--space-3);
@@ -97,10 +93,6 @@
     column-gap: var(--space-4);
     align-items: start;
     padding-bottom: var(--space-3);
-  }
-
-  .typed .drill__head {
-    grid-column: 1 / -1;
   }
 
   .typed__question {

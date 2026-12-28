@@ -104,8 +104,9 @@ export function App() {
     const { next } = page;
     return (
       <Basics
-        leave={next ? `Play ${getLevel(next).name}` : 'Levels'}
-        onLeave={() => (next ? playAfterBasics(next) : backToPicker())}
+        play={next && getLevel(next).name}
+        onPlay={() => next && playAfterBasics(next)}
+        onLeave={backToPicker}
       />
     );
   }

@@ -269,7 +269,7 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
         const range = document.createRange();
         const texts = [...document.querySelectorAll('.typed__say, .points-asked p, .typed__why :is(th, td, li, caption)')];
         return {
-          head: rect('.drill__head')!.bottom,
+          head: rect('.topbar')!.bottom,
           asked: rect('.points-asked')!,
           worth: rect('.points-asked__worth')!.height,
           question: rect('.typed__question')!,

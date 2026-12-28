@@ -8,23 +8,7 @@
   gap: var(--space-5) var(--space-6);
   justify-content: center;
   grid-template-columns: var(--column);
-  padding: 0 var(--space-4) var(--space-6);
-}
-
-/* The way out stays in reach however far down the page. */
-.basics__head {
-  position: sticky;
-  top: 0;
-  z-index: 11;
-  display: flex;
-  grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-2) 0;
-  background: var(--cloth);
-  /* To both edges of the screen. */
-  box-shadow: 0 0 0 100vmax var(--cloth);
-  clip-path: inset(0 -100vmax);
+  padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
 .basics section {
