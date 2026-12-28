@@ -185,6 +185,9 @@ export const COUNTER_POINTS = 300;
 /** How many counters lie on the table in the example. */
 export const COUNTERS_EXAMPLE = 2;
 
+/** The counters the guide's payments can be tried with. There can be more. */
+export const COUNTER_CHOICES: readonly number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
 /** A win's payment with counters: by self-draw the other three share them. */
 export function withCounters(payment: Payment, counters: number): Payment {
   const extra = counters * COUNTER_POINTS;

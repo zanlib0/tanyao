@@ -7,8 +7,11 @@ import {
   chartPlace,
   dealFuPoints,
   fewestHan,
+  fuChoices,
   GUIDE_SELF_DRAW,
+  hanChoices,
   paidFor,
+  possibleHand,
   ronPoints,
   scoreOfPoints,
   type FuPoints,
@@ -93,7 +96,7 @@ test('no question has fu and han that a closed hand cannot have', () => {
 });
 
 // Dora can add any number of han to these.
-test.each<[number, FuPoints['won'], number, string, TileKind, boolean]>([
+test.each<[number, FuPoints['won'], number, string, TileKind, boolean, TileKind?]>([
   [20, 'self-draw', 2, '234m567m345p789s22p', '2m', false],
   [25, 'self-draw', 3, '2277s115588p44m66z', '6z', false],
   [25, 'ron', 2, '2277s115588p44m66z', '6z', false],
@@ -103,9 +106,14 @@ test.each<[number, FuPoints['won'], number, string, TileKind, boolean]>([
   [40, 'ron', 1, '234m567m345p789s55z', '2m', true],
   [50, 'self-draw', 1, '111m999p345p678s55z', '4p', false],
   [50, 'ron', 1, '111m999p345p678s55z', '3p', true],
-])('%i fu by %s can have as few as %i han', (fu, won, han, tiles, winning, riichi) => {
+  [60, 'self-draw', 1, '345p678s234s22p', '2s', false, '1m'],
+  [60, 'ron', 1, '111m999p345p999s55z', '9s', true],
+  [70, 'self-draw', 1, '999p345p678s22p', '3p', false, '1m'],
+  [70, 'ron', 1, '345p678s234s22p', '2s', true, '1m'],
+])('%i fu by %s can have as few as %i han', (fu, won, han, tiles, winning, riichi, kan) => {
   const context = { selfDrawn: won === 'self-draw', riichi, seat: 'south' } as const;
-  const score = scoreHand({ concealed: parseTiles(tiles) }, winning, context, getLevel('riichi'))!;
+  const hand = { concealed: parseTiles(tiles), kans: kan ? [kan] : [] };
+  const score = scoreHand(hand, winning, context, getLevel('riichi'))!;
   expect(score).toMatchObject({ han, fu: { total: fu } });
   expect(fewestHan(fu, won)).toBe(han);
 });
@@ -181,6 +189,71 @@ test.each<[string, FuPoints, ReturnType<typeof chartPlace>]>([
   ],
 ])('the place of %s', (_, hand, place) => {
   expect(chartPlace(hand)).toEqual(place);
+});
+
+const ALL_FU = [20, 25, 30, 40, 50, 60, 70];
+const ALL_HAN = [1, 2, 3, 4, 5, 6, 8, 11, 13];
+
+test.each<[FuPoints['won'], number, number[]]>([
+  ['self-draw', 1, [30, 40, 50, 60, 70]],
+  ['self-draw', 2, [20, 30, 40, 50, 60, 70]],
+  ['self-draw', 3, ALL_FU],
+  ['self-draw', 4, ALL_FU],
+  ['self-draw', 5, []],
+  ['self-draw', 13, []],
+  ['ron', 1, [30, 40, 50, 60, 70]],
+  ['ron', 2, [25, 30, 40, 50, 60, 70]],
+  ['ron', 4, [25, 30, 40, 50, 60, 70]],
+  ['ron', 5, []],
+])('by %s with %i han, the fu to choose from are %j', (won, han, fu) => {
+  expect(fuChoices({ han, won })).toEqual(fu);
+});
+
+test.each<[FuPoints['won'], number, number, number[]]>([
+  ['self-draw', 20, 2, ALL_HAN.slice(1)],
+  ['self-draw', 25, 3, ALL_HAN.slice(2)],
+  ['self-draw', 30, 1, ALL_HAN],
+  ['ron', 25, 2, ALL_HAN.slice(1)],
+  ['ron', 70, 1, ALL_HAN],
+  // The fu were given up at 5 han, so they rule nothing out.
+  ['self-draw', 25, 5, ALL_HAN],
+])('by %s with %i fu and %i han, the han to choose from are %j', (won, fu, han, choices) => {
+  expect(hanChoices({ fu, han, won })).toEqual(choices);
+});
+
+test('no choice leads from a hand that can be to one that cannot', () => {
+  const start: FuPoints = { fu: 30, han: 3, seat: 'south', won: 'self-draw' };
+  const id = ({ fu, han, won }: FuPoints) => `${fu}/${han} ${won}`;
+  const reached = new Map([[id(start), start]]);
+  // A Map also goes over what is added on the way.
+  for (const hand of reached.values()) {
+    const { fu, han, won } = hand;
+    if (han < 5) {
+      expect(han, id(hand)).toBeGreaterThanOrEqual(fewestHan(fu, won) ?? Infinity);
+      expect(fuChoices(hand), id(hand)).toContain(fu);
+    }
+    expect(hanChoices(hand), id(hand)).toContain(han);
+    for (const next of [
+      ...fuChoices(hand).map((other) => ({ ...hand, fu: other })),
+      ...hanChoices(hand).map((other) => ({ ...hand, han: other })),
+      { ...hand, won: won === 'ron' ? 'self-draw' : 'ron' } as const,
+    ]) {
+      const possible = possibleHand(next);
+      // Only the fu give way.
+      expect({ ...possible, fu: 0 }).toEqual({ ...next, fu: 0 });
+      reached.set(id(possible), possible);
+    }
+  }
+  // Every one that can be, up to 4 han, is reached.
+  const upTo4 = [...reached.values()].filter(({ han }) => han < 5);
+  expect(upTo4).toHaveLength(2 * 5 * 4 + 3 + 2 + 3);
+});
+
+test('a hand that cannot be won the other way has 30 fu instead', () => {
+  const hand = { seat: 'south' } as const;
+  expect(possibleHand({ ...hand, fu: 20, han: 2, won: 'ron' }).fu).toBe(30);
+  expect(possibleHand({ ...hand, fu: 25, han: 2, won: 'self-draw' }).fu).toBe(30);
+  expect(possibleHand({ ...hand, fu: 25, han: 3, won: 'self-draw' }).fu).toBe(25);
 });
 
 test('a round follows from its seed', () => {

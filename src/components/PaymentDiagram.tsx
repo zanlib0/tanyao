@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
-import { usePay } from '../motion/pay';
 import { hanWin } from '../rules';
 import { HanTable } from './HanTable';
-import { PaymentTable } from './PaymentTable';
+import { PaymentTable, PayStep } from './PaymentTable';
 
 /** The best hand Baby has, won by Tsumo. */
 const EXAMPLE_HAN = 3;
@@ -13,7 +12,6 @@ export function PaymentDiagram() {
   const [ron, setRon] = useState(false);
   const [paid, setPaid] = useState(true);
   const root = useRef<HTMLDivElement>(null);
-  const pay = usePay(root);
 
   return (
     <div className="pay-diagram" ref={root}>
@@ -42,16 +40,7 @@ export function PaymentDiagram() {
           ))}
         </span>
         <PaymentTable win={hanWin(han, ron ? 'across' : undefined)} paid={paid} />
-        <button
-          type="button"
-          className="button pay-diagram__step"
-          onClick={() => {
-            if (!paid) pay();
-            setPaid(!paid);
-          }}
-        >
-          {paid ? 'Replay' : 'Next'}
-        </button>
+        <PayStep root={root} paid={paid} onPaid={setPaid} />
       </div>
     </div>
   );

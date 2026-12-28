@@ -94,15 +94,37 @@ export function chartPlace(hand: FuPoints): ChartPlace {
 export const GUIDE_SELF_DRAW: FuPoints = { fu: 30, han: 3, seat: 'south', won: 'self-draw' };
 
 /**
- * The fewest han a closed hand of these fu can have; null if there is none. A
+ * The fewest han a hand of these fu can have; null if there is none. A closed
  * self-draw always has Menzen Tsumo, 20 fu is Pinfu by self-draw, and 25 is
- * Seven Pairs, which is 2 han of its own.
+ * Seven Pairs, which is 2 han of its own. An open hand has at least 30 fu.
  */
 export function fewestHan(fu: number, won: FuPoints['won']): number | null {
   if (fu === 20) return won === 'ron' ? null : 2;
   if (fu === 25) return won === 'ron' ? 2 : 3;
   return 1;
 }
+
+/** What the guide's payments can be tried with. More fu take a Kan or two and are rare. */
+const TRIED_FU: readonly number[] = [20, 25, 30, 40, 50, 60, 70];
+/** The lowest han of each step of what a hand is worth. */
+const TRIED_HAN: readonly number[] = [...CHART_HAN, ...CHART_LIMITS];
+
+const canBe = (fu: number, han: number, won: FuPoints['won']): boolean => {
+  const fewest = fewestHan(fu, won);
+  return fewest !== null && han >= fewest;
+};
+
+/** The fu a hand of `han` can have. None from 5 han, where they play no part. */
+export const fuChoices = ({ han, won }: Pick<FuPoints, 'han' | 'won'>): number[] =>
+  han >= LIMIT_HAN ? [] : TRIED_FU.filter((fu) => canBe(fu, han, won));
+
+/** The han a hand can have: any from 5 han, otherwise those its fu allow. */
+export const hanChoices = ({ fu, han, won }: Pick<FuPoints, 'fu' | 'han' | 'won'>): number[] =>
+  TRIED_HAN.filter((other) => han >= LIMIT_HAN || canBe(fu, other, won));
+
+/** The same hand, but with 30 fu if its own cannot go with its han or the way it is won. */
+export const possibleHand = (hand: FuPoints): FuPoints =>
+  hand.han >= LIMIT_HAN || canBe(hand.fu, hand.han, hand.won) ? hand : { ...hand, fu: 30 };
 
 const SEATS = Object.keys(WIND_TILES) as Wind[];
 const OTHERS = SEATS.filter((seat) => seat !== ROUND_WIND);

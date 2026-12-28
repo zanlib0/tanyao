@@ -82,7 +82,7 @@ export function FuGuide() {
         <Worth label="Hand" rows={counted} />
         <p>From 5 han, ignore the fu:</p>
         <Worth label="Limit" rows={limits} />
-        <PayRules />
+        <PayRules example />
       </section>
     </>
   );

@@ -9,7 +9,7 @@
   padding: 0 var(--space-3);
 }
 
-.pay-diagram [aria-pressed='true'] {
+:is(.pay-diagram, .fu-pay) [aria-pressed='true'] {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--accent);
@@ -69,6 +69,68 @@
 
 .pay-diagram .pay-diagram__step {
   min-width: 6rem;
+}
+
+/* A win with fu: its numbers, how it was won and by whom, then who pays. */
+.fu-pay {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fu-pay__numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 22rem;
+}
+
+.fu-pay__numbers label {
+  display: grid;
+  line-height: 1.25;
+}
+
+.fu-pay__numbers select {
+  width: 100%;
+  padding: 0 var(--space-3);
+}
+
+.fu-pay__numbers option {
+  background: var(--cloth);
+}
+
+.fu-pay__numbers select:disabled {
+  border-style: dashed;
+  color: var(--mist);
+  opacity: 1;
+  cursor: default;
+}
+
+.fu-pay__choices,
+.fu-pay__choices > [role='group'] {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.fu-pay__choices > [role='group'] {
+  gap: var(--space-1);
+}
+
+/* All four on one line of the narrowest phone: the words are 11.5rem wide, and the gaps and borders 2rem. */
+.fu-pay__choices .button {
+  padding: 0 min(var(--space-3), (var(--column) - 13.5rem) / 8);
+}
+
+/* The button is in the corner nobody sits at. */
+.fu-pay__win {
+  position: relative;
+}
+
+.fu-pay .pay-diagram__step {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 5rem;
+  padding: 0 var(--space-2);
 }
 
 /* Everyone where they sit. */

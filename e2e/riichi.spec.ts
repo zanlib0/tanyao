@@ -575,15 +575,10 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await page.goto('/riichi/game');
   await expect(page.locator('main')).toContainText('The app scores each hand on its own');
   await expect(section(page, 'Points')).toContainText('starts with 25,000');
-  await expect(section(page, 'East is paid and pays more').getByRole('row')).toHaveText([
-    'WinnerWorth',
-    'South3,900',
-    'East5,800',
-  ]);
   for (const rule of [
-    'Ron: the discarder pays it all.',
-    'Tsumo: East pays half and the others a quarter each. When you are East, all three split it equally.',
-    'rounded up to the next 100. So a 3,900 hand collects 4,000: 2,000 from East and 1,000 from each of the others.',
+    '30 fu and 3 han are worth 3,900 to South and 5,800 to East.',
+    'Ron: the discarder pays it all. East pays nothing extra for discarding.',
+    'Tsumo: East pays half and the others a quarter each. When you are East, all three split it equally. Each payment is rounded up to the next 100.',
   ]) {
     await expect(section(page, 'East is paid and pays more')).toContainText(rule);
     await expect(page.getByText(rule)).toHaveCount(1);
@@ -604,8 +599,7 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   ]);
   const counters = section(page, 'Counters');
   await expect(counters).toContainText('adds 300 to the next win: all from the discarder by Ron, or 100 from each player by Tsumo');
-  await expect(counters).toContainText('Ron: 3,900 + 600 = 4,500');
-  await expect(counters).toContainText('East pays 2,200 and the others 1,200 each, 4,600 in all');
+  await expect(counters).toContainText('A win by anyone but East clears the counters');
   const draw = section(page, 'After a draw');
   await expect(draw).toContainText('Ready players show their hands');
   await expect(draw).toContainText('the ready players share 3,000 points');
@@ -630,11 +624,234 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await expect(page.locator('main')).not.toContainText(/abort/i);
 });
 
+const payments = (page: Page) => page.locator('.fu-pay');
+const number = (page: Page, name: string) => payments(page).getByRole('combobox', { name, exact: true });
+const press = (page: Page, name: string) => payments(page).getByRole('button', { name, exact: true });
+const numbers = (page: Page) =>
+  Promise.all(['Fu', 'Han', 'Counters'].map((name) => number(page, name).locator('option:checked').innerText()));
+/** What each player's place says, line by line. */
+const paidBy = async (page: Page) =>
+  Object.fromEntries(
+    await payments(page)
+      .locator('.pay-table__seat')
+      .evaluateAll((all) =>
+        all.map((one) => [
+          one.getAttribute('aria-label')!,
+          [...one.children].map((line) => line.textContent.trim()).filter(Boolean).join(': '),
+        ]),
+      ),
+  );
+const PAID_EXAMPLE = {
+  North: 'North: −1,000 −200',
+  East: 'East: −2,000 −200',
+  West: 'West: −1,000 −200',
+  You: 'You win as South, worth 3,900: +4,000 +600 for counters',
+};
+
+test('who pays what: a paid Tsumo with counters is shown before anything is pressed', async ({ page }) => {
+  await page.goto('/riichi/game');
+  expect(await numbers(page)).toEqual(['30', '3', '2']);
+  await expect(payments(page).locator('[aria-pressed="true"]')).toHaveText(['Tsumo', 'South']);
+  expect(await paidBy(page)).toEqual(PAID_EXAMPLE);
+});
+
+for (const { name, pick, by, winner, worth, paid } of [
+  {
+    name: 'a Ron, without counters',
+    pick: { Fu: '40', Han: '2', Counters: '0' },
+    by: 'Ron',
+    winner: 'South',
+    worth: { North: 'North discards', East: 'East', West: 'West', You: 'You win as South, worth 2,600' },
+    paid: { North: 'North discards: −2,600', East: 'East: 0', West: 'West: 0', You: 'You win as South, worth 2,600: +2,600' },
+  },
+  {
+    name: 'the most there is to show, a Ron by East',
+    pick: { Han: '13+', Counters: '9' },
+    by: 'Ron',
+    winner: 'East',
+    worth: { West: 'West discards', North: 'North', South: 'South', You: 'You win as East, worth 48,000' },
+    paid: {
+      West: 'West discards: −48,000 −2,700',
+      North: 'North: 0',
+      South: 'South: 0',
+      You: 'You win as East, worth 48,000: +48,000 +2,700 for counters',
+    },
+  },
+  {
+    name: 'a Tsumo by East, with a counter',
+    pick: { Han: '13+', Counters: '1' },
+    by: 'Tsumo',
+    winner: 'East',
+    worth: { West: 'West', North: 'North', South: 'South', You: 'You win as East, worth 48,000' },
+    paid: {
+      West: 'West: −16,000 −100',
+      North: 'North: −16,000 −100',
+      South: 'South: −16,000 −100',
+      You: 'You win as East, worth 48,000: +48,000 +300 for counters',
+    },
+  },
+]) {
+  test(`who pays what: ${name}, the worth first and then the payments`, async ({ page, hasTouch }) => {
+    const push = (button: string) => (hasTouch ? press(page, button).tap() : press(page, button).click());
+    await page.goto('/riichi/game');
+    const height = (await payments(page).boundingBox())!.height;
+    for (const [label, option] of Object.entries(pick)) await number(page, label).selectOption({ label: option });
+    await push(by);
+    await push(winner);
+    expect(await paidBy(page)).toEqual(worth);
+    await push('Next');
+    expect(await paidBy(page)).toEqual(paid);
+
+    // Nothing moves, runs out of the column or is under the button.
+    const box = (await payments(page).boundingBox())!;
+    expect(box.height).toBe(height);
+    const step = (await press(page, 'Replay').boundingBox())!;
+    const pieces = await payments(page)
+      .locator('select, button, .pay-table span')
+      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+    for (const { left, right } of pieces) {
+      expect(left).toBeGreaterThanOrEqual(box.x);
+      expect(right).toBeLessThanOrEqual(box.x + box.width);
+    }
+    const across = await payments(page)
+      .locator('.pay-table__seat--across > span')
+      .evaluateAll((all) => Math.max(...all.map((one) => one.getBoundingClientRect().right)));
+    expect(across).toBeLessThan(step.x);
+
+    await push('Replay');
+    expect(await paidBy(page)).toEqual(worth);
+  });
+}
+
+test('who pays what: fu and han that cannot occur together are not offered', async ({ page }) => {
+  await page.goto('/riichi/game');
+  const offered = (name: string) => number(page, name).locator('option').allInnerTexts();
+  expect(await offered('Fu')).toEqual(['20', '25', '30', '40', '50', '60', '70']);
+  await number(page, 'Fu').selectOption('20');
+  expect(await offered('Han')).toEqual(['2', '3', '4', '5', '6–7', '8–10', '11–12', '13+']);
+  // No Ron has 20 fu.
+  await press(page, 'Ron').click();
+  expect(await numbers(page)).toEqual(['30', '3', '2']);
+  expect(await offered('Fu')).not.toContain('20');
+  await number(page, 'Fu').selectOption('25');
+  await number(page, 'Han').selectOption('2');
+  // By Tsumo, Seven Pairs has 3.
+  await press(page, 'Tsumo').click();
+  expect(await numbers(page)).toEqual(['30', '2', '2']);
+  await number(page, 'Han').selectOption('1');
+  expect(await offered('Fu')).toEqual(['30', '40', '50', '60', '70']);
+
+  await number(page, 'Han').selectOption('5');
+  await expect(number(page, 'Fu')).toBeDisabled();
+  expect(await numbers(page)).toEqual(['Any', '5', '2']);
+  await number(page, 'Han').selectOption('4');
+  await expect(number(page, 'Fu')).toBeEnabled();
+  expect(await numbers(page)).toEqual(['30', '4', '2']);
+});
+
+for (const [what, picks] of [
+  ['fu, han and counters', { Fu: '40', Han: '1', Counters: '9' }],
+  ['han that leave fu out', { Fu: '20', Han: '13', Counters: '0' }],
+] as const) {
+  test(`who pays what: after leaving and coming back, the choices and payments agree: ${what}`, async ({ page }) => {
+    const pick = async () => {
+      for (const [name, value] of Object.entries(picks)) await number(page, name).selectOption(value);
+      expect((await paidBy(page)).You).not.toContain('worth 3,900');
+    };
+    const opensAgain = async () => {
+      await expect(payments(page)).toBeVisible();
+      // A browser puts old values back only once the page has loaded.
+      await page.waitForLoadState('load');
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+      await expect(number(page, 'Fu')).toBeEnabled();
+      expect(await numbers(page)).toEqual(['30', '3', '2']);
+      expect(await paidBy(page)).toEqual(PAID_EXAMPLE);
+    };
+    await page.goto('/credits');
+    await page.goto('/riichi/game');
+
+    // The document is left each time: for a page after it, then for the one before.
+    await pick();
+    await page.goto('/fu');
+    await page.goBack();
+    await opensAgain();
+    await pick();
+    await page.goBack();
+    await page.goForward();
+    await opensAgain();
+    await pick();
+    await page.reload();
+    await opensAgain();
+
+    // Within the app the document stays.
+    await pick();
+    await button(page, 'Levels').click();
+    await button(page, 'A whole game').click();
+    await opensAgain();
+    await pick();
+    await button(page, 'Levels').click();
+    await expect(button(page, 'A whole game')).toBeVisible();
+    await page.goForward();
+    await opensAgain();
+    await pick();
+    await button(page, 'Next Play Riichi').click();
+    await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
+    // Play took the page's place, so Back is the road.
+    await page.goBack();
+    await button(page, 'A whole game').click();
+    await opensAgain();
+  });
+}
+
+test('who pays what: by keyboard, which keeps its place', async ({ page }) => {
+  await page.goto('/riichi/game');
+  await number(page, 'Fu').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(number(page, 'Fu')).toHaveValue('40');
+  await page.keyboard.press('Tab');
+  await expect(number(page, 'Han')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(number(page, 'Han')).toHaveValue('5');
+  await expect(number(page, 'Han')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(number(page, 'Counters')).toBeFocused();
+  for (const name of ['Tsumo', 'Ron', 'South', 'East', 'Next']) {
+    await page.keyboard.press('Tab');
+    await expect(press(page, name)).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(press(page, 'Replay')).toBeFocused();
+  expect((await paidBy(page)).You).toBe('You win as South, worth 8,000: +8,000 +600 for counters');
+});
+
+test('who pays what: the points and the counters travel to the winner, unless motion is reduced', async ({ page }) => {
+  const travelling = () =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .map(({ effect }) => effect as KeyframeEffect)
+        .filter(({ pseudoElement, target }) => pseudoElement === '::after' && target!.matches('.fu-pay [data-pays]'))
+        .map(({ target }) => target!.getAttribute('data-pays')),
+    );
+  await page.goto('/riichi/game');
+  await press(page, 'Replay').click();
+  await press(page, 'Next').click();
+  expect(await travelling()).toEqual([]);
+  expect(await paidBy(page)).toEqual(PAID_EXAMPLE);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await press(page, 'Replay').click();
+  await press(page, 'Next').click();
+  expect((await travelling()).sort()).toEqual(['1,000', '1,000', '2,000', '200', '200', '200']);
+});
+
 test('by keyboard and touch from Fu to a whole game and on to play', async ({ page }) => {
   await page.goto('/fu');
   await button(page, 'Next A whole game').press('Enter');
   await expect(page.getByRole('heading', { name: 'A whole game', level: 1 })).toBeFocused();
-  await page.keyboard.press('Tab');
+  // The payments come first: three numbers, two pairs of buttons and the one that pays.
+  for (let stop = 0; stop < 9; stop++) await page.keyboard.press('Tab');
   await expect(button(page, 'Next Play Riichi')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();

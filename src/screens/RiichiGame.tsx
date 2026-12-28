@@ -1,4 +1,5 @@
 import { DrawTable } from '../components/DrawTable';
+import { FuPaymentDiagram } from '../components/FuPaymentDiagram';
 import { GuidePage, Section } from '../components/GuidePage';
 import { PayRules } from '../components/PayRules';
 import { PointSticks } from '../components/PointSticks';
@@ -7,19 +8,15 @@ import {
   afterHand,
   basePoints,
   COUNTER_POINTS,
-  COUNTERS_EXAMPLE,
   DEALER_EXAMPLE,
   drawPayments,
   GAME_ROUNDS,
   MANGAN_BASE,
-  paymentFor,
   RIICHI_STICK,
   RIICHI_TILES_LEFT,
-  ronPaymentFor,
   SEATS,
   STARTING_POINTS,
   windAfterPass,
-  withCounters,
   worthOf,
   wrongWinPayment,
 } from '../rules';
@@ -31,11 +28,6 @@ const amount = (count: number, word: string) => `${points(count)}\u00a0${word}`;
 
 const { fu, han } = DEALER_EXAMPLE;
 const BASE = basePoints(fu, han, 0).points;
-const WORTH = worthOf(BASE, 'south');
-const COUNTED = {
-  ron: withCounters(ronPaymentFor(BASE, 'south'), COUNTERS_EXAMPLE),
-  tsumo: withCounters(paymentFor(BASE, 'south'), COUNTERS_EXAMPLE),
-};
 const PER_PLAYER = COUNTER_POINTS / 3;
 const WRONG = { other: wrongWinPayment('south'), east: wrongWinPayment('east') };
 /** All of the draw payments, however many are ready. */
@@ -62,29 +54,11 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="East is paid and pays more">
         <p>
-          A hand is worth about half as much again when East, the dealer, wins it. With {amount(fu, 'fu')} and{' '}
-          {amount(han, 'han')}:
+          A hand is worth about half as much again when East, the dealer, wins it. {amount(fu, 'fu')} and{' '}
+          {amount(han, 'han')} are worth {points(worthOf(BASE, 'south'))} to South and{' '}
+          {points(worthOf(BASE, 'east'))} to East.
         </p>
-        <table className="points points--wide">
-          <thead>
-            <tr>
-              <th scope="col">Winner</th>
-              <th scope="col">Worth</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">South</th>
-              <td>{points(WORTH)}</td>
-            </tr>
-            <tr>
-              <th scope="row">East</th>
-              <td>{points(worthOf(BASE, 'east'))}</td>
-            </tr>
-          </tbody>
-        </table>
         <PayRules />
-        <p>East pays nothing extra for discarding the winning tile.</p>
       </Section>
 
       <Section title="Who deals next">
@@ -125,21 +99,11 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           Each counter adds {COUNTER_POINTS} to the next win: all from the discarder by Ron, or{' '}
           {amount(PER_PLAYER, 'from')} each player by Tsumo.
         </p>
-        <p>East lays a 100-point stick on the table for each. It marks the count and is still East’s.</p>
         <p>
-          With {amount(COUNTERS_EXAMPLE, 'counters')}, South’s {points(WORTH)} hand:
+          East lays a 100-point stick on the table for each. It marks the count and is still East’s. A win by
+          anyone but East clears the counters, once it is paid.
         </p>
-        <ul className="basics__costs">
-          <li>
-            Ron: {points(WORTH)} + {COUNTERS_EXAMPLE * COUNTER_POINTS} ={' '}
-            {points(COUNTED.ron.total)}
-          </li>
-          <li>
-            Tsumo: East pays {points(COUNTED.tsumo.fromEast!)} and the others {points(COUNTED.tsumo.each)}{' '}
-            each, {points(COUNTED.tsumo.total)} in all
-          </li>
-        </ul>
-        <p>A win by anyone but East clears the counters, once it is paid.</p>
+        <FuPaymentDiagram />
       </Section>
 
       <Section title="After a draw">
