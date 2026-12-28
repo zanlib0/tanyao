@@ -83,3 +83,19 @@ test('the page is pictures with names, and its way back never scrolls away', asy
     expect(right).toBeLessThanOrEqual(width);
   }
 });
+
+test('the yaku headings stand clear of the tiles below them', async ({ page }) => {
+  await page.goto('./basics');
+  const yaku = page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) });
+  await expect(yaku).toHaveCount(3);
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 740 });
+    const gaps = await yaku.evaluateAll((all) =>
+      all.map((item) => {
+        const tops = [...item.querySelectorAll('.tile')].map((tile) => tile.getBoundingClientRect().top);
+        return Math.min(...tops) - item.querySelector('h3')!.getBoundingClientRect().bottom;
+      }),
+    );
+    for (const gap of gaps) expect(gap).toBeGreaterThan(0);
+  }
+});

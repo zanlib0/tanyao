@@ -110,6 +110,11 @@
   margin-top: calc(-1 * var(--space-2));
 }
 
+/* A yaku's entry is already set close: pulled up, its tiles would cover the heading. */
+.basics .basics__yaku h3 + .hand-row {
+  margin-top: 0;
+}
+
 /* A hand with a called group at its right. The sideways tile is wider than the others. */
 .hand-row--open {
   --tile-width: min(2.3rem, (var(--column) - 12px - 4 * var(--space-1) - var(--space-3)) / 14.5);
