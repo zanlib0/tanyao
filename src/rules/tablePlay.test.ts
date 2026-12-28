@@ -2,7 +2,16 @@ import { expect, test } from 'vitest';
 import { isComplete } from './analysis';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
+import { basePoints, paymentFor, ronPaymentFor } from './fu';
 import { openHan, scoreHand, YAKU_RULES } from './scoring';
+import {
+  afterHand,
+  COUNTERS_EXAMPLE,
+  DEALER_EXAMPLE,
+  windAfterPass,
+  withCounters,
+  wrongWinPayment,
+} from './tablePlay';
 import { CALL_EXAMPLES, CALLED_AT, drawPayments, OPEN_HAND_EXAMPLES, DISCARD_ROW, DISCARDS_EXAMPLE, POINT_STICKS, readyExampleWaits, RIICHI_STICK } from './tablePlay';
 import { calledAt, KAN_KIND_EXAMPLES, RIICHI_KAN_EXAMPLES, ROB_KAN_EXAMPLE } from './tablePlay';
 import { usefulKinds } from './distance';
@@ -225,4 +234,46 @@ test('after Riichi, one example Kan keeps the waits and the other changes them',
     expect(after.length).toBeGreaterThan(0);
     expect(after.join() === before.join()).toBe(keeps);
   }
+});
+
+const example = basePoints(DEALER_EXAMPLE.fu, DEALER_EXAMPLE.han, 0).points;
+
+test('the example hand pays East more, and takes more from East', () => {
+  expect(paymentFor(example, 'south')).toEqual({ fromEast: 2000, each: 1000, total: 4000 });
+  expect(paymentFor(example, 'east')).toEqual({ each: 2000, total: 6000 });
+  expect(ronPaymentFor(example, 'south').total).toBe(3900);
+  expect(ronPaymentFor(example, 'east').total).toBe(5800);
+});
+
+test('counters add 300 each, all from the discarder or shared by the other three', () => {
+  expect(withCounters(ronPaymentFor(example, 'south'), COUNTERS_EXAMPLE)).toEqual({
+    each: 0,
+    fromDiscarder: 4500,
+    total: 4500,
+  });
+  expect(withCounters(paymentFor(example, 'south'), COUNTERS_EXAMPLE)).toEqual({
+    fromEast: 2200,
+    each: 1200,
+    total: 4600,
+  });
+  expect(withCounters(paymentFor(example, 'east'), COUNTERS_EXAMPLE)).toEqual({ each: 2200, total: 6600 });
+});
+
+test.each([
+  ['East wins', afterHand(['east']), true, 'add'],
+  ['another wins', afterHand(['west']), false, 'clear'],
+  ['East and another win', afterHand(['south', 'east']), true, 'add'],
+  ['a draw, East ready', afterHand([], true), true, 'add'],
+  ['a draw, East not ready', afterHand([], false), false, 'add'],
+] as const)('after %s', (_, result, eastStays, counters) => {
+  expect(result).toEqual({ eastStays, counters });
+});
+
+test('when the deal passes every seat wind moves', () => {
+  expect(SEATS.map(windAfterPass)).toEqual(['north', 'east', 'south', 'west']);
+});
+
+test('a wrong win pays the others a mangan', () => {
+  expect(wrongWinPayment('south')).toEqual({ fromEast: 4000, each: 2000, total: 8000 });
+  expect(wrongWinPayment('east')).toEqual({ each: 4000, total: 12000 });
 });

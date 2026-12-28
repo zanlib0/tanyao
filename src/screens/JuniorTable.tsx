@@ -1,9 +1,9 @@
 import { CalledGroup } from '../components/CalledGroup';
+import { DrawTable } from '../components/DrawTable';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import {
   CALL_EXAMPLES,
   COPIES_PER_KIND,
-  drawPayments,
   DRILL_SETS,
   formatTiles,
   getLevel,
@@ -156,27 +156,7 @@ export function JuniorTable({ next, onLeave }: PageProps) {
           ready.
         </p>
         <p>A ready hand counts even if it is open or has no yaku.</p>
-        <table className="points points--wide">
-          <thead>
-            <tr>
-              <th scope="col">Ready players</th>
-              <th scope="col">Each gets</th>
-              <th scope="col">Each other pays</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[1, 2, 3].map((ready) => {
-              const { gets, pays } = drawPayments(ready);
-              return (
-                <tr key={ready}>
-                  <th scope="row">{ready}</th>
-                  <td>{gets.toLocaleString('en')}</td>
-                  <td>{pays.toLocaleString('en')}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <DrawTable />
         <p>If nobody or everybody is ready, nothing is paid.</p>
         <p>As in Baby, Riichi sticks stay on the table and the deal passes on.</p>
       </Section>

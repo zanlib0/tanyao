@@ -11,6 +11,7 @@ import { FamilyYaku } from './FamilyYaku';
 import { FU_SETS, FuDrill } from './FuDrill';
 import { JuniorTable } from './JuniorTable';
 import { JuniorYaku } from './JuniorYaku';
+import { RiichiGame } from './RiichiGame';
 import { RiichiKan } from './RiichiKan';
 import { RiichiTable } from './RiichiTable';
 import { RiichiYaku } from './RiichiYaku';
@@ -84,6 +85,8 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
       paths: [FU_SETS[0].path, FU_SETS[1].path, FU_SETS[2].path],
       Page: FuDrill,
     },
+    // After Fu, which says what the hands it pays are worth.
+    { id: 'riichi-game', name: 'A whole game', paths: ['/riichi/game'], Page: RiichiGame },
   ],
 };
 

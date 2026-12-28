@@ -1,10 +1,10 @@
-/** The Riichi chapter: winds, seats, the wall and the deal, Kan, and the yaku Riichi adds. */
+/** The Riichi chapter: winds, seats, the wall and the deal, Kan, the yaku Riichi adds, and a whole game. */
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
-const PATHS = ['/riichi', '/riichi/kan', '/riichi/yaku'];
+const PATHS = ['/riichi', '/riichi/kan', '/riichi/yaku', '/riichi/game'];
 const down = { name: 'face-down tile' } as const;
 
 test.beforeEach(({ page }) => {
@@ -301,4 +301,66 @@ test('by touch', async ({ page, hasTouch }) => {
   await button(page, 'Kan').tap();
   await button(page, 'Next Riichi yaku').tap();
   await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeVisible();
+});
+
+test('a whole game: what East pays, who deals next, counters, draws and the end', async ({ page }) => {
+  await page.goto('/riichi/game');
+  await expect(page.locator('main')).toContainText('The app scores each hand on its own');
+  await expect(section(page, 'Points')).toContainText('starts with 25,000');
+  await expect(section(page, 'East is paid and pays more').getByRole('row')).toHaveText([
+    'WinnerEast paysOthers each',
+    'South2,0001,000',
+    'EastNothing2,000',
+    'WinnerDiscarder pays',
+    'South3,900',
+    'East5,800',
+  ]);
+  await expect(section(page, 'East is paid and pays more')).toContainText('South wins 4,000 in all, East 6,000');
+  const next = section(page, 'Who deals next');
+  await expect(next.getByRole('row')).toHaveText([
+    'The handEast nextCounters',
+    'East winsStaysOne more',
+    'Another player winsPassesCleared',
+    'Draw, East readyStaysOne more',
+    'Draw, East not readyPassesOne more',
+  ]);
+  await expect(next.getByRole('listitem')).toHaveText([
+    'East becomes North',
+    'South becomes East',
+    'West becomes South',
+    'North becomes West',
+  ]);
+  const counters = section(page, 'Counters');
+  await expect(counters).toContainText('adds 300 to the next win');
+  await expect(counters).toContainText('Ron: 3,900 + 600 = 4,500');
+  await expect(counters).toContainText('East pays 2,200 and the others 1,200 each, 4,600 in all');
+  const draw = section(page, 'After a draw');
+  await expect(draw).toContainText('Ready players show their hands');
+  await expect(draw).toContainText('share 3,000 points');
+  await expect(draw.getByRole('row')).toHaveCount(4);
+  const riichi = section(page, 'Declaring Riichi');
+  await expect(riichi).toContainText('1,000 points');
+  await expect(riichi).toContainText('at least 4 tiles still to draw');
+  await expect(riichi).toContainText('you pay no stick');
+  await expect(section(page, 'Two winners')).toContainText('pays each of them in full');
+  await expect(section(page, 'Two winners')).toContainText('the first winner to the discarder’s right');
+  await expect(section(page, 'The end of the game')).toContainText('an East round, then a South round');
+  await expect(section(page, 'The end of the game')).toContainText('Most points wins');
+  const mistakes = section(page, 'Mistakes');
+  await expect(mistakes).toContainText('4,000 to East and 2,000 to each other player');
+  await expect(mistakes).toContainText('If you are East, 4,000 to each');
+  await expect(mistakes).toContainText('you cannot win this hand');
+  await expect(section(page, 'Say aloud').getByRole('listitem')).toHaveCount(4);
+  await expect(section(page, 'Good manners').getByRole('listitem')).not.toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(/abort/i);
+});
+
+test('by keyboard and touch from Fu to a whole game and on to play', async ({ page }) => {
+  await page.goto('/fu');
+  await button(page, 'Next A whole game').press('Enter');
+  await expect(page.getByRole('heading', { name: 'A whole game', level: 1 })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Next Play Riichi')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

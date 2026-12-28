@@ -1,5 +1,6 @@
 /** What a hand at a real table needs beyond what the app plays: the Baby sheet's rules. */
 import { usefulKinds } from './distance';
+import { basePoints, paymentFor, type Payment } from './fu';
 import { getLevel, ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
 import { WIND_TILES, type TileKind, type Wind } from './tiles';
@@ -167,3 +168,56 @@ export const WIND_TRIPLET_EXAMPLES: readonly { readonly seat: Wind; readonly win
 
 /** A ready hand that can win with Pinfu. */
 export const PINFU_EXAMPLE = '234m 567m 345p 67s 22p';
+
+/** The rounds of a game, by their round wind. */
+export const GAME_ROUNDS: readonly Wind[] = ['east', 'south'];
+
+/** The hand whose payments show what East is paid and pays. */
+export const DEALER_EXAMPLE = { fu: 30, han: 3 } as const;
+
+/** What each counter adds to the next win. */
+export const COUNTER_POINTS = 300;
+
+/** How many counters lie on the table in the example. */
+export const COUNTERS_EXAMPLE = 2;
+
+/** A win's payment with counters: by self-draw the other three share them. */
+export function withCounters(payment: Payment, counters: number): Payment {
+  const extra = counters * COUNTER_POINTS;
+  const total = payment.total + extra;
+  if (payment.fromDiscarder !== undefined) {
+    return { ...payment, fromDiscarder: payment.fromDiscarder + extra, total };
+  }
+  const share = extra / 3;
+  return {
+    each: payment.each + share,
+    ...(payment.fromEast !== undefined && { fromEast: payment.fromEast + share }),
+    total,
+  };
+}
+
+/**
+ * What a hand leads to. `winners` are the seats that won it, none after a draw,
+ * when `eastReady` says whether East's hand was ready.
+ */
+export function afterHand(
+  winners: readonly Wind[],
+  eastReady = false,
+): { eastStays: boolean; counters: 'add' | 'clear' } {
+  const draw = winners.length === 0;
+  const eastStays = draw ? eastReady : winners.includes('east');
+  return { eastStays, counters: draw || eastStays ? 'add' : 'clear' };
+}
+
+/** A player's new wind when the deal passes: South becomes East, and so on round. */
+export const windAfterPass = (seat: Wind): Wind =>
+  SEATS[(SEATS.indexOf(seat) + SEATS.length - 1) % SEATS.length]!;
+
+/** Tiles that must be left to draw for Riichi: one more turn for everyone. */
+export const RIICHI_TILES_LEFT = SEATS.length;
+
+const MANGAN_HAN = 5;
+
+/** What a wrong win costs the player in `seat`: a mangan by self-draw, the other way about. */
+export const wrongWinPayment = (seat: Wind): Payment =>
+  paymentFor(basePoints(0, MANGAN_HAN, 0).points, seat);
