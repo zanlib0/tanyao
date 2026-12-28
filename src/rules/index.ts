@@ -24,4 +24,5 @@ export * from './strategy';
 export * from './tablePlay';
 export * from './tiles';
 export * from './wall';
+export * from './wallSteps';
 export * from './yaku';

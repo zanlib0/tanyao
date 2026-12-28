@@ -24,8 +24,8 @@ import {
   DEAD_WALL_STACKS,
   dealOrder,
   PINFU_EXAMPLE,
-  rollsFor,
   SEATS,
+  sideCounts,
   SIDE_STACKS,
   STACK_TILES,
   WIND_TRIPLET_EXAMPLES,
@@ -105,8 +105,8 @@ test('the four sides of the wall hold the Riichi set exactly', () => {
 
 test('the seats run East, South, West, North, and dice count them from East as 1', () => {
   expect(SEATS).toEqual(['east', 'south', 'west', 'north']);
-  expect(SEATS.map(rollsFor)).toEqual([
-    [5, 9],
+  expect(SEATS.map((seat) => sideCounts(seat, 12))).toEqual([
+    [1, 5, 9],
     [2, 6, 10],
     [3, 7, 11],
     [4, 8, 12],

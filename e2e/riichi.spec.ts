@@ -50,59 +50,180 @@ test('seats: dice choose East, and the others follow to the right', async ({ pag
   expect(east.y).toBeGreaterThan(south.y);
 });
 
-test('the wall and the break, in words and from above', async ({ page }) => {
+const diagram = (page: Page) => page.locator('.wall-diagram');
+const control = (page: Page, name: string) => diagram(page).getByRole('button', { name, exact: true });
+const picture = (page: Page) => diagram(page).getByRole('img');
+/** What a reader can see of the steps. */
+const steps = (page: Page) =>
+  diagram(page)
+    .getByRole('listitem')
+    .evaluateAll((all) =>
+      all.filter((step) => getComputedStyle(step).visibility === 'visible').map((step) => step.textContent),
+    );
+const STEPS_OF_10 = [
+  'East rolls two dice: 10.',
+  'Count 10 sides to the right, East’s as 1: South’s.',
+  'From South’s own right, count 10 stacks. Break the wall there.',
+  'The 7 stacks before the break are the dead wall. The third is turned up after the deal.',
+  'East takes 2 stacks, then South, West and North. Go round 3 times.',
+  'Then one tile each, East first.',
+  'East takes one more. Now turn up the third stack of the dead wall: the dora indicator.',
+];
+
+test('the wall, the dead wall and the deal, in words', async ({ page }) => {
   await page.goto('/riichi');
   const wall = section(page, 'The wall');
   await expect(wall).toContainText('17 stacks, 2 tiles high');
   await expect(wall).toContainText('136 tiles');
-  await expect(wall).toContainText('East rolls two dice');
-  await expect(wall).toContainText('from the right end, as its owner sees it');
-  const whole = wall.getByRole('img', { name: /a square of four sides of 17 stacks/ });
-  await expect(whole).toHaveAccessibleName(/East: 5, 9\. South: 2, 6, 10\. West: 3, 7, 11\. North: 4, 8, 12\./);
-  await expect(whole.locator('.wall-map__stack')).toHaveCount(68);
-  const broken = wall.getByRole('img', { name: /broken on South’s side after 10 stacks/ });
-  await expect(broken.locator('.wall-map__stack--live')).toHaveCount(61);
-  await expect(broken.locator('.wall-map__stack--dead')).toHaveCount(6);
-  await expect(broken.locator('.wall-map__stack--shown')).toHaveCount(1);
-  for (const word of ['count 10', 'break', 'dead wall', 'deal']) await expect(broken).toContainText(word);
-
-  // South's side runs down the right from its owner's right: the break under the 10th stack,
-  // and the indicator third from it.
-  const tops = await broken
-    .locator('.wall-map__stack')
-    .evaluateAll((all) => all.map((s) => [s.getAttribute('class')!.split('--')[1]!, Number(s.getAttribute('y'))] as const));
-  const shown = tops.find(([kind]) => kind === 'shown')![1];
-  const dead = tops.filter(([kind]) => kind !== 'live').map(([, y]) => y);
-  expect(dead.filter((y) => y > shown)).toHaveLength(2);
-  expect(dead.filter((y) => y < shown)).toHaveLength(4);
-});
-
-test('the dead wall: 14 tiles, the indicator face up on the third stack', async ({ page }) => {
-  await page.goto('/riichi');
   const dead = section(page, 'The dead wall');
-  await expect(dead).toContainText('14 tiles');
-  await expect(dead).toContainText('7 stacks');
-  const stacks = dead.getByRole('list', { name: 'Dead wall, from the break' }).getByRole('listitem');
-  await expect(stacks).toHaveCount(7);
-  await expect(stacks.getByRole('img', down)).toHaveCount(6);
-  await expect(stacks.nth(2).getByRole('img', down)).toHaveCount(0);
-  await expect(stacks.nth(2).getByRole('img')).toHaveCount(1);
+  await expect(dead).toContainText('14 tiles, round a corner if the side runs out');
+  await expect(dead).toContainText('never drawn in turn');
+  await expect(dead).toContainText('After the deal, turn up the top tile of the third stack, counting from the break: the dora indicator');
+  await expect(dead).toContainText('The uradora indicator is the tile under it');
+  await expect(dead).toContainText('replaces the stack you set aside for dora');
+  await expect(dead).toContainText('Kans draw their replacement tiles from here');
+  const deal = section(page, 'The deal');
+  await expect(deal).toContainText('clockwise, the opposite way to the turns');
+  await expect(deal).toContainText('the top tile of a stack before the bottom one');
+  await expect(deal).toContainText('East has 14 tiles and starts by discarding, without a draw. Everyone else has 13');
+  await expect(deal).toContainText('South draws next, from where the deal stopped');
+  await expect(deal).toContainText('only the dead wall is left, the hand is a draw');
 });
 
-test('the deal: four at a time three times, then one each, and East’s extra', async ({ page }) => {
+test('a finished deal on a roll of 10 is shown before anything is pressed', async ({ page }) => {
   await page.goto('/riichi');
-  const deal = section(page, 'The deal');
-  await expect(deal).toContainText('East takes 4 tiles (2 stacks)');
-  await expect(deal).toContainText('Go round 3 times, until everyone has 12');
-  await expect(deal).toContainText('one tile each: East, South, West, North');
-  await expect(deal).toContainText('East takes one more');
-  await expect(deal).toContainText('East has 14 tiles');
-  const stacks = deal.getByRole('list', { name: 'The last stacks of the deal' }).getByRole('listitem');
-  await expect(stacks).toHaveText(['Top: EastUnder: South', 'Top: WestUnder: North', 'Top: East']);
-  // As the side's owner sees them, the deal runs from right to left.
-  const lefts = await stacks.evaluateAll((all) => all.map((each) => each.getBoundingClientRect().left));
-  expect(lefts).toEqual([...lefts].sort((a, b) => b - a));
-  await expect(deal).toContainText('right to left as that side’s owner sees them');
+  await expect(picture(page)).toHaveAccessibleName(
+    'The wall from above. A roll of 10. Broken on South’s side after 10 stacks. Dead wall: 7 stacks on South’s side. ' +
+      'Dora indicator face up. ' +
+      'East has 14 tiles, South has 13 tiles, West has 13 tiles, North has 13 tiles.',
+  );
+  for (const word of ['break', 'dead wall', 'East14 tiles', 'South13 tiles']) {
+    await expect(picture(page)).toContainText(word);
+  }
+  await expect(picture(page).locator('.wall-map__stack--dead')).toHaveCount(6);
+  await expect(picture(page).locator('.wall-map__stack--shown')).toHaveCount(1);
+  expect(await steps(page)).toEqual(STEPS_OF_10);
+});
+
+test('the wall goes forward and back a step at a time', async ({ page, hasTouch }) => {
+  const press = (name: string) => (hasTouch ? control(page, name).tap() : control(page, name).click());
+  await page.goto('/riichi');
+  await press('Replay');
+  const map = picture(page);
+  const takes = map.locator('.wall-map__take');
+  /** The dora indicator's stack is marked, and not turned up yet. */
+  const faceDown = async () => {
+    await expect(map.locator('.wall-map__stack--dead')).toHaveCount(7);
+    await expect(map.locator('.wall-map__stack--shown')).toHaveCount(0);
+    await expect(map.locator('.wall-map__mark')).toHaveCount(1);
+    await expect(map).toHaveAccessibleName(/Dora indicator still face down/);
+  };
+  const states = [
+    async () => {
+      await expect(map.locator('.wall-map__pip')).toHaveCount(10);
+      await expect(map.locator('.wall-map__break, .wall-map__stack--dead, .wall-map__take')).toHaveCount(0);
+    },
+    async () => {
+      for (const counted of ['East1 · 5 · 9', 'South2 · 6 · 10', 'West3 · 7', 'North4 · 8']) {
+        await expect(map).toContainText(counted);
+      }
+      await expect(map.locator('.wall-map__ring--side')).toHaveCount(1);
+    },
+    async () => {
+      await expect(map).toContainText('break');
+      await expect(map).not.toContainText('dead wall');
+    },
+    async () => {
+      await expect(map).toContainText('dead wall');
+      await faceDown();
+      await expect(takes).toHaveCount(0);
+    },
+    async () => {
+      // The fourth take goes round the corner, and is marked on both sides.
+      await expect(takes).toHaveText(['E', 'S', 'W', 'NN', 'E', 'S', 'W', 'N', 'E', 'S', 'W', 'N']);
+      await expect(map.getByText('12 tiles')).toHaveCount(4);
+      await faceDown();
+    },
+    async () => {
+      await expect(map.locator('.wall-map__take--new')).toHaveText(['E', 'S', 'W', 'N']);
+      await expect(map.getByText('13 tiles')).toHaveCount(4);
+      await faceDown();
+    },
+    async () => {
+      await expect(map.locator('.wall-map__take--new')).toHaveText(['E']);
+      await expect(map).toContainText('East14 tiles');
+      await expect(map.getByText('13 tiles')).toHaveCount(3);
+      await expect(map.locator('.wall-map__stack--shown')).toHaveCount(1);
+      await expect(map.locator('.wall-map__mark')).toHaveCount(0);
+    },
+  ];
+  for (const [at, state] of states.entries()) {
+    if (at > 0) await press('Next');
+    await state();
+    expect(await steps(page)).toEqual(STEPS_OF_10.slice(0, at + 1));
+  }
+  for (const [at, state] of [...states.entries()].reverse().slice(1)) {
+    await press('Back');
+    await state();
+    expect(await steps(page)).toHaveLength(at + 1);
+  }
+  // Nothing comes before the roll.
+  await expect(control(page, 'Back')).toHaveAttribute('aria-disabled', 'true');
+  await control(page, 'Back').press('Enter');
+  await states[0]!();
+});
+
+test('rolled again, every total is shown on its side, its words clear of each other', async ({ page }) => {
+  test.slow();
+  // The same dice every time the test runs.
+  await page.addInitScript(() => {
+    Math.random = () => 0.5;
+  });
+  await page.goto('/riichi');
+  const seen = new Set<number>();
+  for (let rolls = 0; seen.size < 11; rolls++) {
+    expect(rolls).toBeLessThan(200);
+    await control(page, 'Roll again').click();
+    expect(await steps(page)).toHaveLength(1);
+    const total = Number((await steps(page))[0]!.match(/\d+/)![0]);
+    expect(await picture(page).locator('.wall-map__pip').count()).toBe(total);
+    if (seen.has(total)) continue;
+    seen.add(total);
+
+    const side = ['East', 'South', 'West', 'North'][(total - 1) % 4]!;
+    for (let step = 1; step < 7; step++) {
+      await control(page, 'Next').click();
+      const { overlaps, outside } = await picture(page).evaluate((svg) => {
+        const names = [...svg.querySelectorAll('text')].filter((text) => !text.closest('.wall-map__take'));
+        // By line: a name over a longer count leaves room beside it.
+        const boxes = names
+          .flatMap((text) => {
+            const range = document.createRange();
+            return [...text.childNodes].map((line) => {
+              range.selectNodeContents(line);
+              return { words: line.textContent!, box: range.getBoundingClientRect() };
+            });
+          })
+          .concat([...svg.querySelectorAll('.wall-map__die')].map((die) => ({ words: 'die', box: die.getBoundingClientRect() })));
+        const frame = svg.getBoundingClientRect();
+        const overlaps: string[] = [];
+        for (const [at, a] of boxes.entries()) {
+          for (const b of boxes.slice(at + 1)) {
+            // Lines are a little taller than their letters.
+            const over = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 3;
+            if (over && a.box.left < b.box.right && b.box.left < a.box.right) overlaps.push(`${a.words} / ${b.words}`);
+          }
+        }
+        const outside = boxes.filter(({ box }) => box.left < frame.left || box.right > frame.right);
+        return { overlaps, outside: outside.map(({ words }) => words) };
+      });
+      expect(overlaps, `${total}, step ${step}`).toEqual([]);
+      expect(outside, `${total}, step ${step}`).toEqual([]);
+    }
+    await expect(picture(page)).toHaveAccessibleName(new RegExp(`Broken on ${side}’s side after ${total} stacks`));
+    const onSide = Math.min(total, 7);
+    await expect(picture(page)).toHaveAccessibleName(new RegExp(`Dead wall: .*\\b${onSide} stacks? on ${side}’s side`));
+  }
 });
 
 test('open and added Kan: each laid down for every player it can come from', async ({ page }) => {
@@ -278,6 +399,19 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await page.goto('./');
   await button(page, 'Playing Riichi').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Riichi', level: 1 })).toBeFocused();
+  // The wall can be worked on the way, and keeps the focus.
+  for (const name of ['Back', 'Replay']) {
+    await page.keyboard.press('Tab');
+    await expect(control(page, name)).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  for (let step = 1; step < 7; step++) {
+    await expect(control(page, 'Next')).toBeFocused();
+    await page.keyboard.press('Space');
+  }
+  await expect(control(page, 'Replay')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(control(page, 'Roll again')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Next Kan')).toBeFocused();
   await page.keyboard.press('Enter');

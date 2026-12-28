@@ -1,16 +1,12 @@
 import { GuidePage, Section, Tiles } from '../components/GuidePage';
-import { DeadWall, SEAT_NAMES, TurnArrow, WallDiagram } from '../components/Wall';
+import { SEAT_NAMES, TurnArrow } from '../components/Wall';
+import { WallDiagram } from '../components/WallDiagram';
 import {
-  BREAK_EXAMPLE_ROLL,
   COPIES_PER_KIND,
   DEAD_WALL_STACKS,
-  DEAL_ROUNDS,
-  DEAL_TAKE,
-  dealOrder,
   DRILL_SETS,
   formatTiles,
   getLevel,
-  INDICATOR_STACK,
   parseTiles,
   SEATS,
   SIDE_STACKS,
@@ -29,13 +25,6 @@ const TILES = riichi.kinds.length * COPIES_PER_KIND;
 const WINDS = DRILL_SETS.winds.tiles;
 const CYCLE = [...parseTiles(WIND_EXAMPLE), parseTiles(WIND_EXAMPLE)[0]!];
 const DEAD_TILES = DEAD_WALL_STACKS * STACK_TILES;
-
-/** The last stacks of the deal, with who takes each tile. */
-const ORDER = dealOrder();
-const SINGLES = ORDER.slice(DEAL_ROUNDS * SEATS.length * DEAL_TAKE);
-const LAST_STACKS = Array.from({ length: Math.ceil(SINGLES.length / STACK_TILES) }, (_, at) =>
-  SINGLES.slice(at * STACK_TILES, (at + 1) * STACK_TILES),
-);
 
 /** What a table playing Family changes to play Riichi: winds, seats, the wall and the deal. */
 export function RiichiTable({ next, onLeave }: PageProps) {
@@ -131,59 +120,26 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           Shuffle the tiles face down. Each player builds a row of {SIDE_STACKS} stacks, {STACK_TILES} tiles
           high, and pushes it forward so that the four rows make a square: {TILES} tiles.
         </p>
-        <h3>Which side</h3>
-        <p>
-          East rolls two dice. Count the total round the sides to the right, starting with East’s own as 1.
-        </p>
         <WallDiagram />
-        <h3>Where to break it</h3>
-        <p>
-          On that side, count the same number of stacks from the right end, as its owner sees it. Break the
-          wall after them.
-        </p>
-        <p>A roll of {BREAK_EXAMPLE_ROLL}: South’s side, after the tenth stack.</p>
-        <WallDiagram roll={BREAK_EXAMPLE_ROLL} />
       </Section>
 
       <Section title="The dead wall">
         <p>
-          The {DEAD_TILES} tiles to the right of the break, {DEAD_WALL_STACKS} stacks, are the{' '}
-          <strong>dead wall</strong>. They are never drawn in turn. If the side runs out, it goes on round the
-          corner.
+          The <strong>dead wall</strong> is always {DEAD_TILES} tiles, round a corner if the side runs out.
+          They are never drawn in turn.
         </p>
-        <DeadWall />
         <p>
-          After the deal, turn up the top tile of stack {INDICATOR_STACK}, counting from the break: the dora
-          indicator. The uradora indicator is the tile under it.
+          After the deal, turn up the top tile of the third stack, counting from the break: the dora
+          indicator. The uradora indicator is the tile under it. This replaces the stack you set aside for
+          dora. Kans draw their replacement tiles from here.
         </p>
-        <p>This replaces the stack you set aside for dora. Kans draw their replacement tiles from here.</p>
       </Section>
 
       <Section title="The deal">
         <p>
-          Take tiles from the left of the break, going clockwise, the opposite way to the turns. Take the top
-          tile of a stack before the bottom one.
+          From the break, tiles leave the wall clockwise, the opposite way to the turns, and the top tile of
+          a stack before the bottom one.
         </p>
-        <ol className="basics__steps">
-          <li>
-            East takes {DEAL_TAKE} tiles (2 stacks), then South, West and North do.
-          </li>
-          <li>
-            Go round {DEAL_ROUNDS} times, until everyone has {DEAL_ROUNDS * DEAL_TAKE}.
-          </li>
-          <li>Then take one tile each: East, South, West, North.</li>
-          <li>East takes one more.</li>
-        </ol>
-        <p>The last three stacks of the deal, right to left as that side’s owner sees them:</p>
-        <ol className="last-stacks" aria-label="The last stacks of the deal">
-          {LAST_STACKS.map(([top, bottom], at) => (
-            <li key={at}>
-              <Tile faceDown />
-              <span>Top: {SEAT_NAMES[top!]}</span>
-              {bottom && <span>Under: {SEAT_NAMES[bottom]}</span>}
-            </li>
-          ))}
-        </ol>
         <p>
           East has {riichi.handSize + 1} tiles and starts by discarding, without a draw. Everyone else has{' '}
           {riichi.handSize}.

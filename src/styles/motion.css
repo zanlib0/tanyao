@@ -83,6 +83,23 @@
   }
 }
 
+/* The dice tumble in, and the tiles of the deal are taken in turn. */
+.wall-map__dice > g > g {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tumble var(--motion-event) var(--ease-settle) backwards;
+}
+
+@keyframes tumble {
+  from {
+    transform: translateY(-1.5rem) rotate(-200deg);
+  }
+}
+
+.wall-map__take--new {
+  animation: appear var(--motion-shift) calc(var(--order) * var(--motion-beat)) backwards;
+}
+
 /* A name asked for waits for a tile still on its way. */
 .tile__name {
   animation: appear var(--motion-shift) var(--motion-travel) backwards;

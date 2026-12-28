@@ -104,15 +104,15 @@ export const DEAD_WALL_STACKS = 7;
 /** Which stack of the dead wall, counted from the break, shows the dora indicator. */
 export const INDICATOR_STACK = 3;
 
-/** The dice total of the break shown: it picks a side other than East's. */
-export const BREAK_EXAMPLE_ROLL = 10;
+/** The dice of the break shown first: they pick a side other than East's. */
+export const BREAK_EXAMPLE_DICE = [4, 6] as const;
 
 /** Whose side of the wall a dice total picks: East's own is 1, and the count goes to the right. */
 export const sideOfRoll = (roll: number): Wind => SEATS[(roll - 1) % SEATS.length]!;
 
-/** The totals of two dice that pick a side. */
-export const rollsFor = (seat: Wind): number[] =>
-  Array.from({ length: 11 }, (_, at) => at + 2).filter((roll) => sideOfRoll(roll) === seat);
+/** The numbers said at a side when counting a dice total round the table. */
+export const sideCounts = (seat: Wind, roll: number): number[] =>
+  Array.from({ length: roll }, (_, at) => at + 1).filter((count) => sideOfRoll(count) === seat);
 
 /** A stack of the wall: whose side, and where from that player's right, counting from 1. */
 export interface WallStack {
@@ -128,6 +128,10 @@ function clockwiseFrom({ side, fromRight }: WallStack, steps: number): WallStack
   const at = (CLOCKWISE.indexOf(side) * SIDE_STACKS + fromRight - 1 + steps + all) % all;
   return { side: CLOCKWISE[Math.floor(at / SIDE_STACKS)]!, fromRight: (at % SIDE_STACKS) + 1 };
 }
+
+/** `count` stacks in the order they are dealt, `first` included. */
+export const stacksFrom = (first: WallStack, count: number): WallStack[] =>
+  Array.from({ length: count }, (_, at) => clockwiseFrom(first, at));
 
 /**
  * The wall broken on a dice total: as many stacks are counted on the side it picks

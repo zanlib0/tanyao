@@ -283,6 +283,10 @@
   fill: var(--tile-face-light);
 }
 
+.wall-map__mark {
+  fill: var(--ink);
+}
+
 .wall-map__ring {
   fill: none;
   stroke: var(--ivory);
@@ -298,18 +302,81 @@
   stroke-linejoin: round;
 }
 
+.wall-map__ring--side,
 .wall-map__break {
   stroke: var(--accent);
   stroke-width: 3;
 }
 
-.wall-map__rolls {
-  font-variant-numeric: tabular-nums;
-}
-
-.wall-map__rolls,
 .wall-map__accent {
   fill: var(--accent);
+}
+
+/* Gone from the wall, with the initial of whoever took it. */
+.wall-map__take rect {
+  fill: var(--cloth-deep);
+  stroke: var(--mist);
+  stroke-width: 1;
+}
+
+.wall-map__take--new rect {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.wall-map__take text {
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.wall-map__take--single text {
+  font-size: 13px;
+}
+
+.wall-map__take--new text {
+  fill: var(--accent);
+}
+
+.wall-map__die {
+  fill: var(--tile-face-light);
+}
+
+.wall-map__pip {
+  fill: var(--ink);
+}
+
+/* The wall worked through a step at a time: the picture, what works it, and the steps in words. */
+.wall-diagram {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.wall-diagram__controls {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.wall-diagram__controls .button {
+  padding: 0 var(--space-4);
+}
+
+/* As wide whatever it says. */
+.wall-diagram__controls :nth-child(2) {
+  min-width: 6rem;
+}
+
+.wall-diagram__controls :last-child {
+  margin-left: auto;
+}
+
+.wall-diagram [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Steps still to come keep their place, so nothing moves as they appear. */
+.wall-diagram__steps [data-ahead] {
+  visibility: hidden;
 }
 
 .dead-wall {
@@ -434,24 +501,6 @@
 
 .kan-kinds .group {
   display: flex;
-}
-
-/* As the owner of that side sees them: the deal runs from right to left. */
-.basics .last-stacks {
-  display: flex;
-  flex-direction: row-reverse;
-  gap: var(--space-2);
-  max-width: 22rem;
-}
-
-.last-stacks li {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  display: grid;
-  gap: var(--space-1);
-  align-content: start;
-  justify-items: center;
 }
 
 /* A line of the strategy page's lists: words, then the tiles they are about. */
