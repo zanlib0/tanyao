@@ -9,10 +9,9 @@ const TERMS: readonly (readonly [term: string, usual: string | null, meaning: st
 ];
 
 /** The heuristic the review measures by. */
-export function EfficiencyGuide({ level }: { level: LevelConfig }) {
+export function EfficiencyGuide({ level, still = false }: { level: LevelConfig; still?: boolean }) {
   return (
-    <section aria-labelledby="efficiency-title">
-      <h3 id="efficiency-title">Tile efficiency</h3>
+    <>
       <p>Tile efficiency means choosing discards that get your hand ready quickly.</p>
       <p>Two-tile shapes can become sequences.</p>
       <ul className="shape-guide">
@@ -22,9 +21,9 @@ export function EfficiencyGuide({ level }: { level: LevelConfig }) {
             <li key={shape}>
               <span>{name}</span>
               <span className="shape-guide__row">
-                <TileGroups notation={shape} />
+                <TileGroups notation={shape} still={still} />
                 <span className="dora-pair__next" role="img" aria-label="helped by" />
-                <TileGroups notation={formatTiles(useful)} />
+                <TileGroups notation={formatTiles(useful)} still={still} />
                 <span>up to {upTo} tiles</span>
               </span>
             </li>
@@ -42,6 +41,6 @@ export function EfficiencyGuide({ level }: { level: LevelConfig }) {
           </div>
         ))}
       </dl>
-    </section>
+    </>
   );
 }

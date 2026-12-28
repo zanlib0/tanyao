@@ -15,7 +15,7 @@ const names = (page: Page) =>
   opened(page).evaluateAll((all) => all.map((each) => each.getAttribute('aria-label') ?? each.textContent!.trim()));
 
 const PARTS = {
-  Baby: ['Basics', 'Tiles: characters', 'Play Baby'],
+  Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
   Junior: ['Tiles: dragons', 'Play Junior'],
   Family: ['Play Family'],
   Riichi: ['Tiles: winds', 'Fu', 'Play Riichi'],
@@ -188,7 +188,7 @@ test('a double press does nothing on the screen it opens', async ({ page }) => {
         }),
       place,
     );
-  for (const [path, name] of [['/', 'Play Junior'], ['/tiles', 'Next Play Baby']] as const) {
+  for (const [path, name] of [['/', 'Play Junior'], ['/baby', 'Next Play Baby']] as const) {
     await page.goto(path);
     await over(name);
     await page.mouse.dblclick(x, y);

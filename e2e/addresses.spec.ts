@@ -14,6 +14,8 @@ const PAGES = [
   { path: '/tiles', title: 'Characters', opener: 'Tiles: characters', set: null },
   { path: '/tiles/dragons', title: 'Dragons', opener: 'Tiles: dragons', set: null },
   { path: '/tiles/winds', title: 'Winds', opener: 'Tiles: winds', set: null },
+  { path: '/efficiency', title: 'Tile efficiency', opener: 'Tile efficiency', set: null },
+  { path: '/baby', title: 'Playing Baby', opener: 'Playing Baby', set: null },
   { path: '/fu', title: 'Fu', opener: 'Fu', set: 'Pieces' },
   { path: '/fu/hands', title: 'Fu', opener: 'Fu', set: 'Hands' },
   { path: '/fu/points', title: 'Fu', opener: 'Fu', set: 'Points' },
@@ -67,7 +69,7 @@ test('the road’s stops lead to the addresses, and Back, Forward and reload kee
   page,
 }) => {
   await page.goto('./');
-  for (const { path, title, opener } of PAGES.slice(0, 5)) {
+  for (const { path, title, opener } of PAGES.filter(({ set }) => !set || set === 'Pieces')) {
     await button(page, opener).click();
     await expect(heading(page, title)).toBeVisible();
     expect(address(page)).toBe(path);

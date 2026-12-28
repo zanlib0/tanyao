@@ -1,8 +1,10 @@
 /** The road from the first tile to full riichi, as data. A new chapter is a new entry. */
 import type { ComponentType, ReactNode } from 'react';
 import { DRILL_SETS, getLevel, LEVELS, type LevelId } from '../rules';
+import { BabyTable } from './BabyTable';
 import { Basics } from './Basics';
 import { Drill } from './Drill';
+import { Efficiency } from './Efficiency';
 import { FU_SETS, FuDrill } from './FuDrill';
 
 /** What a guide page is given by the app. */
@@ -38,6 +40,8 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
       paths: ['/tiles'],
       Page: (props) => <Drill set={DRILL_SETS.characters} {...props} />,
     },
+    { id: 'efficiency', name: 'Tile efficiency', paths: ['/efficiency'], Page: Efficiency },
+    { id: 'playing-baby', name: 'Playing Baby', paths: ['/baby'], Page: BabyTable },
   ],
   junior: [
     {

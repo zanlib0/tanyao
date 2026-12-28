@@ -1,4 +1,4 @@
-/* The basics: one column of pictures. */
+/* The basics and the chapters like it: one column of words and pictures. */
 .basics {
   /* The widest rows are nine tiles, and eleven with a gap. */
   --column: min(100vw - 2 * var(--space-4), 30rem);
@@ -34,7 +34,8 @@
 }
 
 .basics__suits li,
-.basics__turn li {
+.basics__turn li,
+.basics__yaku li {
   display: grid;
   gap: var(--space-1);
   justify-items: start;
@@ -83,4 +84,72 @@
   display: flex;
   gap: var(--space-3);
   padding-bottom: 9px;
+}
+
+/* A yaku's example, or a ready hand: eleven tiles or ten, never broken. */
+.hand-row {
+  --tile-width: min(2.3rem, (var(--column) - 7px - 3 * var(--space-2)) / 11);
+
+  display: flex;
+  gap: var(--space-2);
+}
+
+.basics .basics__yaku {
+  gap: var(--space-5);
+}
+
+.basics h3 span {
+  margin-left: var(--space-2);
+  color: var(--mist);
+}
+
+.basics .basics__steps {
+  gap: var(--space-2);
+  padding-left: 1.5em;
+  list-style: decimal;
+}
+
+.basics__discards {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+/* The Riichi discard is wider, and no taller row is left under it. */
+.basics__discards .group {
+  align-items: flex-end;
+}
+
+.basics__waits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sticks span {
+  font-variant-numeric: tabular-nums;
+}
+
+.basics .sticks li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sticks svg {
+  width: 12rem;
+  fill: var(--hurt);
+}
+
+.sticks rect {
+  fill: var(--tile-face-light);
+}
+
+.sticks__ink {
+  fill: var(--ink);
+}
+
+.sticks__green {
+  fill: var(--cloth-lit);
 }

@@ -1,7 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
   DORA_EXAMPLES,
-  HAN_TABLE,
   KAN_EXAMPLE,
   SEVEN_PAIRS_EXAMPLE,
   shapeExample,
@@ -16,6 +15,7 @@ import {
 import { Tile } from '../tiles/Tile';
 import { EfficiencyGuide } from './EfficiencyGuide';
 import { FuGuide } from './FuGuide';
+import { HanTable } from './HanTable';
 import { DoraPair } from './DoraPair';
 import { TileGroups } from './TileGroups';
 
@@ -96,7 +96,10 @@ export function Reference({
           )}
         </section>
 
-        <EfficiencyGuide level={level} />
+        <section aria-labelledby="efficiency-title">
+          <h3 id="efficiency-title">Tile efficiency</h3>
+          <EfficiencyGuide level={level} />
+        </section>
 
         {winds && (
           <section>
@@ -180,26 +183,7 @@ export function Reference({
         {level.scoring === 'fu' ? <FuGuide /> : (
           <section>
             <h3>Points</h3>
-            <table className="points">
-              <thead>
-                <tr>
-                  <th scope="col">Han</th>
-                  <th scope="col">Each pays</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...HAN_TABLE].reverse().map(([han, points], index, rows) => {
-                  const next = rows[index + 1]?.[0];
-                  const range = !next ? `${han}+` : next - han > 1 ? `${han}–${next - 1}` : `${han}`;
-                  return (
-                    <tr key={han}>
-                      <th scope="row">{range}</th>
-                      <td>{points}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <HanTable points="Each pays" />
           </section>
         )}
       </div>
