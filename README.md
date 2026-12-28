@@ -48,6 +48,19 @@ The site is deployed on Netlify, where `public/_redirects` serves the app at
 every address. Netlify serves a file that exists ahead of that rule, so the build
 must not come to hold one with a page's name, such as `tiles.html`.
 
+## Preview card
+
+A link to the app shows a picture, a title and a description, from the tags in
+`index.html`. The picture is `public/preview-card.png`, committed rather than
+built, and drawn by `src/dev/previewCard.tsx` with the app's tiles and cloth. Its
+hand is in `src/dev/previewCardHand.ts`; if that changes, change the picture's alt
+text too. To make the picture again, with `npm run dev` running:
+
+```sh
+npx playwright screenshot --viewport-size=1200,630 --wait-for-timeout=2000 \
+  http://localhost:5173/preview-card.html public/preview-card.png
+```
+
 ## Checks
 
 ```sh
