@@ -1,6 +1,6 @@
 /** The fu drill: single pieces of a closed hand, what each is worth and why. */
 import type { StandardReading } from './analysis';
-import { countFu, meldLine, pairLine, waitLine } from './fu';
+import { meldLine, pairLine, waitLine } from './fu';
 import { ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
 import { shuffle, type Random } from './random';
@@ -151,76 +151,3 @@ export function dealFuPieces(random: Random): FuPiece[] {
     random,
   );
 }
-
-const CLOSED: FuPiece = { type: 'wait', tiles: parseTiles('46p'), winning: '5p' };
-const RED: FuPiece = { type: 'pair', tiles: parseTiles('77z'), seat: 'south' };
-
-/** The pieces the guide values, by the rule each belongs to. */
-export const GUIDE_PIECES: Readonly<Record<'triplets' | 'pairs' | 'waits', readonly FuPiece[]>> = {
-  triplets: [
-    { type: 'triplet', tiles: parseTiles('55p'), winning: '5p', won: 'ron' },
-    { type: 'triplet', tiles: parseTiles('555p'), won: 'self-draw' },
-    { type: 'triplet', tiles: parseTiles('999p'), won: 'self-draw' },
-    { type: 'kan', tiles: parseTiles('9999p') },
-  ],
-  pairs: [RED, { type: 'pair', tiles: parseTiles('11z'), seat: ROUND_WIND }],
-  waits: [
-    CLOSED,
-    { type: 'wait', tiles: parseTiles('12s'), winning: '3s' },
-    { type: 'wait', tiles: parseTiles('8m'), winning: '8m' },
-  ],
-};
-
-/** The guide's example, group by group. It is drawn with the 5 of dots. */
-const EXAMPLE_PIECES: readonly FuPiece[] = [
-  { type: 'triplet', tiles: parseTiles('111m'), won: 'self-draw' },
-  { type: 'sequence', tiles: parseTiles('678m') },
-  { type: 'sequence', tiles: parseTiles('234s') },
-  CLOSED,
-  RED,
-];
-
-const countExample = (selfDrawn: boolean, pinfu = false) =>
-  countFu(
-    {
-      shape: 'standard',
-      melds: [
-        { type: 'triplet', tiles: parseTiles('111m') },
-        { type: 'sequence', tiles: parseTiles('678m') },
-        { type: 'sequence', tiles: parseTiles('234s') },
-        { type: 'sequence', tiles: parseTiles('456p') },
-      ],
-      pair: '7z',
-      completes: 3,
-    },
-    '5p',
-    { selfDrawn, seat: 'south' },
-    pinfu,
-  );
-
-/** The fu a hand starts from, before its extras: the first two lines. */
-const startOf = (selfDrawn: boolean) =>
-  countExample(selfDrawn).lines.slice(0, 2).reduce((sum, { fu }) => sum + fu, 0);
-
-const { lines, sum, total } = countExample(true);
-
-/** The amounts the guide gives for whole hands, counted by the rules. */
-export const GUIDE_HANDS = {
-  sevenPairs: {
-    tiles: '11m 44m 77m 33p 88p 55s 22z',
-    fu: countFu({ shape: 'seven-pairs', pairs: [] }, '1m', { selfDrawn: true }, false).total,
-  },
-  pinfu: {
-    tiles: '234m 567m 345p 789s 22p',
-    selfDraw: countExample(true, true).total,
-    ron: countExample(false, true).total,
-  },
-  start: { selfDraw: startOf(true), ron: startOf(false) },
-  example: {
-    pieces: EXAMPLE_PIECES,
-    /** The start, then each extra. */
-    adds: [startOf(true), ...lines.slice(2).map(({ fu }) => fu)],
-    sum,
-    total,
-  },
-};

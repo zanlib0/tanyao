@@ -13,8 +13,8 @@ const PAGES: readonly { path: string; set?: string; runs: readonly (readonly [st
   { path: 'basics', runs: [['.basics > section', 5]] },
   { path: 'tiles', runs: [['.drill__tiles > li', 9]] },
   { path: 'tiles', set: 'Winds and Green', runs: [['.drill__tiles > li', 5]] },
-  { path: 'fu', runs: [['.fu-guide > li', 4], ['.fu-guide__extras > section', 3]] },
-  { path: 'fu/hands', runs: [['.fu-guide > li', 4], ['.fu-guide__extras > section', 3]] },
+  { path: 'fu', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
+  { path: 'fu/hands', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
   { path: 'fu/points', runs: [['.fu-guide > li', 5], ['.points-guide__charts > table', 2]] },
 ];
 
@@ -79,7 +79,7 @@ for (const [width, height] of SIZES) {
       expect(faults, where).toEqual({ scrolls: false, out: [], broken: 0 });
 
       // A whole hand stays in one row.
-      const rows = await page.locator('main :is(.basics__hand, .fu-guide__hand)').evaluateAll((all) =>
+      const rows = await page.locator('main :is(.basics__hand, .fu-example .fu-piece)').evaluateAll((all) =>
         all.map((row) => new Set([...row.children].map((part) => part.getBoundingClientRect().top)).size),
       );
       expect(rows, where).toEqual(rows.map(() => 1));

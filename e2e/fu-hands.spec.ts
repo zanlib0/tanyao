@@ -70,7 +70,7 @@ test('Hands opens without playing Pieces, and says what is asked', async ({ page
   await openHands(page);
   await expect(button(page, 'Hands')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('All are closed, with Riichi.')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4);
+  await expect(page.locator('.fu-chart')).toBeVisible();
   await button(page, 'Start').click();
   await expect(left(page)).toHaveText('10 left');
   await expect(hand(page)).toBeVisible();

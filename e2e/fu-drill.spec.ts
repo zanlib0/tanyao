@@ -44,30 +44,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('the guide teaches fu in four steps, with tiles', async ({ page }) => {
-  await openDrill(page);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    /^1\. /,
-    /^2\. /,
-    /^3\. /,
-    /^4\. Round up to the next 10/,
-  ]);
-  for (const text of [
-    'Seven Pairs is 25 fu.',
-    'Pinfu is 20 by self-draw, 30 by Ron.',
-    '22 for a self-draw, 30 for a closed Ron.',
-    '2 fu. Double if concealed. Double if 1, 9 or an honour.',
-    'A Kan is four times the triplet. A triplet completed by Ron is not concealed.',
-    '2 fu for dragons, the seat wind or the round wind. 4 if it is both winds.',
-    '2 fu if closed, edge or single.',
-    '22 + 8 + 2 + 2 = 34, so 40 fu.',
-    'A self-draw is 30 unless the extras pass 8. A closed Ron is 40 unless they pass 10.',
-  ]) {
-    await expect(page.getByText(text)).toBeVisible();
-  }
-  await expect(page.locator('.fu-guide__fu')).toHaveText(['2', '4', '8', '32', '2', '4', '2', '2', '2']);
-});
-
 test('a missed piece is explained, comes back, and the round ends when all are right', async ({ page }) => {
   await openDrill(page);
   await button(page, 'Start').click();

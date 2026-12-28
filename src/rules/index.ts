@@ -4,6 +4,7 @@ export * from './basics';
 export * from './distance';
 export * from './drill';
 export * from './fu';
+export * from './fuChart';
 export * from './fuDrill';
 export * from './fuHands';
 export * from './fuPoints';

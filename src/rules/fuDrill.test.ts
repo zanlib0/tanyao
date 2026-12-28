@@ -1,6 +1,6 @@
 /** Expected values are worked from the guide in issue #58. */
 import { expect, test } from 'vitest';
-import { dealFuPieces, fuOfPiece, GUIDE_HANDS, GUIDE_PIECES, PIECE_FU, type FuPiece } from './fuDrill';
+import { dealFuPieces, fuOfPiece, PIECE_FU, type FuPiece } from './fuDrill';
 import { parseTiles } from './notation';
 import { createRandom } from './random';
 import type { TileKind, Wind } from './tiles';
@@ -78,17 +78,4 @@ test('a triplet completed by Ron is not doubled as concealed, only as an honour 
   expect(fuOfPiece(triplet('55z', 'ron', '5z')).working).toBe('2 × 2 honour');
   expect(fuOfPiece(triplet('99p', 'ron', '9p')).working).toBe('2 × 2 for 9');
   expect(fuOfPiece(triplet('99p', 'self-draw', '9p')).working).toBe('2 × 2 concealed × 2 for 9');
-});
-
-test('the guide gives the amounts of issue #58', () => {
-  expect(GUIDE_HANDS).toMatchObject({
-    sevenPairs: { fu: 25 },
-    pinfu: { selfDraw: 20, ron: 30 },
-    start: { selfDraw: 22, ron: 30 },
-    example: { adds: [22, 8, 2, 2], sum: 34, total: 40 },
-  });
-  const worth = (pieces: readonly FuPiece[]) => pieces.map((piece) => fuOfPiece(piece).fu);
-  expect(worth(GUIDE_PIECES.triplets)).toEqual([2, 4, 8, 32]);
-  expect(worth(GUIDE_PIECES.pairs)).toEqual([2, 4]);
-  expect(worth(GUIDE_PIECES.waits)).toEqual([2, 2, 2]);
 });
