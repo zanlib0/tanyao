@@ -532,6 +532,8 @@
   /* Seven to a row; with Kans, or in groups, nine and the gaps between them. */
   --seven: min(3rem, 11.5dvh, (100cqw - 0.6rem) / 7.35);
   --nine: min(3rem, 11.5dvh, (100cqw - 0.75rem) / 9.95);
+  /* Open, the hand is one row of up to eleven, and the groups apart another. */
+  --eleven: min(3rem, 9dvh, (100cqw - 0.75rem) / 11.5);
 
   display: grid;
   gap: var(--space-2);
@@ -545,8 +547,16 @@
   display: grid;
   place-items: center;
   width: 100%;
-  /* Two rows of the largest tiles, the gap, and the bar under the winning tile. */
-  min-height: calc(var(--seven) * 2.86 + 1.4rem);
+  /*
+   * Two rows of the largest tiles, or a row and an added Kan's two tiles under it,
+   * then the gap and the bar under the winning tile.
+   */
+  min-height: max(var(--seven) * 2.86 + 1.4rem, var(--eleven) * 3.6 + 1.4rem);
+}
+
+/* Also in its groups, where an added Kan makes a line higher. */
+.fu-hand[data-called] .fu-hand__place {
+  --tile-width: var(--eleven);
 }
 
 .fu-hand:not([data-kans]) .fu-hand__tiles {
@@ -555,13 +565,26 @@
   max-width: calc(var(--seven) * 7.4 + 8px);
 }
 
+.fu-hand[data-called] .fu-hand__tiles {
+  --tile-width: var(--eleven);
+
+  max-width: none;
+}
+
 .fu-hand__tiles {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   gap: var(--space-3) 1px;
   justify-content: center;
   max-width: calc(var(--nine) * 9.8 + 12px);
   padding-bottom: 9px;
+}
+
+/* A box of its own for what is in them: on a line of text, tiles would sit a few pixels high. */
+.fu-hand__winning,
+.fu-hand__call {
+  display: flex;
 }
 
 .fu-hand__winning {
@@ -569,13 +592,38 @@
 }
 
 .fu-hand__tiles .kan {
-  flex-wrap: nowrap;
   margin-left: calc(var(--tile-width) * 0.45);
+}
+
+.fu-hand__melds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) calc(var(--tile-width) * 0.45);
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* Open, the groups apart have a row of their own on a narrow screen. */
+.fu-hand__melds {
+  flex-basis: 100%;
+}
+
+.fu-hand__tiles .fu-hand__melds .kan {
+  margin-left: 0;
+}
+
+.fu-hand__tiles :is(.kan, .called-group) {
+  flex-wrap: nowrap;
 }
 
 .fu-hand .reveal {
   row-gap: var(--space-3);
   padding-bottom: 9px;
+}
+
+/* An added Kan is higher than what wraps with it. */
+.fu-hand .reveal__tail {
+  align-items: flex-end;
 }
 
 .fu-hand__tiles .tile {
@@ -594,12 +642,25 @@
   }
 
   .fu-hand__place {
-    min-height: calc(var(--seven) * 1.43 + 0.75rem);
+    /* An added Kan is two tiles high. */
+    min-height: calc(var(--seven) * 2.2 + 0.75rem);
   }
 
   .fu-hand__tiles,
   .fu-hand:not([data-kans]) .fu-hand__tiles {
     max-width: none;
+  }
+
+  .fu-hand[data-called] :is(.fu-hand__place, .fu-hand__tiles) {
+    --tile-width: var(--seven);
+  }
+
+  .fu-hand__melds {
+    flex-basis: auto;
+  }
+
+  .fu-hand__tiles .fu-hand__melds {
+    margin-left: calc(var(--tile-width) * 0.45);
   }
 }
 

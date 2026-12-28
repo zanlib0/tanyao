@@ -19,6 +19,8 @@ async function worth(page: Page): Promise<number> {
 
   if (said.startsWith('Sequence')) return 0;
   if (said.startsWith('Closed Kan')) return outside ? 32 : 16;
+  if (said.startsWith('Open Kan')) return outside ? 16 : 8;
+  if (said.startsWith('Open triplet')) return outside ? 4 : 2;
   if (said.startsWith('Triplet')) return (said.includes('Completed by Ron') ? 2 : 4) * (outside ? 2 : 1);
   if (said.startsWith('Pair')) {
     const [, seat, round] = /Seat (\w+), round (\w+)/.exec(said)!;
@@ -48,7 +50,7 @@ test('a missed piece is explained, comes back, and the round ends when all are r
   await openDrill(page);
   await button(page, 'Start').click();
   await expect(answers(page)).toHaveText(['0', '2', '4', '8', '16', '32']);
-  await expect(left(page)).toHaveText('16 left');
+  await expect(left(page)).toHaveText('20 left');
 
   const first = await asked(page).innerHTML();
   const right = await worth(page);
@@ -57,12 +59,12 @@ test('a missed piece is explained, comes back, and the round ends when all are r
   await expect(page.getByText(`${right} fu, not ${wrong}`)).toBeVisible();
   await expect(page.locator('.drill__mnemonic').first()).not.toBeEmpty();
   await expect(page.locator('[data-right]')).toHaveText(String(right));
-  await expect(left(page)).toHaveText('16 left');
+  await expect(left(page)).toHaveText('20 left');
   await continueButton(page).click();
   expect(await asked(page).innerHTML()).not.toBe(first);
 
   let returned = false;
-  for (let count = 16; count > 0; count--) {
+  for (let count = 20; count > 0; count--) {
     await expect(left(page)).toHaveText(`${count} left`);
     returned ||= (await asked(page).innerHTML()) === first;
     await button(page, String(await worth(page))).click();
@@ -70,13 +72,13 @@ test('a missed piece is explained, comes back, and the round ends when all are r
   expect(returned).toBe(true);
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
   await button(page, 'Again').click();
-  await expect(left(page)).toHaveText('16 left');
+  await expect(left(page)).toHaveText('20 left');
 });
 
 test('a missed triplet completed by Ron is said not to be concealed', async ({ page }) => {
   await openDrill(page);
   await button(page, 'Start').click();
-  for (let count = 16; !(await asked(page).innerText()).includes('Completed by Ron'); count--) {
+  for (let count = 20; !(await asked(page).innerText()).includes('Completed by Ron'); count--) {
     await button(page, String(await worth(page))).click();
     await expect(left(page)).toHaveText(`${count - 1} left`);
   }
@@ -94,7 +96,7 @@ test('a round by keyboard, typing each amount', async ({ page }) => {
 
   // No answer begins with these.
   await page.keyboard.type('579');
-  await expect(left(page)).toHaveText('16 left');
+  await expect(left(page)).toHaveText('20 left');
   // The first digit alone is not an answer yet.
   await page.keyboard.press('1');
   await expect(continueButton(page)).toHaveCount(0);
@@ -104,7 +106,7 @@ test('a round by keyboard, typing each amount', async ({ page }) => {
   await expect(continueButton(page)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'How much fu?' })).toBeFocused();
-  for (let count = 16; count > 0; count--) {
+  for (let count = 20; count > 0; count--) {
     await expect(left(page)).toHaveText(`${count} left`);
     await page.keyboard.type(String(await worth(page)));
   }
@@ -115,7 +117,7 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
   await openDrill(page);
   await button(page, 'Start').click();
   const main = page.getByRole('main');
-  for (let count = 16; count > 0; count--) {
+  for (let count = 20; count > 0; count--) {
     await expect(left(page)).toHaveText(`${count} left`);
     await expect(page.locator('.drill__say')).toHaveText('How much fu?');
     await expect(main.locator('[title], .tile__name, [data-right], [aria-describedby]')).toHaveCount(0);
@@ -157,7 +159,7 @@ test('everything fits, and the answers stay put', async ({ page }) => {
 
     // Pieces of every sort, with a miss before each right answer.
     const place = await answers(page).first().boundingBox();
-    for (let miss = 0; miss < 16; miss++) {
+    for (let miss = 0; miss < 20; miss++) {
       const wrong = (await worth(page)) === 0 ? 2 : 0;
       for (const answer of await answers(page).all()) await expect(answer).toBeInViewport({ ratio: 1 });
       await button(page, String(wrong)).click();
@@ -185,7 +187,7 @@ test('a missed piece and its correction fit side by side on a phone on its side'
     // Every piece is missed when first asked, the Kans among them, then answered.
     const missed = new Set<string>();
     let kans = 0;
-    for (let remaining = 16; remaining > 0; ) {
+    for (let remaining = 20; remaining > 0; ) {
       await expect(left(page)).toHaveText(`${remaining} left`);
       const piece = await asked(page).innerHTML();
       if (missed.has(piece)) {
@@ -212,4 +214,32 @@ test('a missed piece and its correction fit side by side on a phone on its side'
     expect(kans).toBeGreaterThan(0);
     await page.reload();
   }
+});
+
+test('called triplets and open Kans are asked as they lie, and explained after a miss', async ({ page }) => {
+  await openDrill(page);
+  await button(page, 'Start').click();
+  const met = new Map<string, string>();
+  // A miss comes back later, so each called piece is missed once and then answered.
+  for (let remaining = 20; remaining > 0; ) {
+    await expect(left(page)).toHaveText(`${remaining} left`);
+    const said = (await asked(page).innerText()).trim();
+    const piece = await asked(page).innerHTML();
+    const right = await worth(page);
+    if (!said.startsWith('Open') || met.has(piece)) {
+      await button(page, String(right)).click();
+      remaining--;
+      continue;
+    }
+    met.set(piece, said);
+    // All the tiles of a Kan are face up, unlike a closed one.
+    await expect(asked(page).getByRole('img')).toHaveCount(said === 'Open Kan' ? 4 : 3);
+    await expect(asked(page).locator('.tile--back')).toHaveCount(0);
+    await expect(asked(page).locator('.tile--sideways')).toHaveCount(1);
+    await button(page, '0').click();
+    await expect(page.getByText(`${right} fu, not 0`)).toBeVisible();
+    await expect(page.getByText(new RegExp(`^${said} of `))).toBeVisible();
+    await continueButton(page).click();
+  }
+  expect([...met.values()].sort()).toEqual(['Open Kan', 'Open Kan', 'Open triplet', 'Open triplet']);
 });

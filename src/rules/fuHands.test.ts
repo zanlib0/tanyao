@@ -1,6 +1,6 @@
 /** Hands are counted here a second time, from the guide in issue #58, without the code under test. */
 import { expect, test } from 'vitest';
-import { countFuHand, dealFuHands, layFuHand, type FuHand } from './fuHands';
+import { countFuHand, dealFuHands, layFuHand, tilesOfCall, type FuCallKinds, type FuHand } from './fuHands';
 import { parseTiles } from './notation';
 import { createRandom } from './random';
 import type { TileKind, Wind } from './tiles';
@@ -35,6 +35,8 @@ interface Count {
   readonly sum: number;
   readonly total: number;
   readonly yakuman: boolean;
+  /** Whether it can be won without Riichi: asked of open hands only. */
+  readonly yaku: boolean;
 }
 
 /** Every way to count the hand: each split, with each group the winning tile can complete. */
@@ -42,7 +44,9 @@ function countByHand(hand: FuHand): Count[] {
   const winning: string = hand.winning.kind;
   const held: string[] = [...hand.concealed.map(({ kind }) => kind), winning];
   const kans: string[] = hand.kans.map((kan) => kan[0]!.kind);
-  const all = [...held, ...kans.flatMap((kan) => [kan, kan, kan, kan])];
+  const called = hand.calls.map((call) => tilesOfCall(call).map(({ kind }): string => kind).sort());
+  const isOpen = called.length > 0;
+  const all = [...held, ...kans.flatMap((kan) => [kan, kan, kan, kan]), ...called.flat()];
   const ron = hand.won === 'ron';
   const kinds = [...new Set(held)];
   const ways: Count[] = [];
@@ -53,7 +57,7 @@ function countByHand(hand: FuHand): Count[] {
     all.every((tile) => ['2s', '3s', '4s', '6s', '8s', '6z'].includes(tile)) ||
     ['m', 'p', 's'].some((suit) => take(held, [...'1112345678999'].map((rank) => rank + suit))?.[0]?.endsWith(suit));
   if (kinds.length === 7 && held.length === 14 && kinds.every((kind) => take(held, [kind, kind]))) {
-    ways.push({ sum: 25, total: 25, yakuman: tilesYakuman });
+    ways.push({ sum: 25, total: 25, yakuman: tilesYakuman, yaku: false });
   }
 
   const groups = [...kinds.map((kind) => [kind, kind, kind]), ...RUNS];
@@ -72,32 +76,78 @@ function countByHand(hand: FuHand): Count[] {
           (pair === '1z' ? 2 : 0) +
           (pair === SEAT_TILES[hand.seat] ? 2 : 0);
         const waitFu = completed === 'pair' || (run && !twoSided) ? 2 : 0;
+        const calledTriplets = called.filter(([a, b]) => a === b);
         const triplets = melds.flatMap(([a, b], index) =>
           a === b ? [{ tile: a!, open: ron && index === completed }] : [],
         );
-        const named = [...triplets.map(({ tile }) => tile), ...kans];
+        const named = [
+          ...triplets.map(({ tile }) => tile),
+          ...kans,
+          ...calledTriplets.map(([tile]) => tile!),
+        ];
         const winds = named.filter((tile) => /[1234]z/.test(tile)).length;
         const yakuman =
           tilesYakuman ||
           kans.length + triplets.filter(({ open }) => !open).length === 4 ||
+          kans.length + calledTriplets.filter((group) => group.length === 4).length === 4 ||
           named.filter((tile) => /[567]z/.test(tile)).length === 3 ||
           winds === 4 ||
           (winds === 3 && /[1234]z/.test(pair));
-        if (named.length === 0 && pairFu === 0 && twoSided) {
-          ways.push({ sum: ron ? 30 : 20, total: ron ? 30 : 20, yakuman });
+        const yaku = isOpen && hasOpenYaku([...melds, ...called, ...kans.map((k) => [k, k, k, k])], pair, {
+          all,
+          seat: SEAT_TILES[hand.seat],
+          concealedTriplets: kans.length + triplets.filter(({ open }) => !open).length,
+        });
+        if (!isOpen && named.length === 0 && pairFu === 0 && twoSided) {
+          ways.push({ sum: ron ? 30 : 20, total: ron ? 30 : 20, yakuman, yaku });
           continue;
         }
-        const sum =
-          (ron ? 30 : 22) +
+        const base =
+          (ron ? (isOpen ? 20 : 30) : 22) +
+          calledTriplets.reduce(
+            (fu, group) => fu + (group.length === 4 ? 8 : 2) * (outside(group[0]!) ? 2 : 1),
+            0,
+          ) +
           triplets.reduce((fu, { tile, open }) => fu + (open ? 2 : 4) * (outside(tile) ? 2 : 1), 0) +
           kans.reduce((fu, tile) => fu + (outside(tile) ? 32 : 16), 0) +
           pairFu +
           waitFu;
-        ways.push({ sum, total: Math.ceil(sum / 10) * 10, yakuman });
+        // An open Ron is never under 30.
+        const sum = base === 20 && ron ? 30 : base;
+        ways.push({ sum, total: Math.ceil(sum / 10) * 10, yakuman, yaku });
       }
     }
   }
   return ways;
+}
+
+/** The yaku an open hand can have, leaving out those won by luck. */
+function hasOpenYaku(
+  groups: readonly (readonly string[])[],
+  pair: string,
+  hand: { all: readonly string[]; seat: string; concealedTriplets: number },
+): boolean {
+  const runs = groups.filter(([a, b]) => a !== b).map((group) => [...group].sort()[0]!);
+  const triplets = groups.filter(([a, b]) => a === b).map(([a]) => a!);
+  const suits = new Set(hand.all.filter((tile) => !tile.endsWith('z')).map((tile) => tile[1]));
+  const dragons = (tile: string) => /[567]z/.test(tile);
+  const inEverySuit = (tiles: readonly string[]) =>
+    tiles.some((tile) => ['m', 'p', 's'].every((suit) => tiles.includes(`${tile[0]}${suit}`)));
+  return (
+    triplets.some((tile) => dragons(tile) || tile === hand.seat || tile === '1z') ||
+    hand.all.every((tile) => !outside(tile)) ||
+    // Chanta, Junchan and Honroutou.
+    [...groups, [pair]].every((group) => group.some(outside)) ||
+    inEverySuit(runs) ||
+    inEverySuit(triplets.filter((tile) => !tile.endsWith('z'))) ||
+    ['m', 'p', 's'].some((suit) => [1, 4, 7].every((rank) => runs.includes(`${rank}${suit}`))) ||
+    runs.length === 0 ||
+    // Half and Full Flush.
+    suits.size === 1 ||
+    hand.concealedTriplets >= 3 ||
+    (dragons(pair) && triplets.filter(dragons).length === 2) ||
+    groups.filter((group) => group.length === 4).length >= 3
+  );
 }
 
 const ROUNDS = 400;
@@ -109,8 +159,13 @@ const dealt = rounds.flat();
 
 test('every hand is legal, no yakuman, and has one right answer', () => {
   for (const { hand, counted } of dealt) {
-    const kinds = [...hand.concealed, hand.winning, ...hand.kans.flat()].map(({ kind }) => kind);
-    expect(kinds).toHaveLength(14 + hand.kans.length);
+    const tiles = [...hand.concealed, hand.winning, ...hand.kans.flat(), ...hand.calls.flatMap(tilesOfCall)];
+    const kinds = tiles.map(({ kind }) => kind);
+    const fourths = hand.calls.filter(({ type }) => type === 'kan' || type === 'added-kan');
+    expect(kinds).toHaveLength(14 + hand.kans.length + fourths.length);
+    expect(new Set(tiles.map(({ id }) => id)).size).toBe(tiles.length);
+    // Every tile of the groups shown after a miss is a tile of the hand, once.
+    expect(counted.groups.flat().map(({ id }) => id).sort()).toEqual(tiles.map(({ id }) => id).sort());
     for (const kind of kinds) expect(kinds.filter((other) => other === kind).length).toBeLessThan(5);
 
     const ways = countByHand(hand);
@@ -118,13 +173,58 @@ test('every hand is legal, no yakuman, and has one right answer', () => {
     expect(ways.some(({ yakuman }) => yakuman)).toBe(false);
     expect([...new Set(ways.map(({ sum }) => sum))]).toEqual([counted.sum]);
     expect([...new Set(ways.map(({ total }) => total))]).toEqual([counted.total]);
+    if (hand.calls.length > 0) {
+      expect(ways.some(({ yaku }) => yaku)).toBe(true);
+      expect(counted.score.yaku.length).toBeGreaterThan(0);
+      expect(counted.score.yaku.map(({ id }) => id)).not.toContain('riichi');
+      expect(counted.score.dora).toBe(0);
+    }
   }
+});
+
+test('four hands of a round are open, mixed among the closed', () => {
+  const openAt = Array<number>(10).fill(0);
+  for (const round of rounds) {
+    const open = round.map(({ hand }) => (hand.calls.length > 0 ? 'o' : 'c')).join('');
+    expect(open.replaceAll('c', '')).toHaveLength(4);
+    expect(open).not.toContain('ooo');
+    [...open].forEach((each, at) => (openAt[at]! += each === 'o' ? 1 : 0));
+  }
+  for (const times of openAt) expect(times / ROUNDS).toBeGreaterThan(0.3);
+});
+
+test('called groups are as they could be at a table, and few enough to lie in a row', () => {
+  const seen = new Set<string>();
+  for (const { hand } of dealt) {
+    for (const call of hand.calls) {
+      seen.add(`${call.type} from ${call.from}`);
+      const ranks = tilesOfCall(call).map(({ kind }) => Number(kind[0]));
+      if (call.type === 'chii') seen.add(`chii taken ${ranks[0]! - Math.min(...ranks)}`);
+    }
+    const apart = hand.kans.length + hand.calls.length;
+    if (hand.calls.length > 0) expect(apart).toBeLessThanOrEqual(3);
+    if (hand.calls.length > 0 && apart === 3) {
+      expect(hand.kans).toHaveLength(0);
+      expect(hand.calls.map(({ type }) => type)).not.toContain('kan');
+    }
+  }
+  // A Chii only from the left, each of its three tiles taken at times; the rest from anyone.
+  expect([...seen].sort()).toEqual(
+    [
+      'chii from left',
+      ...['chii taken 0', 'chii taken 1', 'chii taken 2'],
+      ...['pon', 'kan', 'added-kan'].flatMap((type) =>
+        ['left', 'across', 'right'].map((from) => `${type} from ${from}`),
+      ),
+    ].sort(),
+  );
 });
 
 test('a round is ten hands with a real mix of totals', () => {
   for (const round of rounds) {
     const totals = round.map(({ counted }) => counted.total);
     expect(totals).toHaveLength(10);
+    // So always answering 30, always 40, or either, gets no more than half right.
     expect(totals.filter((total) => total === 30 || total === 40).length).toBeLessThanOrEqual(5);
     expect(totals.filter((total) => total >= 50).length).toBeGreaterThanOrEqual(3);
     const reasons = round.map(({ counted }) => counted.lines[0]!.reason);
@@ -139,6 +239,9 @@ test('every rule turns up often', () => {
     /^Triplet/,
     /^Concealed triplet/,
     /^Closed Kan/,
+    /^Open triplet/,
+    /^Open Kan/,
+    /^Open Ron, never under 30/,
     /^(Dragon|Seat|Round).* pair$/,
     /^Closed wait/,
     /^Edge wait/,
@@ -169,8 +272,78 @@ test('a round follows from its seed', () => {
   expect(dealFuHands(createRandom(7))).not.toEqual(dealFuHands(createRandom(8)));
 });
 
-const count = (concealed: string, winning: TileKind, won: FuHand['won'], seat: Wind, kans: TileKind[] = []) =>
-  countFuHand(layFuHand(parseTiles(concealed), winning, kans, won, seat));
+const count = (
+  concealed: string,
+  winning: TileKind,
+  won: FuHand['won'],
+  seat: Wind,
+  kans: TileKind[] = [],
+  calls: FuCallKinds[] = [],
+) => countFuHand(layFuHand(parseTiles(concealed), winning, kans, won, seat, calls));
+
+const pon = (tile: TileKind): FuCallKinds => ({ type: 'pon', tile, from: 'across' });
+const chii = (tile: TileKind): FuCallKinds => ({ type: 'chii', tile, from: 'left' });
+
+const lines = (counted: ReturnType<typeof count>) => counted!.lines.map(({ fu, reason }) => `${fu} ${reason}`);
+
+test('a triplet completed by Ron in an open hand', () => {
+  const counted = count('234m99s55p', '9s', 'ron', 'south', [], [pon('5z'), chii('6p')]);
+  expect(counted!.lines).toEqual([
+    { fu: 20, reason: 'Base', details: [] },
+    { fu: 0, reason: 'Open Ron', details: ['Only a closed Ron adds 10'] },
+    { fu: 4, reason: 'Open triplet of White dragons', details: ['2 × 2 honour'] },
+    { fu: 4, reason: 'Triplet of 9s', details: ['Completed by Ron, so not concealed', '2 × 2 for 9'] },
+    { fu: 0, reason: 'Sequences', details: [] },
+    { fu: 0, reason: 'Pair', details: ['Not a dragon, seat wind or round wind'] },
+    { fu: 0, reason: 'Wait on two pairs', details: [] },
+  ]);
+  expect(counted).toMatchObject({ sum: 28, total: 30 });
+});
+
+test('an open Kan and an added Kan count alike', () => {
+  const open: FuCallKinds = { type: 'kan', tile: '1m', from: 'across' };
+  const kan = count('456p78s11z', '9s', 'self-draw', 'south', [], [open, pon('7z')]);
+  expect(lines(kan)).toEqual([
+    '20 Base',
+    '2 Self-draw',
+    '16 Open Kan of 1s',
+    '4 Open triplet of Red dragons',
+    '0 Sequences',
+    '2 Round wind pair',
+    '0 Two-sided wait',
+  ]);
+  expect(kan).toMatchObject({ sum: 44, total: 50 });
+
+  const added: FuCallKinds = { type: 'added-kan', tile: '5p', from: 'right' };
+  const counted = count('234m22s67p', '8p', 'self-draw', 'south', [], [added, chii('3s')]);
+  expect(lines(counted)).toContain('8 Open Kan of 5s');
+  expect(counted).toMatchObject({ sum: 30, total: 30 });
+  expect(counted!.groups[0]!.map(({ kind }) => kind)).toEqual(['5p', '5p', '5p', '5p']);
+});
+
+test('an open hand with nothing to add counts as 30 by Ron', () => {
+  const counted = count('567p345s88m67s', '8s', 'ron', 'south', [], [chii('2m')]);
+  expect(lines(counted)).toEqual([
+    '20 Base',
+    '0 Sequences',
+    '0 Pair',
+    '0 Two-sided wait',
+    '10 Open Ron, never under 30',
+  ]);
+  expect(counted).toMatchObject({ sum: 30, total: 30 });
+});
+
+test('a pair of both winds in an open hand', () => {
+  const counted = count('234m567p78s11z', '9s', 'ron', 'east', [], [pon('7z')]);
+  expect(lines(counted)).toContain('4 Seat and round wind pair');
+  expect(counted).toMatchObject({ sum: 28, total: 30 });
+});
+
+test('no count for an open hand without a yaku, though the same hand closed has Riichi', () => {
+  expect(count('567p345s88m67s', '8s', 'ron', 'south', [], [chii('1m')])).toBeNull();
+  expect(count('123m567p345s88m67s', '8s', 'ron', 'south')).not.toBeNull();
+  expect(count('567p345s88m67s', '8s', 'self-draw', 'south', [], [chii('1m')])).toBeNull();
+});
 
 test('the example of the guide, line by line', () => {
   expect(count('111678m46p234s77z', '5p', 'self-draw', 'south')).toMatchObject({

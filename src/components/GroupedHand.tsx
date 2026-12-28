@@ -2,15 +2,20 @@ import {
   isDragon,
   isTerminal,
   isWind,
+  type FuCall,
   type Tile as TileModel,
   type Win,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { calledOrder, CallLayout } from './CalledGroup';
 import { kanFaceDown } from './Kans';
 import { Piece } from './Piece';
 import { Roving } from './Roving';
 
-export type Grouped = Pick<Win, 'winningTile' | 'groups' | 'score'>;
+export type Grouped = Pick<Win, 'winningTile' | 'groups' | 'score'> & {
+  /** Called groups, which follow the closed Kans in `groups` and lie as they were called. */
+  readonly calls?: readonly FuCall[];
+};
 
 const GROUP_NAMES = { sequence: 'Sequence', triplet: 'Triplet', kan: 'Kan' } as const;
 
@@ -53,13 +58,24 @@ export function GroupedHand({
 }) {
   const { reading } = win.score;
   const orphans = reading.shape === 'thirteen-orphans';
-  const laid = orphans
+  const closedKans =
+    reading.shape === 'standard'
+      ? reading.melds.filter((meld) => meld.type === 'kan' && !meld.open).length
+      : 0;
+  const laid: { tiles: readonly TileModel[]; label: string; call?: FuCall }[] = orphans
     ? orphanFamilies(win)
-    : win.groups.map((group, index) => ({ tiles: group, label: groupName(win, index) }));
+    : win.groups.map((group, index) => {
+        const call = win.calls?.[index - closedKans];
+        return {
+          tiles: call ? calledOrder(call.called, call.own, call.from, call.added) : group,
+          label: groupName(win, index),
+          call,
+        };
+      });
   const tiles = laid.flatMap((group) => group.tiles);
   const kans = reading.shape === 'standard' ? reading.melds.filter((m) => m.type === 'kan') : [];
-  const show = (tile: TileModel, faceDown: boolean, tabIndex: number) => {
-    const props = { winning: tile.id === win.winningTile.id, tabIndex };
+  const show = (tile: TileModel, faceDown: boolean, tabIndex: number, sideways = false) => {
+    const props = { winning: tile.id === win.winningTile.id, tabIndex, sideways };
     return still ? (
       <Tile key={tile.id} kind={faceDown ? undefined : tile.kind} faceDown={faceDown} {...props} />
     ) : (
@@ -75,17 +91,27 @@ export function GroupedHand({
       count={tiles.length}
     >
       {(tabIndex) => {
-        const groups = laid.map(({ tiles: group, label }, index) => (
+        const groups = laid.map(({ tiles: group, label, call }, index) => (
           <div className="reveal__group" role="group" aria-label={label} key={index} data-group={index}>
-            <div className="group">
-              {group.map((tile, at) =>
-                show(
-                  tile,
-                  !orphans && group.length === 4 && kanFaceDown(at),
-                  tabIndex(tiles.indexOf(tile)),
-                ),
-              )}
-            </div>
+            {call ? (
+              <CallLayout
+                called={call.called}
+                own={call.own}
+                from={call.from}
+                added={call.added}
+                show={(tile, sideways) => show(tile, false, tabIndex(tiles.indexOf(tile)), sideways)}
+              />
+            ) : (
+              <div className="group">
+                {group.map((tile, at) =>
+                  show(
+                    tile,
+                    !orphans && group.length === 4 && kanFaceDown(at),
+                    tabIndex(tiles.indexOf(tile)),
+                  ),
+                )}
+              </div>
+            )}
           </div>
         ));
         // Four groups of four are laid two to a line, the pair ending the second.

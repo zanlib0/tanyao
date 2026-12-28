@@ -1,14 +1,33 @@
+import { calledOrder, CallLayout } from '../components/CalledGroup';
 import { GroupedHand } from '../components/GroupedHand';
 import { Kans } from '../components/Kans';
 import { Piece } from '../components/Piece';
 import { Roving } from '../components/Roving';
-import { countFuHand, dealFuHands, ROUND_WIND, windName, type FuHand } from '../rules';
+import {
+  countFuHand,
+  dealFuHands,
+  ROUND_WIND,
+  windName,
+  type FuCall,
+  type FuHand,
+  type Tile,
+} from '../rules';
 import { TypedRound } from './TypedRound';
 
-/** The hand as it was won: sorted and not split, with the winning tile apart. */
-function OpenHand({ hand: { concealed, winning, kans } }: { hand: FuHand }) {
+const CALL_NAMES = { chii: 'Chii', pon: 'Pon', kan: 'Open Kan', 'added-kan': 'Added Kan' } as const;
+
+const orderOf = ({ called, own, from, added }: FuCall) => calledOrder(called, own, from, added);
+
+/** The hand as it was won: sorted and not split, with the winning tile and the groups apart. */
+function Unsplit({ hand: { concealed, winning, kans, calls } }: { hand: FuHand }) {
+  // Where each called tile comes among all the tiles, for the arrow keys.
+  const called: readonly Tile[] = calls.flatMap(orderOf);
+  const before = concealed.length + 1 + kans.length * 4;
+  const closedKans = (tabIndex: (index: number) => number) => (
+    <Kans kans={kans} tabIndex={(index) => tabIndex(concealed.length + 1 + index)} />
+  );
   return (
-    <Roving className="fu-hand__tiles" label="Winning hand" count={concealed.length + 1 + kans.length * 4}>
+    <Roving className="fu-hand__tiles" label="Winning hand" count={before + called.length}>
       {(tabIndex) => (
         <>
           {concealed.map((tile, index) => (
@@ -17,7 +36,27 @@ function OpenHand({ hand: { concealed, winning, kans } }: { hand: FuHand }) {
           <span className="fu-hand__winning">
             <Piece tile={winning} winning tabIndex={tabIndex(concealed.length)} />
           </span>
-          <Kans kans={kans} tabIndex={(index) => tabIndex(concealed.length + 1 + index)} />
+          {calls.length > 0 ? (
+            // Open, the groups apart keep together.
+            <div className="fu-hand__melds">
+              {closedKans(tabIndex)}
+              {calls.map((call) => (
+                <div key={call.called.id} className="fu-hand__call" role="group" aria-label={CALL_NAMES[call.type]}>
+                  <CallLayout
+                    called={call.called}
+                    own={call.own}
+                    from={call.from}
+                    added={call.added}
+                    show={(tile, sideways) => (
+                      <Piece tile={tile} sideways={sideways} tabIndex={tabIndex(before + called.indexOf(tile))} />
+                    )}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : (
+            closedKans(tabIndex)
+          )}
         </>
       )}
     </Roving>
@@ -68,9 +107,14 @@ export function FuHands({ onDone, onLeave }: { onDone: () => void; onLeave: () =
           className="fu-hand"
           key={[...hand.concealed, hand.winning].map(({ kind }) => kind).join()}
           data-kans={hand.kans.length || undefined}
+          data-called={hand.calls.length || undefined}
         >
           <div className="fu-hand__place">
-            {missed ? <GroupedHand win={countFuHand(hand)!} label="Winning hand" /> : <OpenHand hand={hand} />}
+            {missed ? (
+              <GroupedHand win={{ ...countFuHand(hand)!, calls: hand.calls }} label="Winning hand" />
+            ) : (
+              <Unsplit hand={hand} />
+            )}
           </div>
           <p>
             {hand.won === 'ron' ? 'Ron' : 'Self-draw'}

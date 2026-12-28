@@ -131,21 +131,23 @@ const add = (met: Map<string, number>) => (part: string) => void met.set(part, (
 const rarely = (met: Map<string, number>, parts: readonly string[]) =>
   parts.filter((part) => !((met.get(part) ?? 0) >= 5));
 
-test('following the chart gives the total of the rules for every closed hand of the drill', () => {
+test('following the chart gives the total of the rules for every hand of the drill', () => {
   const random = createRandom(82);
   const met = tally();
   // Nearly all the time goes on dealing: a round takes hundreds of tries.
   for (let round = 0; round < 60; round++) {
     for (const hand of dealFuHands(random)) {
       const counted = countFuHand(hand)!;
-      const { fingers, fu } = followChart(hand, counted.groups, add(met));
+      const { reading } = counted.score;
+      const open = reading.shape === 'standard' ? reading.melds.map((meld) => meld.open === true) : [];
+      const { fingers, fu } = followChart(hand, counted.groups, add(met), open);
       if (fu !== counted.total) expect.fail(`${fu} by the chart, ${counted.total} by the rules: ${JSON.stringify(hand)}`);
-      // No fingers up is Pinfu, and nothing else is.
-      expect(fingers === 0).toBe(counted.score.yaku.some(({ id }) => id === 'pinfu'));
+      // Closed, no fingers up is Pinfu, and nothing else is.
+      expect(fingers === 0 && hand.calls.length === 0).toBe(counted.score.yaku.some(({ id }) => id === 'pinfu'));
     }
   }
   // Fewer rounds must not lose a part of the chart.
-  expect(rarely(met, PARTS.filter((part) => !part.startsWith('open')))).toEqual([]);
+  expect(rarely(met, PARTS)).toEqual([]);
   // Under half a second; the limit is for a slow machine.
 }, 20_000);
 

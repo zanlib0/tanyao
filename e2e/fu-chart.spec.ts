@@ -201,7 +201,7 @@ test.describe('by touch', () => {
       await step(page, 'Pinfu').tap();
       await says(page, '“no fu”');
       await page.getByRole('button', { name: 'Start' }).tap();
-      await expect(page.getByRole('status')).toHaveText('16 left');
+      await expect(page.getByRole('status')).toHaveText('20 left');
       await page.getByRole('button', { name: 'Back' }).tap();
       await expect(step(page, 'Pinfu')).toBeVisible();
     }

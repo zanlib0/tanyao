@@ -6,6 +6,7 @@ import {
   dealFuHands,
   layFuHand,
   tileName,
+  type FuCallKinds,
   type FuHandCount,
   type TileKind,
   type Wind,
@@ -20,17 +21,36 @@ const continueButton = (page: Page) => button(page, 'Continue');
 
 const kindNamed = (label: string): TileKind => ALL_KINDS.find((kind) => tileName(kind) === label)!;
 
+const CALLS = { Chii: 'chii', Pon: 'pon', 'Open Kan': 'kan', 'Added Kan': 'added-kan' } as const;
+
+const unmarked = (label: string) => label.replace(/, (winning tile|sideways)$/, '');
+
+/** A called group as it lies: which tile is sideways tells who it was taken from. */
+function callOf(name: string, labels: readonly string[]): FuCallKinds {
+  const type = CALLS[name as keyof typeof CALLS];
+  const kinds = labels.map((label) => kindNamed(unmarked(label)));
+  // The first of two sideways tiles is the one added.
+  const at = labels.findIndex((label) => label.endsWith(', sideways'));
+  const lowest = [...kinds].sort((a, b) => ALL_KINDS.indexOf(a) - ALL_KINDS.indexOf(b))[0]!;
+  const from = at === 0 ? 'left' : at === 1 ? 'across' : 'right';
+  return { type, tile: lowest, from, taken: kinds[at]! };
+}
+
 /** The hand on the screen, counted from what a player can see. */
-async function count(page: Page): Promise<FuHandCount & { kans: number }> {
-  const [said, tiles, kans] = await page.locator('.fu-hand').evaluate((element) => {
-    const names = (selector: string) =>
-      [...element.querySelectorAll(selector)].map((tile) => tile.getAttribute('aria-label')!);
+async function count(page: Page): Promise<FuHandCount & { kans: number; calls: number }> {
+  const [said, tiles, kans, groups] = await page.locator('.fu-hand').evaluate((element) => {
+    const names = (selector: string, from: Element = element) =>
+      [...from.querySelectorAll(selector)].map((tile) => tile.getAttribute('aria-label')!);
     return [
       element.querySelector('p')!.textContent!,
-      names('.tile:not(.kan .tile)'),
+      names('.tile:not(.kan .tile, .called-group .tile)'),
       names('.kan .piece:first-child .tile'),
+      [...element.querySelectorAll('.called-group')].map(
+        (group) => [group.parentElement!.getAttribute('aria-label')!, names('.tile', group)] as const,
+      ),
     ] as const;
   });
+  const calls = groups.map(([name, labels]) => callOf(name, labels));
   const [, won, seat] = /^(Self-draw|Ron) Seat (\w+), round East$/.exec(said)!;
   const winning = tiles.at(-1)!;
   expect(winning).toContain(', winning tile');
@@ -41,9 +61,10 @@ async function count(page: Page): Promise<FuHandCount & { kans: number }> {
       kans.map(kindNamed),
       won === 'Ron' ? 'ron' : 'self-draw',
       seat!.toLowerCase() as Wind,
+      calls,
     ),
   )!;
-  return { ...counted, kans: kans.length };
+  return { ...counted, kans: kans.length, calls: calls.length };
 }
 
 async function openHands(page: Page) {
@@ -69,7 +90,8 @@ test.beforeEach(({ page }) => {
 test('Hands opens without playing Pieces, and says what is asked', async ({ page }) => {
   await openHands(page);
   await expect(button(page, 'Hands')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('All are closed, with Riichi.')).toBeVisible();
+  await expect(page.getByText('The total of a winning hand, open or closed.')).toBeVisible();
+  await expect(page.getByText(/with Riichi/)).toHaveCount(0);
   await expect(page.locator('.fu-chart')).toBeVisible();
   await button(page, 'Start').click();
   await expect(left(page)).toHaveText('10 left');
@@ -110,6 +132,59 @@ test('a missed hand is shown in its groups with every line, and comes back', asy
   await expect(button(page, 'Hands')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('10 left');
+});
+
+test('open hands lie with their groups apart, and every line is shown after a miss', async ({ page }) => {
+  await openHands(page);
+  await button(page, 'Start').click();
+  const seen = new Set<string>();
+  let open = 0;
+  for (let remaining = 10; remaining > 0; ) {
+    await expect(left(page)).toHaveText(`${remaining} left`);
+    const id = await hand(page).innerHTML();
+    const { total, lines, calls } = await count(page);
+    if (calls === 0 || seen.has(id)) {
+      await press(page, total);
+      remaining--;
+      continue;
+    }
+    seen.add(id);
+    open++;
+    const groups = hand(page).locator('.called-group');
+    await expect(groups).toHaveCount(calls);
+    for (const group of await groups.all()) await expect(group.locator('.tile--sideways').first()).toBeVisible();
+    // Apart from the tiles held: below them, or well to their right.
+    const held = (await hand(page).locator('.fu-hand__winning').boundingBox())!;
+    const apart = (await groups.first().boundingBox())!;
+    expect(apart.y >= held.y + held.height || apart.x >= held.x + held.width + 8).toBe(true);
+    const sideways = await groups.locator('.tile--sideways').count();
+
+    await press(page, WRONG);
+    await expect(working(page).locator('tbody tr')).toHaveCount(lines.length);
+    for (const [index, { fu, reason, details }] of lines.entries()) {
+      const row = working(page).locator('tbody tr').nth(index);
+      await expect(row.getByRole('rowheader')).toHaveText([reason, ...details].join(' '));
+      await expect(row.getByRole('cell')).toHaveText(String(fu));
+    }
+    // The called groups stay as they were called.
+    await expect(hand(page).locator('.called-group')).toHaveCount(calls);
+    await expect(hand(page).locator('.tile--sideways')).toHaveCount(sideways);
+    await continueButton(page).click();
+  }
+  expect(open).toBe(4);
+});
+
+test('the arrow keys walk the whole of an open hand, called groups too', async ({ page }) => {
+  await openHands(page);
+  await button(page, 'Start').click();
+  while ((await count(page)).calls === 0) await press(page, (await count(page)).total);
+  // The face-down tiles of a closed Kan have nothing to say.
+  const tiles = hand(page).locator('.tile[tabindex]');
+  await tiles.first().focus();
+  for (let at = 1; at < (await tiles.count()); at++) {
+    await page.keyboard.press('ArrowRight');
+    await expect(tiles.nth(at)).toBeFocused();
+  }
 });
 
 test('a round by keyboard', async ({ page }) => {
@@ -178,9 +253,9 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
   await button(page, 'Start').click();
   for (let remaining = 10; remaining > 0; remaining--) {
     await expect(left(page)).toHaveText(`${remaining} left`);
-    const { total, kans } = await count(page);
-    // Only the Kans are groups, as they are at the table.
-    await expect(hand(page).getByRole('group')).toHaveCount(kans);
+    const { total, kans, calls } = await count(page);
+    // Only the Kans and the called groups are groups, as they are at the table.
+    await expect(hand(page).getByRole('group')).toHaveCount(kans + calls);
     await expect(working(page)).toHaveCount(0);
     const { words, gaps } = await page.getByRole('main').evaluate((main) => {
       const held = [...main.querySelectorAll('.fu-hand__tiles > .piece')].map((tile) => tile.getBoundingClientRect());
@@ -194,7 +269,8 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
         gaps: held.slice(1).flatMap((box, index) => (box.y === held[index]!.y ? [box.x - held[index]!.right] : [])),
       };
     });
-    expect(words).not.toMatch(/pinfu|pairs|sequence|triplet|concealed|wait|yaku|ways|title=/i);
+    // A called tile is said to lie sideways, as it is seen to.
+    expect(words.replaceAll(', sideways', '').replaceAll('tile--sideways', '')).not.toMatch(/pinfu|pairs|sequence|triplet|concealed|wait|yaku|ways|title=/i);
     for (const gap of gaps) expect(gap).toBeCloseTo(1, 1);
     await press(page, total);
   }
@@ -214,10 +290,20 @@ const SIZES = [
 
 test('everything fits, nothing overlaps, and the controls stay put', async ({ page }) => {
   test.slow();
-  // A round with hands of every length, from no Kan to three.
-  const kansIn = (seed: number) => new Set(dealFuHands(createRandom(seed)).map(({ kans }) => kans.length));
+  // A round with the longest hands: three closed Kans, and three groups apart or two with four tiles.
+  const longest = (seed: number) => {
+    const hands = dealFuHands(createRandom(seed));
+    const fourths = (hand: (typeof hands)[number]) =>
+      hand.calls.filter(({ type }) => type === 'kan' || type === 'added-kan');
+    return (
+      hands.some(({ kans }) => kans.length === 3) &&
+      hands.some(({ kans, calls }) => calls.length > 0 && kans.length + calls.length === 3) &&
+      hands.some((hand) => fourths(hand).some(({ type }) => type === 'added-kan'))
+    );
+  };
   let seed = 1;
-  while (kansIn(seed).size < 4) seed++;
+  while (!longest(seed) && seed < 100_000) seed++;
+  expect(longest(seed)).toBe(true);
   await page.addInitScript((random) => {
     Math.random = () => random;
   }, (seed + 0.5) / 1_000_000);
@@ -231,6 +317,7 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
     // Every hand is missed when first asked, then answered.
     const missed = new Set<string>();
     const kans = new Set<number>();
+    const apart = new Set<number>();
     const type = async (total: number) => {
       await page.keyboard.type(String(total));
       await page.keyboard.press('Enter');
@@ -278,9 +365,10 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
       }
       missed.add(id);
       kans.add(await hand(page).locator('.kan').count());
+      apart.add(await hand(page).locator('.kan, .called-group').count());
       await type(WRONG);
       await expect(continueButton(page)).toBeFocused();
-      await expect(continueButton(page)).toBeInViewport({ ratio: 1 });
+      await expect(continueButton(page), size).toBeInViewport({ ratio: 1 });
       await check();
       // The last line can be read, with the hand still in view beside it on a phone on its side.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -292,7 +380,8 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
       await continueButton(page).click();
     }
     await expect(page.getByRole('heading', { name: 'All counted' })).toBeVisible();
-    expect(kans.size).toBe(4);
+    expect(kans).toContain(3);
+    expect(apart).toContain(3);
     await page.reload();
     await button(page, 'Hands').click();
   }

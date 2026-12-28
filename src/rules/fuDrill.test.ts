@@ -63,7 +63,7 @@ test('a round covers every rule and every answer, and explains each', () => {
       expect(reasons.filter((each) => each === reason)).toHaveLength(1);
     }
     expect(worth.map(({ fu }) => fu).sort((a, b) => a - b)).toEqual([
-      0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 4, 4, 4, 8, 16, 32,
+      0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 4, 4, 4, 4, 8, 8, 16, 16, 32,
     ]);
     for (const { fu, working } of worth) {
       if (!working) continue;
@@ -71,6 +71,20 @@ test('a round covers every rule and every answer, and explains each', () => {
       expect(product).toBe(fu);
     }
   }
+});
+
+test('a round asks about called triplets and open Kans, taken from anyone', () => {
+  const random = createRandom(95);
+  const seen = new Set<string>();
+  for (let round = 0; round < 100; round++) {
+    const called = dealFuPieces(random).filter(({ open }) => open);
+    expect(called.map((piece) => fuOfPiece(piece).fu).sort((a, b) => a - b)).toEqual([2, 4, 8, 16]);
+    for (const piece of called) {
+      expect(fuOfPiece(piece).reason).toMatch(piece.type === 'kan' ? /^Open Kan of / : /^Open triplet of /);
+      seen.add(`${piece.type} ${piece.from}`);
+    }
+  }
+  expect(seen.size).toBe(6);
 });
 
 test('a triplet completed by Ron is not doubled as concealed, only as an honour or terminal', () => {

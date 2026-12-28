@@ -22,6 +22,8 @@ const PIECE_NAMES = {
   wait: 'Wait',
 } as const;
 
+const CALLED_NAMES = { triplet: 'Open triplet', kan: 'Open Kan' } as const;
+
 /** What the tiles do not show and the fu depend on. */
 function circumstance({ type, winning, won, seat }: FuPiece): string | null {
   if (type === 'triplet') {
@@ -36,11 +38,11 @@ const ANSWERS = PIECE_FU.map((fu) => ({ name: String(fu), keys: String(fu) }));
 /** The three sets, each with an address of its own. */
 export const FU_SETS = [
   { name: 'Pieces', path: '/fu', about: 'What each piece of a hand is worth.' },
-  { name: 'Hands', path: '/fu/hands', about: 'The total of a winning hand. All are closed, with Riichi.' },
+  { name: 'Hands', path: '/fu/hands', about: 'The total of a winning hand, open or closed.' },
   { name: 'Points', path: '/fu/points', about: 'What a closed hand pays, from its fu and han.' },
 ] as const;
 
-/** Learning to count the fu of a closed hand, piece by piece and whole, then what it pays. */
+/** Learning to count the fu of a hand, piece by piece and whole, then what it pays. */
 export function FuDrill({
   path,
   onPath,
@@ -71,10 +73,13 @@ export function FuDrill({
         answers={ANSWERS}
         answerTo={(piece) => String(fuOfPiece(piece).fu)}
         show={(piece) => (
-          <div className="fu-asked" key={`${piece.type} ${piece.tiles.join()} ${piece.winning} ${piece.won} ${piece.seat}`}>
+          <div
+            className="fu-asked"
+            key={`${piece.type} ${piece.open} ${piece.tiles.join()} ${piece.winning} ${piece.won} ${piece.seat}`}
+          >
             <FuPieceTiles piece={piece} />
             <p>
-              {PIECE_NAMES[piece.type]}
+              {piece.open ? CALLED_NAMES[piece.type as 'triplet' | 'kan'] : PIECE_NAMES[piece.type]}
               <span className="fu-asked__circumstance">{circumstance(piece)}</span>
             </p>
           </div>

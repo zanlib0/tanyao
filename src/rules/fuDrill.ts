@@ -1,12 +1,12 @@
 /**
- * The fu drill: single pieces of a closed hand, what each is worth and why. The
- * flowchart also uses open triplets and Kans, which the drill does not deal.
+ * The fu drill: single pieces of a hand, what each is worth and why.
  */
 import type { StandardReading } from './analysis';
 import { meldLine, pairLine, waitLine } from './fu';
 import { ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
 import { shuffle, type Random } from './random';
+import type { Opponent } from './tablePlay';
 import {
   ALL_KINDS,
   DRAGON_KINDS,
@@ -28,8 +28,10 @@ export interface FuPiece {
   readonly winning?: TileKind;
   /** For a triplet: how the hand was won. */
   readonly won?: 'self-draw' | 'ron';
-  /** For a triplet or Kan: called from another player's discard. */
+  /** For a triplet or Kan: called from another player's discard, the first of `tiles`. */
   readonly open?: true;
+  /** For a called group: who discarded that tile; left out, the player on the left. */
+  readonly from?: Opponent;
   /** For a pair. */
   readonly seat?: Wind;
 }
@@ -125,6 +127,16 @@ export function dealFuPieces(random: Random): FuPiece[] {
     winning: tiles[at]!,
   });
 
+  const called = (type: 'triplet' | 'kan', kinds: readonly TileKind[]): FuPiece => {
+    const kind = pick(kinds);
+    return {
+      type,
+      tiles: Array<TileKind>(type === 'kan' ? 4 : 3).fill(kind),
+      open: true,
+      from: pick(['left', 'across', 'right']),
+    };
+  };
+
   const anywhere = [1, 2, 3, 4, 5, 6, 7];
   const seat = pick(OTHER_SEATS);
   const guest = pick(SEATS);
@@ -139,6 +151,10 @@ export function dealFuPieces(random: Random): FuPiece[] {
       concealed(OUTSIDE),
       kan(SIMPLES),
       kan(OUTSIDE),
+      called('triplet', SIMPLES),
+      called('triplet', OUTSIDE),
+      called('kan', SIMPLES),
+      called('kan', OUTSIDE),
       pair(pick(DRAGON_KINDS), pick(SEATS)),
       pair(WIND_TILES[ROUND_WIND], ROUND_WIND),
       pair(WIND_TILES[pick([seat, ROUND_WIND])], seat),
