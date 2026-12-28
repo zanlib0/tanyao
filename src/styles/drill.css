@@ -1,4 +1,4 @@
-/* The tile drill: a set to look over, then one large tile and its answers. */
+/* The drills: something to look over in one column, then one question and its answers. */
 .drill {
   /* Below this the lines traced over a tile are too thin to read. */
   --tile-width: 6.25rem;
@@ -8,6 +8,11 @@
   width: min(100%, 60rem);
   margin: 0 auto;
   padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+/* As wide as the basics' column. */
+.drill--intro {
+  width: min(100%, 30rem + 2 * var(--space-4));
 }
 
 .drill__sets {
@@ -27,8 +32,7 @@
 
 .drill__tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;

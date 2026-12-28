@@ -31,7 +31,7 @@ export function DrillIntro({
           {start}
         </button>
       </TopBar>
-      <main className="drill">{children}</main>
+      <main className="drill drill--intro">{children}</main>
     </>
   );
 }

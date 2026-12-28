@@ -21,8 +21,9 @@
 .fu-guide {
   --tile-width: 1.75rem;
 
+  container-type: inline-size;
   display: grid;
-  gap: var(--space-5) var(--space-6);
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -44,8 +45,12 @@
   color: var(--accent);
 }
 
-.fu-guide__hand {
-  --tile-width: 1.375rem;
+/* A whole hand in one row: at most fourteen tiles, in seven pairs. */
+.fu-guide .fu-guide__hand {
+  --tile-width: min(1.375rem, (100cqw - 7px - 6 * var(--space-2)) / 14);
+
+  flex-wrap: nowrap;
+  column-gap: var(--space-2);
 }
 
 .fu-guide__pieces {
@@ -67,20 +72,6 @@
 
 .fu-guide__fu {
   color: var(--accent);
-}
-
-@media (min-width: 52rem) {
-  .fu-guide {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .fu-guide > li:nth-child(n + 3) {
-    grid-column: 1 / -1;
-  }
-
-  .fu-guide__extras {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }
 
 .fu-asked {
@@ -229,21 +220,7 @@
 
 .points-guide__charts {
   display: grid;
-  gap: var(--space-4) var(--space-6);
-}
-
-@media (min-width: 52rem) {
-  .fu-guide.points-guide > li:nth-child(n) {
-    grid-column: auto;
-  }
-
-  .fu-guide.points-guide > li:last-child {
-    grid-column: 1 / -1;
-  }
-
-  .points-guide__charts {
-    grid-template-columns: 1fr 1fr;
-  }
+  gap: var(--space-4);
 }
 
 .points-asked {

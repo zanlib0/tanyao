@@ -76,7 +76,7 @@ export function PointsGuide() {
   const { fu, han } = GUIDE_SELF_DRAW;
   const [fromEast, others] = paidFor(GUIDE_SELF_DRAW);
   return (
-    <ol className="fu-guide points-guide">
+    <ol className="fu-guide">
       <li>
         <h2>1. Memorise the top row</h2>
         <p>Each han roughly doubles it, up to {ronPoints(0, CHART_LIMITS[0]!, 'south')}.</p>
