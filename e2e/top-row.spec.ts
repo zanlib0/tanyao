@@ -134,17 +134,32 @@ test('the arrow is announced as "Levels" and goes there', async ({ page }) => {
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 });
 
-test('the level name is hidden for want of room, and still read out', async ({ page }) => {
-  await open(page, 'riichi', FOUR_KANS);
+test('the level name stands clear of the Seat box, or is hidden and still read out', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await open(page, 'riichi', { ...FOUR_KANS, seat: 'south' });
   const heading = page.getByRole('heading', { name: 'Riichi', exact: true });
   const shown = () =>
     heading.evaluate(
       (node) =>
         node.firstElementChild!.getBoundingClientRect().top < node.getBoundingClientRect().bottom - 1,
     );
-  await page.setViewportSize({ width: 1280, height: 720 });
   await expect.poll(shown).toBe(true);
-  await page.setViewportSize({ width: 360, height: 640 });
+  // From the end of the word itself, not of the element around it.
+  const clear = await heading.evaluate((node) => {
+    const word = document.createRange();
+    word.selectNodeContents(node.firstElementChild!);
+    const seat = document.querySelector('.status__item')!.getBoundingClientRect();
+    return seat.left - word.getBoundingClientRect().right;
+  });
+  expect(clear).toBeGreaterThanOrEqual(8);
+
+  // Every indicator takes the room.
+  for (let kan = 1; kan <= 4; kan++) {
+    await button(page, 'Kan').click();
+    const choice = page.locator('.actions--choose button').first();
+    if (await choice.isVisible()) await choice.click();
+    await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(kan);
+  }
   await expect.poll(shown).toBe(false);
   await expect(heading).toHaveCount(1);
 });

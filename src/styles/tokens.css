@@ -38,8 +38,8 @@
   --radius: 0.625rem;
   --shadow-float: 0 1.25rem 3rem rgb(3 14 11 / 0.55);
 
-  /* Cut like the characters on a tile. It has one weight, and no italic. */
-  --font: 'Reggae One', system-ui, sans-serif;
+  /* Plain and open. Only the regular weight is loaded, and no italic. */
+  --font: 'BIZ UDPGothic', system-ui, sans-serif;
 
   /* Motion: short and soft. */
   --motion-shift: 200ms;

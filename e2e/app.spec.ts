@@ -820,3 +820,52 @@ test('a double press on "Play again" discards nothing from the new hand', async 
   await drawn(page).click();
   await expect(discards(page)).toHaveCount(1);
 });
+
+test('text is set in BIZ UDPGothic, served with the app', async ({ page }) => {
+  const fonts: string[] = [];
+  page.on('request', (request) => request.resourceType() === 'font' && fonts.push(request.url()));
+  await page.goto('./');
+  expect(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family);
+    }),
+  ).toEqual([expect.stringContaining('BIZ UDPGothic')]);
+  expect(fonts).toEqual([expect.stringMatching(/^http:\/\/localhost:4173\/.*biz-udpgothic-latin-400/)]);
+});
+
+// Its en dash is so thin that hinting can round it away to a gap: "6 7 han".
+test('a dash in a range of han is drawn', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Fu', exact: true }).click();
+  await page.getByRole('button', { name: 'Points', exact: true }).click();
+  const cell = page.getByRole('rowheader', { name: '6–7 han' }).first();
+  await cell.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  const clip = await cell.evaluate((node) => {
+    const text = node.firstChild!;
+    const at = text.textContent!.indexOf('–');
+    const range = document.createRange();
+    range.setStart(text, at);
+    range.setEnd(text, at + 1);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    // Inset, to leave the digits on either side out.
+    return { x: x + 2, y, width: width - 4, height };
+  });
+  const shot = await page.screenshot({ clip });
+  // How far the lightest pixel stands out from the darkest.
+  const contrast = await page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const greens = data.filter((_, index) => index % 4 === 1);
+    return Math.max(...greens) - Math.min(...greens);
+  }, `data:image/png;base64,${shot.toString('base64')}`);
+  expect(contrast).toBeGreaterThan(60);
+});

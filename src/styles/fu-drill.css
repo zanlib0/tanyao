@@ -273,7 +273,7 @@
   }
 
   .points-working .pay-chart :is(th, td) {
-    padding-inline: 2px;
+    padding-inline: 1px;
   }
 
   .points-working .pay-chart tbody th {

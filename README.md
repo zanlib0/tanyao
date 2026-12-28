@@ -94,5 +94,5 @@ public domain (CC0). See `src/tiles/art/SOURCE.md`.
 
 ## Fonts
 
-Reggae One, bundled from `@fontsource/reggae-one` under the SIL Open Font
+BIZ UDPGothic, bundled from `@fontsource/biz-udpgothic` under the SIL Open Font
 License. The licence ships in `public/licences/`.

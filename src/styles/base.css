@@ -48,6 +48,11 @@ p {
   margin: 0;
 }
 
+/* Ranges of han head their rows. Hinting rounds the font's thin dash away at text sizes. */
+th {
+  text-rendering: geometricPrecision;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

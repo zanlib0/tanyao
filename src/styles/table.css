@@ -447,6 +447,15 @@
     padding-inline: var(--space-1);
   }
 
+  /* The name is shown only with room to stand clear of the boxes, which give up some of theirs. */
+  .bar__name span {
+    padding-right: var(--space-1);
+  }
+
+  .status__item {
+    padding-inline: 1px;
+  }
+
   /* The indicators share what the rest of the row leaves. */
   .status {
     --tile-width: min(1.625rem, (100cqw - 16.5rem) / var(--indicators));

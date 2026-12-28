@@ -9,7 +9,7 @@ const TERMS: readonly (readonly [term: string, usual: string | null, meaning: st
   [
     '% efficient',
     null,
-    'Your useful tiles as a share of the best discard’s, averaged. A needless step back or dead end (no useful tiles left) counts as 0. Not scored: missed wins, the last discard, any after Riichi, or when every discard is a dead end.',
+    'Your useful tiles as a share of the best discard\'s, averaged. A needless step back or dead end (no useful tiles left) counts as 0. Not scored: missed wins, the last discard, any after Riichi, or when every discard is a dead end.',
   ],
 ];
 

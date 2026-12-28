@@ -70,7 +70,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123m 456m 789p 555s 44m',
   },
   rinshan: {
-    explanation: 'Win on a Kan’s replacement tile.',
+    explanation: "Win on a Kan's replacement tile.",
     example: '123m 456m 789p 555s 44m',
   },
   iipeiko: {
