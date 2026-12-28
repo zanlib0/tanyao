@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 
 /**
- * The one bar at the top of every screen but the level picker: the way back and the
+ * The one bar at the top of every screen but the road: the way back and the
  * title on the left, status in the middle, actions on the right.
  */
 export function TopBar({

@@ -22,15 +22,15 @@ Every page has an address of its own:
 
 | Address | Page |
 | --- | --- |
-| `/` | the level picker |
+| `/` | the home screen: the road through the chapters and the levels |
 | `/?level=riichi&seed=123` | a hand, dealt again |
 | `/?level=riichi&seed=123&moves=d3` | that hand, after the moves (`src/rules/moves.ts`) |
 | `/basics` | the basics |
-| `/tiles` | the tile drill |
+| `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tile drill: the characters, the dragons, the winds |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
 
-The level is `baby`, `junior`, `family` or `riichi`. A new player's way to their
-first hand is `/basics?level=baby`. Any other address shows the picker.
+The level is `baby`, `junior`, `family` or `riichi`. Any other address shows the
+road.
 
 The site is deployed on Netlify, where `public/_redirects` serves the app at
 every address. Netlify serves a file that exists ahead of that rule, so the build
@@ -55,10 +55,10 @@ requests and on master. The whole `check` runs when a
 
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
-- `src/screens/`: the level picker, the basics page shown before a first hand,
-  the tile drill and the fu drill (which share `DrillParts`; `TypedRound` is a
-  round answered with a number or two), and the table with
-  its river, hand, result and the discard review that opens from it.
+- `src/screens/`: the home screen (`Road`) and the chapters along it as data
+  (`chapters`), the basics page, the tile drill and the fu drill (which share
+  `DrillParts`; `TypedRound` is a round answered with a number or two), and the
+  table with its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
   the art and the shapes the tile drill traces over it (`Tracing`).
   `src/App.tsx` chooses between the screens by the address, with wouter.
@@ -78,6 +78,13 @@ requests and on master. The whole `check` runs when a
   http://localhost:5173/tiles.html. Browser tests for development-only
   pages are named `*.dev.spec.ts`.
 - `e2e/`: browser tests.
+
+## Adding a chapter
+
+Add an entry to `src/screens/chapters.tsx`, before the level that needs it: its
+id, name, address and page. The road, the address and the way on from the page
+before it all follow. The page is given `next`, the way on to the stop after it,
+to put at its end.
 
 ## Adding a level
 

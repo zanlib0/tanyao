@@ -1,4 +1,4 @@
-/** One top bar on every screen but the level picker: the same arrow, in the same place. */
+/** One top bar on every screen but the road: the same arrow, in the same place. */
 import { expect, test, type Page } from '@playwright/test';
 
 /** A phone upright, two on their sides, and a desktop. */
@@ -8,7 +8,7 @@ const SIZES = [[360, 740], [640, 360], [844, 390], [1280, 720]] as const;
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const picker = (page: Page) => page.getByRole('list', { name: 'Levels' });
+const road = (page: Page) => page.getByRole('list', { name: 'Levels' });
 
 /** The bar of the screen in front, which is the review's while that is open. */
 const bar = (page: Page) =>
@@ -57,17 +57,12 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
     deals: [{ hand: '123456789m1p', draws: '5s1p' }],
   });
   await page.goto('./');
-  await button(page, '1. Baby').click();
-  await look('basics, new player');
-  await button(page, 'Levels').click();
-  await expect(picker(page)).toBeVisible();
-
   await button(page, 'Basics').click();
   await expect(button(page, 'Levels')).toHaveCount(1);
   await look('basics');
   await button(page, 'Levels').click();
 
-  await button(page, 'Tiles').click();
+  await button(page, 'Tiles: characters').click();
   await look('tile drill');
   await button(page, 'Start').click();
   await look('tile drill round');
@@ -87,7 +82,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
     await button(page, 'Levels').click();
   }
 
-  await button(page, '1. Baby').click();
+  await button(page, 'Play Baby').click();
   await look('table');
   // One discard, so that there is something to review.
   await page.getByRole('button', { name: /just drawn$/ }).click();
@@ -159,7 +154,7 @@ test('the bar stays in view while the basics, the drills and the review scroll',
     await expect(button(page, scroller ? 'Back' : 'Levels')).toBeInViewport({ ratio: 1 });
   };
   await page.goto('./');
-  for (const name of ['Basics', 'Tiles', 'Fu']) {
+  for (const name of ['Basics', 'Tiles: characters', 'Fu']) {
     await button(page, name).click();
     await stays(null, name);
     await button(page, 'Levels').click();
@@ -226,7 +221,7 @@ test('a drill round by keyboard: nothing goes under the bar, and the arrow leave
   // So short that the round scrolls its first answers under the bar.
   await page.setViewportSize({ width: 360, height: 260 });
   await page.goto('./');
-  await button(page, 'Tiles').click();
+  await button(page, 'Tiles: characters').click();
   await button(page, 'Start').press('Enter');
   await expect(page.getByRole('status')).toHaveText('9 left');
   const { seen, hidden } = await backwards(page);
@@ -236,17 +231,17 @@ test('a drill round by keyboard: nothing goes under the bar, and the arrow leave
   await page.keyboard.press('Enter');
   await expect(button(page, 'Start')).toBeVisible();
   await button(page, 'Levels').press('Enter');
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
 });
 
-test('going back up a drill guide by keyboard, the sets come out from under the bar', async ({ page }) => {
+test('going back up a drill guide by keyboard, what is reached comes out from under the bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 360 });
   await page.goto('./');
-  for (const name of ['Tiles', 'Fu']) {
+  for (const [name, stops] of [['Tiles: characters', 1], ['Fu', 4]] as const) {
     await button(page, name).click();
     const { seen, hidden } = await backwards(page);
-    // The other set, and Start in the bar.
-    expect(seen.length, name).toBeGreaterThanOrEqual(2);
+    // Start in the bar, and the sets of the fu drill.
+    expect(seen.length, name).toBeGreaterThanOrEqual(stops);
     expect(hidden, name).toEqual([]);
     await page.keyboard.press('Enter');
   }

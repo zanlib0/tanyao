@@ -10,6 +10,9 @@ async function deal(page: Page, fixed: FixedDeal) {
 }
 
 const hand = (page: Page) => page.getByRole('group', { name: 'Your hand' });
+/** The level's stop on the road, not the way to the last level above it. */
+const level = (page: Page, name: string) =>
+  page.getByRole('list', { name: 'Levels' }).getByRole('button', { name: `Play ${name}` });
 const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn$/ });
 const win = (page: Page) => page.getByRole('button', { name: 'Win', exact: true });
 const riichi = (page: Page) => page.getByRole('button', { name: 'Riichi', exact: true });
@@ -154,55 +157,14 @@ test('on a narrow phone a long hand stands in two rows of readable tiles', async
 
 test('choosing a level deals a hand, and it is remembered', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '1. Baby' }).click();
-  // The basics come before a first hand.
-  await page.getByRole('button', { name: 'Play Baby' }).click();
+  await level(page, 'Baby').click();
   await expect(hand(page).getByRole('button')).toHaveCount(11);
   await expect(page.getByText('29 left', { exact: true })).toBeVisible();
   expect(page.url()).toMatch(/level=baby&seed=\d+/);
 
   await page.getByRole('button', { name: 'Levels' }).click();
-  await expect(page.getByRole('button', { name: '1. Baby' })).toHaveAttribute('aria-current', 'true');
+  await expect(level(page, 'Baby')).toHaveAttribute('aria-current', 'true');
 });
-
-test('the picker shows the levels in order, and says what each one adds', async ({ page }) => {
-  await page.goto('./');
-  const levels = page.getByRole('list', { name: 'Levels' }).getByRole('button');
-  await expect(levels).toHaveCount(4);
-  const wide = page.viewportSize()!.width >= 704;
-  const boxes = await levels.evaluateAll((all) => all.map((level) => level.getBoundingClientRect().toJSON()));
-  for (const [at, box] of boxes.entries()) {
-    if (at === 0) continue;
-    // Each a step up and across, or further down a phone.
-    if (wide) {
-      expect(box.left).toBeGreaterThanOrEqual(boxes[at - 1].right);
-      expect(box.bottom).toBeLessThan(boxes[at - 1].bottom);
-    } else {
-      expect(box.top).toBeGreaterThanOrEqual(boxes[at - 1].bottom);
-    }
-  }
-
-  const junior = page.getByRole('button', { name: '2. Junior' });
-  await expect(junior).toHaveAccessibleDescription(/^Dragons/);
-  const summary = junior.getByText('Dragons, longer hands');
-  await expect(summary).toHaveCSS('opacity', wide ? '0' : '1');
-  await junior.hover();
-  await expect(summary).toHaveCSS('opacity', '1');
-  await fits(page);
-});
-
-for (const [width, height] of [[704, 500], [740, 360], [768, 1024], [1024, 768], [1280, 720]] as const) {
-  test(`the picker's steps are even at ${width}x${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await page.goto('./');
-    const tops = await page
-      .locator('.level__title')
-      .evaluateAll((all) => all.map((title) => title.getBoundingClientRect().top));
-    const rises = tops.slice(1).map((top, at) => tops[at]! - top);
-    for (const rise of rises) expect(Math.abs(rise - rises[0]!)).toBeLessThan(1);
-    await fits(page);
-  });
-}
 
 test('a seed in the URL gives the same hand again', async ({ page }) => {
   const labels = () =>
@@ -389,7 +351,7 @@ test('the names switch lasts from hand to hand, as before', async ({ page }) => 
   await page.goto('./?level=baby&seed=7');
   await page.getByText('Names', { exact: true }).click();
   await page.getByRole('button', { name: 'Levels' }).click();
-  await page.getByRole('button', { name: '2. Junior' }).click();
+  await level(page, 'Junior').click();
   await expect(namesSwitch(page)).toBeChecked();
 });
 
@@ -757,7 +719,7 @@ test.describe('fu in Riichi', () => {
 
     await page.evaluate(() => localStorage.setItem('tanyao.level', 'riichi-fu'));
     await page.goto('./');
-    await expect(page.getByRole('button', { name: '4. Riichi' })).toHaveAttribute('aria-current', 'true');
+    await expect(level(page, 'Riichi')).toHaveAttribute('aria-current', 'true');
   });
 });
 

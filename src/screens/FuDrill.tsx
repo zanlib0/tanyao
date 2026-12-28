@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FuPieceTiles } from '../components/FuPieceTiles';
 import { useDrillStage } from '../game/useDrillStage';
 import {
@@ -39,19 +40,20 @@ export const FU_SETS = [
   { name: 'Points', path: '/fu/points', about: 'What a closed hand pays, from its fu and han.' },
 ] as const;
 
-type FuSet = (typeof FU_SETS)[number];
-
 /** Learning to count the fu of a closed hand, piece by piece and whole, then what it pays. */
 export function FuDrill({
-  set,
-  onSet,
+  path,
+  onPath,
+  next,
   onLeave,
 }: {
-  /** The set the address names. */
-  set: FuSet;
-  onSet: (set: FuSet) => void;
+  /** The address, which names the set. */
+  path: string;
+  onPath: (path: string) => void;
+  next: ReactNode;
   onLeave: () => void;
 }) {
+  const set = FU_SETS.find((each) => each.path === path)!;
   const { stage, start, finish, leave, reset } = useDrillStage();
 
   if (stage === 'round' && set.name === 'Hands') {
@@ -98,7 +100,8 @@ export function FuDrill({
   return (
     <DrillIntro
       title={done ? 'All counted' : 'Fu'}
-      start={done ? 'Again' : 'Start'}
+      done={done}
+      next={next}
       onStart={start}
       onLeave={onLeave}
     >
@@ -112,7 +115,7 @@ export function FuDrill({
               aria-pressed={other === set}
               onClick={() => {
                 if (other === set) return;
-                onSet(other);
+                onPath(other.path);
                 reset();
               }}
             >

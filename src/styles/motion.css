@@ -69,8 +69,8 @@
   -webkit-user-select: none;
 }
 
-/* The hero hand is laid down tile by tile when the picker opens. */
-.picker__tile {
+/* The hero hand is laid down tile by tile when the road opens. */
+.level__tile {
   display: inline-flex;
   animation: lay-down var(--motion-event) var(--ease-settle) backwards;
   animation-delay: calc(var(--order) * var(--motion-stagger));

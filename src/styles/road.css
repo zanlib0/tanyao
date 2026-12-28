@@ -1,0 +1,286 @@
+/* The home screen: one road down the page, with the chapters and the levels as its stops. */
+.home {
+  /* How wide the road is, and how far the signs stand from its left edge. */
+  --road: 1.75rem;
+  --signs: calc(var(--road) + var(--space-3));
+
+  display: grid;
+  gap: var(--space-5);
+  width: min(100%, 34rem);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+
+.home__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  /* The same with and without the way to the last level. */
+  min-height: 2.75rem;
+}
+
+.home h1 {
+  font-size: var(--text-display);
+  line-height: 1;
+}
+
+.home ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.road {
+  position: relative;
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* The road itself, unbroken from the first part to the last level. */
+.road::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--road);
+  border: 1px solid var(--hairline);
+  border-radius: var(--road);
+  background:
+    repeating-linear-gradient(transparent 0 0.5rem, rgb(243 236 217 / 0.3) 0.5rem 1.125rem) center / 2px 100% no-repeat,
+    var(--cloth-deep);
+}
+
+.part > :is(h2, p) {
+  margin-left: calc(var(--signs) + var(--space-1));
+}
+
+.part > h2 {
+  color: var(--accent);
+}
+
+.part__number {
+  margin-right: var(--space-1);
+}
+
+.part > p {
+  color: var(--mist);
+  margin-top: var(--space-1);
+  line-height: 1.3;
+}
+
+.home .part__stops {
+  margin-top: var(--space-2);
+}
+
+.stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--road) 1fr;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stop:focus-visible {
+  outline: none;
+}
+
+.stop:focus-visible .stop__sign {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.stop__marker {
+  justify-self: center;
+  width: 1.125rem;
+  fill: var(--cloth);
+  stroke: var(--mist);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stop__marker[data-opened] {
+  fill: var(--ivory);
+  stroke: var(--ivory);
+}
+
+.stop__marker path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+
+.stop__sign {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4) 0 var(--space-1);
+  border-radius: var(--radius);
+}
+
+.stop__topic {
+  color: var(--mist);
+}
+
+.stop__arrow {
+  width: 1rem;
+  margin-left: auto;
+  fill: none;
+  stroke: var(--mist);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.stop--chapter:hover .stop__sign {
+  background: rgb(243 236 217 / 0.07);
+}
+
+/* The levels are the places the road leads to. */
+.level {
+  /* The widest arrangement is four tiles. */
+  --tile-width: min(2.5rem, 9.5vw);
+
+}
+
+li + li > .level {
+  margin-top: var(--space-2);
+}
+
+.level .stop__marker {
+  width: 1.5rem;
+}
+
+.level .stop__sign {
+  justify-content: space-between;
+  min-height: 5.25rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid rgb(243 236 217 / 0.3);
+  background: rgb(243 236 217 / 0.06);
+}
+
+.level:hover .stop__sign {
+  border-color: var(--ivory);
+}
+
+.level:active .stop__sign {
+  background: rgb(243 236 217 / 0.12);
+}
+
+/* Played last: marked as the drawn tile is. The name stays level with its marker. */
+.level__name {
+  padding-block: calc(0.2rem + 3px) 0.2rem;
+  border-bottom: 3px solid transparent;
+}
+
+.level[aria-current] .level__name {
+  border-color: var(--accent);
+}
+
+.level__tiles {
+  display: flex;
+  flex: none;
+  transition: transform var(--motion-shift) var(--ease-settle);
+}
+
+.level__tiles .group {
+  flex-wrap: nowrap;
+}
+
+/* A table seen from above: West, then North and South, then East. */
+.level__tiles--riichi {
+  /* Three rows of tiles, smaller so that the sign stays near the size of the others. */
+  --tile-width: 1.75rem;
+
+  display: grid;
+  grid-template:
+    '. west .'
+    'north . south'
+    '. east .' / auto auto auto;
+  place-items: center;
+}
+
+.level__tiles--riichi .group:nth-child(1) {
+  grid-area: west;
+}
+
+.level__tiles--riichi .group:nth-child(2) {
+  grid-area: north;
+}
+
+.level__tiles--riichi .group:nth-child(3) {
+  grid-area: south;
+}
+
+.level__tiles--riichi .group:nth-child(4) {
+  grid-area: east;
+}
+
+@media (hover: hover) {
+  .level:hover .level__tiles {
+    transform: translateY(-0.25rem);
+  }
+}
+
+@media (min-width: 44rem) {
+  .level {
+    --tile-width: 3rem;
+  }
+
+  .level__tiles--riichi {
+    --tile-width: 2.125rem;
+  }
+}
+
+/* At the end of a guide page, a sign to the stop after it. */
+.next-stop {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgb(243 236 217 / 0.45);
+  border-radius: var(--radius);
+  background: rgb(243 236 217 / 0.06);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.next-stop:hover {
+  border-color: var(--ivory);
+}
+
+.next-stop:active {
+  background: rgb(243 236 217 / 0.14);
+}
+
+.next-stop__label {
+  margin-right: var(--space-2);
+  color: var(--mist);
+}
+
+.next-stop svg {
+  flex: none;
+  width: 1.25rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

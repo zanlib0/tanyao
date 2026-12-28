@@ -9,7 +9,7 @@ const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn
 const message = (page: Page) => page.getByRole('status');
 const title = (page: Page) => page.locator('.result__title');
 const review = (page: Page) => page.getByRole('dialog', { name: 'Discards' });
-const picker = (page: Page) => page.getByRole('heading', { name: 'Tanyao', level: 1 });
+const road = (page: Page) => page.getByRole('heading', { name: 'Tanyao', level: 1 });
 const moves = (page: Page) => new URL(page.url()).searchParams.get('moves');
 
 /** Every tile on the table, by the group it is in, and the draws left. */
@@ -236,12 +236,8 @@ const RETURNS = {
 for (const [how, returnBy] of Object.entries(RETURNS)) {
   test(`moves still waiting to be written survive ${how}`, async ({ page }) => {
     await countWrites(page);
-    await page.addInitScript(() => {
-      // Not on the blank page left for, which has no storage.
-      if (location.protocol !== 'about:') localStorage.setItem('tanyao.basics', 'seen');
-    });
     await page.goto('./');
-    await page.getByRole('button', { name: '2. Junior' }).click();
+    await page.getByRole('button', { name: 'Play Junior' }).click();
     await expect(tiles(page).first()).toBeVisible();
     // Into a fourth hand, well past what may be written in the time.
     await play(page, 100);
@@ -310,22 +306,21 @@ test('Back leaves the table and never undoes a move; Forward resumes the hand', 
 
   // The same within the app, after leaving by the arrow.
   await button(page, 'Levels').click();
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
   await page.goBack();
   await expect(tiles(page).first()).toBeVisible();
   expect(await position(page)).toEqual(played);
   await page.goForward();
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
 });
 
-test('a chosen hand keeps its moves through the picker and Play again', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('tanyao.basics', 'seen'));
+test('a chosen hand keeps its moves through the road and Play again', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: '1. Baby' }).click();
+  await page.getByRole('button', { name: 'Play Baby' }).click();
   await drawn(page).click();
   await reloadsTheSame(page);
   await page.goBack();
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
   await page.goForward();
   await expect(tiles(page).first()).toBeVisible();
   expect(moves(page)).toHaveLength(1);

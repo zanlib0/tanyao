@@ -18,10 +18,10 @@ async function meanings(page: Page) {
   return new Map(rows.map(([art, meaning, mnemonic]) => [art!, { meaning: meaning!, mnemonic: mnemonic! }]));
 }
 
-async function openDrill(page: Page) {
+async function openDrill(page: Page, set = 'Characters') {
   await page.goto('./');
-  await button(page, 'Tiles').click();
-  await expect(page.getByRole('heading', { name: 'Tiles', level: 1 })).toBeFocused();
+  await button(page, `Tiles: ${set.toLowerCase()}`).click();
+  await expect(page.getByRole('heading', { name: set, level: 1 })).toBeFocused();
 }
 
 test.beforeEach(({ page }) => {
@@ -34,9 +34,10 @@ test('each set is shown with its meanings and mnemonics, in order', async ({ pag
   await openDrill(page);
   await expect(page.locator('.drill__meaning')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
   await expect(page.getByText('An upside-down 7 with a bar through it.')).toBeVisible();
-  await button(page, 'Winds and Green').click();
-  await expect(button(page, 'Winds and Green')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.drill__meaning')).toHaveText(['East', 'South', 'West', 'North', 'Green']);
+  await openDrill(page, 'Dragons');
+  await expect(page.locator('.drill__meaning')).toHaveText(['White', 'Green', 'Red']);
+  await openDrill(page, 'Winds');
+  await expect(page.locator('.drill__meaning')).toHaveText(['East', 'South', 'West', 'North']);
   await expect(page.getByText('Looks a bit like a backwards N.')).toBeVisible();
 });
 
@@ -72,12 +73,10 @@ test('a round by pointer: a missed tile is explained, and returns until it is na
   await expect(page.getByRole('status')).toHaveText('9 left');
 });
 
-test('a round by keyboard alone, then on to the other set', async ({ page }) => {
+test('a round by keyboard alone, then on to the next stop', async ({ page }) => {
   await page.goto('./');
-  await button(page, 'Tiles').focus();
+  await button(page, 'Tiles: winds').focus();
   await page.keyboard.press('Enter');
-  await button(page, 'Winds and Green').focus();
-  await page.keyboard.press('Space');
   const known = await meanings(page);
   const order = [...known.values()].map(({ meaning }) => meaning);
   await button(page, 'Start').focus();
@@ -89,43 +88,46 @@ test('a round by keyboard alone, then on to the other set', async ({ page }) => 
   await expect(question(page)).toBeVisible();
 
   const key = async () => order.indexOf(known.get((await asked(page))!)!.meaning) + 1;
-  await page.keyboard.press(String(((await key()) % 5) + 1));
+  await page.keyboard.press(String(((await key()) % 4) + 1));
   await expect(button(page, 'Continue')).toBeFocused();
   // The number keys wait for the player to continue.
   await page.keyboard.press(String(await key()));
-  await expect(page.getByRole('status')).toHaveText('5 left');
+  await expect(page.getByRole('status')).toHaveText('4 left');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Which tile is this?' })).toBeFocused();
 
   // The answers can be reached with Tab too.
   await page.keyboard.press('Tab');
   await expect(answers(page).first()).toBeFocused();
-  for (let left = 5; left > 0; left--) {
+  for (let left = 4; left > 0; left--) {
     await expect(page.getByRole('status')).toHaveText(`${left} left`);
     await page.keyboard.press(String(await key()));
   }
-  await expect(page.getByRole('heading', { name: 'All 5 named' })).toBeFocused();
-  await button(page, 'Characters').click();
-  await button(page, 'Start').click();
-  await expect(answers(page)).toHaveCount(9);
+  await expect(page.getByRole('heading', { name: 'All 4 named' })).toBeFocused();
+  // Past Again, the way on comes first.
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Again')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Next Fu')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Fu', level: 1 })).toBeFocused();
 });
 
 test('the last tile left comes straight back when missed', async ({ page }) => {
-  await openDrill(page);
-  await button(page, 'Winds and Green').click();
+  await openDrill(page, 'Dragons');
   const known = await meanings(page);
   await button(page, 'Start').click();
-  for (let left = 5; left > 1; left--) {
+  for (let left = 3; left > 1; left--) {
     await expect(page.getByRole('status')).toHaveText(`${left} left`);
     await button(page, known.get((await asked(page))!)!.meaning).click();
   }
   const last = (await asked(page))!;
   const { meaning } = known.get(last)!;
-  await button(page, meaning === 'East' ? 'West' : 'East').click();
+  await button(page, meaning === 'Red' ? 'White' : 'Red').click();
   await button(page, 'Continue').click();
   expect(await asked(page)).toBe(last);
   await button(page, meaning).click();
-  await expect(page.getByRole('heading', { name: 'All 5 named' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All 3 named' })).toBeVisible();
 });
 
 test('nothing gives the answer away while a question is open', async ({ page }) => {
@@ -153,11 +155,10 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
 });
 
 test('the shape in a mnemonic is traced over its tile, before a round and after a miss', async ({ page }) => {
-  await openDrill(page);
-  const traced = { Characters: ['4', '5', '6', '7', '8', '9'], 'Winds and Green': ['East', 'West', 'North'] };
+  const traced = { Characters: ['4', '5', '6', '7', '8', '9'], Dragons: [], Winds: ['East', 'West', 'North'] };
   const tracing = page.locator('.drill__asked .tile__tracing');
-  for (const [set, expected] of Object.entries(traced)) {
-    await button(page, set).click();
+  for (const [set, expected] of Object.entries<string[]>(traced)) {
+    await openDrill(page, set);
     const rows = page.locator('.drill__tiles li').filter({ has: page.locator('.tile__tracing') });
     await expect(rows.locator('.drill__meaning')).toHaveText(expected);
 
@@ -239,9 +240,9 @@ test('the player can go back at any point, and Back and reload keep to the drill
   await openDrill(page);
   await button(page, 'Levels').click();
   await expect(levels(page)).toBeVisible();
-  await expect(button(page, 'Tiles')).toBeFocused();
+  await expect(button(page, 'Tiles: characters')).toBeFocused();
 
-  await button(page, 'Tiles').click();
+  await button(page, 'Tiles: characters').click();
   await button(page, 'Start').click();
   await button(page, 'Back').click();
   await button(page, 'Levels').click();
@@ -258,19 +259,16 @@ test('the player can go back at any point, and Back and reload keep to the drill
   await page.reload();
   await expect(button(page, 'Start')).toBeVisible();
   await page.goBack();
-  // The drill does not stand in for the basics.
-  await button(page, '1. Baby').click();
-  await expect(page.getByRole('heading', { name: 'Basics' })).toBeVisible();
+  await expect(levels(page)).toBeVisible();
 });
 
 test('everything fits, and the answers stay put', async ({ page }) => {
-  await openDrill(page);
   const fits = async (width: number) =>
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-  for (const set of ['Characters', 'Winds and Green']) {
+  for (const set of ['Characters', 'Dragons', 'Winds']) {
+    await openDrill(page, set);
     for (const [width, height] of [[360, 640], [740, 360], [1280, 720]] as const) {
       await page.setViewportSize({ width, height });
-      await button(page, set).click();
       await fits(width);
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(button(page, 'Start')).toBeInViewport({ ratio: 1 });

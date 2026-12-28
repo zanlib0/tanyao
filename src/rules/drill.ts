@@ -17,8 +17,8 @@ export interface DrillSet {
 
 const STROKES = 'Count the strokes.';
 
-export const DRILL_SETS: readonly DrillSet[] = [
-  {
+export const DRILL_SETS = {
+  characters: {
     name: 'Characters',
     tiles: [
       { kind: '1m', meaning: '1', mnemonic: STROKES },
@@ -32,17 +32,24 @@ export const DRILL_SETS: readonly DrillSet[] = [
       { kind: '9m', meaning: '9', mnemonic: 'Looks like an n, for nine.' },
     ],
   },
-  {
-    name: 'Winds and Green',
+  dragons: {
+    name: 'Dragons',
+    tiles: [
+      { kind: '5z', meaning: 'White', mnemonic: 'Left blank. Some sets draw a frame.' },
+      { kind: '6z', meaning: 'Green', mnemonic: 'The busiest character. Black in some sets.' },
+      { kind: '7z', meaning: 'Red', mnemonic: 'Red all over, as the name says.' },
+    ],
+  },
+  winds: {
+    name: 'Winds',
     tiles: [
       { kind: '1z', meaning: 'East', mnemonic: 'Three prongs at the bottom: an E on its side.' },
       { kind: '2z', meaning: 'South', mnemonic: 'The other one: not an E, W or N.' },
       { kind: '3z', meaning: 'West', mnemonic: 'Looks a bit like a W.' },
       { kind: '4z', meaning: 'North', mnemonic: 'Looks a bit like a backwards N.' },
-      { kind: '6z', meaning: 'Green', mnemonic: 'The busiest character. Black in some sets.' },
     ],
   },
-];
+} as const satisfies Record<string, DrillSet>;
 
 /**
  * The questions left after the first of them was missed. It comes back at a

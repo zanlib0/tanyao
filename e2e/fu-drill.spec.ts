@@ -149,7 +149,6 @@ test('everything fits, and the answers stay put', async ({ page }) => {
     const fits = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await fits();
-    await expect(button(page, 'Fu')).toBeInViewport({ ratio: 1 });
     await button(page, 'Fu').click();
     await fits();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));

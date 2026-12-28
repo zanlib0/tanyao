@@ -140,7 +140,7 @@ test('a round by keyboard', async ({ page }) => {
     await page.keyboard.press('Enter');
   }
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
-  // The finished round is not a step back: the picker is.
+  // The finished round is not a step back: the road is.
   await page.goBack();
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 });

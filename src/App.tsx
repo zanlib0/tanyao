@@ -1,27 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useSearch } from 'wouter';
+import { useLocation } from 'wouter';
 import {
-  basicsAddress,
   dealFor,
-  FROM_PICKER,
-  isNewPlayer,
+  FROM_ROAD,
   lastLevel,
   newSeed,
-  nextAfterBasics,
-  openedFromPicker,
-  rememberBasics,
+  openedFromRoad,
+  openedStops,
   rememberLevel,
+  rememberOpened,
   roundFromUrl,
   urlFor,
-  type PageName,
   type RoundSpec,
 } from './game/session';
 import { readEntry } from './game/address';
+import { NextStop } from './components/NextStop';
 import { getLevel, type LevelId } from './rules';
-import { Basics } from './screens/Basics';
-import { Drill } from './screens/Drill';
-import { FU_SETS, FuDrill } from './screens/FuDrill';
-import { LevelPicker } from './screens/LevelPicker';
+import { chapterAt, stopAfter, stopName, type Chapter } from './screens/chapters';
+import { Road } from './screens/Road';
 import { Table } from './screens/Table';
 import { NamesOnHover } from './tiles/names';
 
@@ -30,30 +26,44 @@ function initialRound(): RoundSpec | null {
   return named && { ...named, hand: 0 };
 }
 
+/** The second half of a double press is not a press on the screen that the first half opened. */
+function useOnePressEach(screen: string | null) {
+  const pressed = useRef(screen);
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.detail > 1 && pressed.current !== screen) event.stopPropagation();
+      else pressed.current = screen;
+    };
+    window.addEventListener('click', onClick, true);
+    return () => window.removeEventListener('click', onClick, true);
+  }, [screen]);
+}
+
 export function App() {
   const [location, navigate] = useLocation();
-  const search = useSearch();
   const path = location.replace(/(.)\/$/, '$1');
-  const fuSet = FU_SETS.find((set) => set.path === path);
-  const page: PageName | null =
-    path === '/basics' ? 'basics' : path === '/tiles' ? 'drill' : fuSet ? 'fu' : null;
-  const unknown = path !== '/' && !page;
+  const chapter = chapterAt(path);
+  const unknown = path !== '/' && !chapter;
   const [round, setRound] = useState(initialRound);
-  /** The page just left, whose button on the picker takes the focus. */
-  const [opened, setOpened] = useState<PageName | null>(null);
+  /** The stop the player is at: none on the road itself. */
+  const stop = chapter?.id ?? round?.level ?? null;
+  /** The stop they were at last, where the road opens. */
+  const [left, setLeft] = useState(stop);
+  if (stop && stop !== left) setLeft(stop);
   /** Going back from a page has been asked for and not yet happened. */
   const leaving = useRef(false);
   const [namesOnHover, setNamesOnHover] = useState(false);
+  useOnePressEach(stop);
 
   useEffect(() => {
     if (round) rememberLevel(round.level);
   }, [round]);
 
   useEffect(() => {
-    if (page === 'basics') rememberBasics();
-  }, [page]);
+    if (stop) rememberOpened(stop);
+  }, [stop]);
 
-  // An unknown address shows the picker, at its own address.
+  // An unknown address shows the road, at its own address.
   useEffect(() => {
     if (unknown) navigate('/', { replace: true });
   }, [unknown, navigate]);
@@ -78,73 +88,52 @@ export function App() {
   const level = round ? getLevel(round.level) : null;
   const deal = useMemo(() => (round ? dealFor(getLevel(round.level), round) : null), [round]);
 
-  const openFromPicker = (name: PageName, address: string) => {
-    navigate(address, { state: FROM_PICKER });
-    setOpened(name);
-  };
-
-  const choose = (id: LevelId) => {
-    setOpened(null);
-    if (isNewPlayer()) {
-      navigate(basicsAddress(id), { state: FROM_PICKER });
-      return;
-    }
+  const play = (id: LevelId, options?: { replace: boolean }) => {
     const next = { level: id, seed: newSeed(), hand: 0 };
-    navigate(urlFor(next));
+    navigate(urlFor(next), options);
     setRound(next);
   };
 
-  const playAfterBasics = (id: LevelId) => {
-    // The hand takes the page's place in the history, so Back from it is the picker.
-    window.scrollTo(0, 0);
-    const next = { level: id, seed: newSeed(), hand: 0 };
-    navigate(urlFor(next), { replace: true });
-    setRound(next);
+  /** The next stop takes the page's place in the history, so Back from it is the road. */
+  const goOn = (next: Chapter | LevelId) => {
+    if (typeof next === 'string') play(next, { replace: true });
+    else navigate(next.paths[0], { replace: true, state: window.history.state });
   };
 
-  const backToPicker = () => {
+  const backToRoad = () => {
     // A page opened by its address has nothing of the app behind it.
-    if (!openedFromPicker()) {
-      setOpened(page);
+    if (!openedFromRoad()) {
       navigate('/', { replace: true });
       return;
     }
-    // Twice in a row must not go back past the picker.
+    // Twice in a row must not go back past the road.
     if (leaving.current) return;
     leaving.current = true;
     window.history.back();
   };
 
-  if (page === 'drill') return <Drill onLeave={backToPicker} />;
-  if (fuSet) {
+  if (chapter) {
+    const { Page } = chapter;
+    const next = stopAfter(chapter);
     return (
-      <FuDrill
-        set={fuSet}
-        // The set takes the page's place in the history, so Back is still the picker.
-        onSet={(set) => navigate(set.path, { replace: true, state: window.history.state })}
-        onLeave={backToPicker}
-      />
-    );
-  }
-  if (page === 'basics') {
-    const next = nextAfterBasics(search);
-    return (
-      <Basics
-        play={next && getLevel(next).name}
-        onPlay={() => next && playAfterBasics(next)}
-        onLeave={backToPicker}
+      <Page
+        key={chapter.id}
+        path={path}
+        // Another address of the page takes this one's place, so Back is still the road.
+        onPath={(to) => navigate(to, { replace: true, state: window.history.state })}
+        next={<NextStop name={stopName(next)} onNext={() => goOn(next)} />}
+        onLeave={backToRoad}
       />
     );
   }
   if (!round || !level || !deal) {
     return (
-      <LevelPicker
+      <Road
         last={typeof window === 'undefined' ? null : lastLevel()}
-        onChoose={choose}
-        onBasics={() => openFromPicker('basics', basicsAddress(null))}
-        onDrill={() => openFromPicker('drill', '/tiles')}
-        onFu={() => openFromPicker('fu', FU_SETS[0].path)}
-        back={opened}
+        opened={openedStops()}
+        left={left}
+        onOpen={({ paths }) => navigate(paths[0], { state: FROM_ROAD })}
+        onPlay={play}
       />
     );
   }

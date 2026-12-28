@@ -9,10 +9,11 @@ const SIZES = [
 ] as const;
 
 /** Each page, with the runs of sections that are read one after another. */
-const PAGES: readonly { path: string; set?: string; runs: readonly (readonly [string, number])[] }[] = [
+const PAGES: readonly { path: string; runs: readonly (readonly [string, number])[] }[] = [
   { path: 'basics', runs: [['.basics > section', 5]] },
   { path: 'tiles', runs: [['.drill__tiles > li', 9]] },
-  { path: 'tiles', set: 'Winds and Green', runs: [['.drill__tiles > li', 5]] },
+  { path: 'tiles/dragons', runs: [['.drill__tiles > li', 3]] },
+  { path: 'tiles/winds', runs: [['.drill__tiles > li', 4]] },
   { path: 'fu', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
   { path: 'fu/hands', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
   { path: 'fu/points', runs: [['.fu-guide > li', 5], ['.points-guide__charts > table', 2]] },
@@ -35,10 +36,9 @@ test.beforeEach(({ page }) => {
 for (const [width, height] of SIZES) {
   test(`what is read before playing runs down one column at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const { path, set, runs } of PAGES) {
+    for (const { path, runs } of PAGES) {
       await page.goto(`./${path}`);
-      if (set) await page.getByRole('button', { name: set }).click();
-      const where = `${path} ${set ?? ''}`;
+      const where = path;
 
       for (const [selector, count] of runs) {
         const found = await boxes(page, selector);
@@ -85,7 +85,7 @@ for (const [width, height] of SIZES) {
       expect(rows, where).toEqual(rows.map(() => 1));
 
       // What a tile means stays beside it.
-      if (path === 'tiles') {
+      if (path.startsWith('tiles')) {
         const tiles = await boxes(page, '.drill__tiles .tile');
         const words = await boxes(page, '.drill__tiles li > span:last-child');
         tiles.forEach((tile, index) => {

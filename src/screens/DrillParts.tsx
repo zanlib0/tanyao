@@ -7,13 +7,17 @@ import { askAgain, createRandom, type Random } from '../rules';
 /** Something to look over, before a round and again after one. */
 export function DrillIntro({
   title,
-  start,
+  done,
+  next,
   onStart,
   onLeave,
   children,
 }: {
   title: string;
-  start: string;
+  /** A round has just been finished. */
+  done: boolean;
+  /** The way on: at the end, or first once a round is done. */
+  next: ReactNode;
   onStart: () => void;
   onLeave: () => void;
   children: ReactNode;
@@ -28,10 +32,14 @@ export function DrillIntro({
     <>
       <TopBar pinned title={title} titleRef={heading} onBack={onLeave}>
         <button type="button" className="button button--primary" onClick={onStart}>
-          {start}
+          {done ? 'Again' : 'Start'}
         </button>
       </TopBar>
-      <main className="drill drill--intro">{children}</main>
+      <main className="drill drill--intro">
+        {done && next}
+        {children}
+        {!done && next}
+      </main>
     </>
   );
 }

@@ -6,10 +6,10 @@ export type LevelId = 'baby' | 'junior' | 'family' | 'riichi';
 
 export interface LevelConfig {
   readonly id: LevelId;
-  /** 1-4, the order in the picker. */
+  /** 1-4, the order on the road. */
   readonly number: number;
   readonly name: string;
-  /** What the level is, or adds to the one before, in the picker. */
+  /** What the level is, or adds to the one before, on the road. */
   readonly summary: string;
   /** Kinds in play, four of each. */
   readonly kinds: readonly TileKind[];
@@ -99,7 +99,7 @@ const baby: LevelConfig = {
   id: 'baby',
   number: 1,
   name: 'Baby',
-  summary: 'Start here: shorter hands, only number tiles.',
+  summary: 'Shorter hands, only number tiles.',
   kinds: SUITED_KINDS,
   handSize: 10,
   melds: 3,
@@ -157,7 +157,7 @@ const riichi: LevelConfig = {
   yaku: RIICHI_YAKU,
 };
 
-/** In picker order. */
+/** In the order of the road. */
 export const LEVELS: readonly LevelConfig[] = [baby, junior, family, riichi];
 
 export function isLevelId(value: string): value is LevelId {

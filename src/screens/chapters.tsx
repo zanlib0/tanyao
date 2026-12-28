@@ -1,0 +1,86 @@
+/** The road from the first tile to full riichi, as data. A new chapter is a new entry. */
+import type { ComponentType, ReactNode } from 'react';
+import { DRILL_SETS, getLevel, LEVELS, type LevelId } from '../rules';
+import { Basics } from './Basics';
+import { Drill } from './Drill';
+import { FU_SETS, FuDrill } from './FuDrill';
+
+/** What a guide page is given by the app. */
+export interface PageProps {
+  /** The address it is at, for a page with several. */
+  path: string;
+  onPath: (path: string) => void;
+  /** The stop after it, to put at the end of the page. */
+  next: ReactNode;
+  /** Back to the road. */
+  onLeave: () => void;
+}
+
+export interface Chapter {
+  /** Kept in the browser once the stop has been opened, so it must not change. */
+  id: string;
+  name: string;
+  /** Tells it from others of the same name. */
+  topic?: string;
+  /** Its addresses. The road leads to the first. */
+  paths: readonly [string, ...string[]];
+  Page: ComponentType<PageProps>;
+}
+
+/** The chapters before a level: only what that level needs. */
+const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
+  baby: [
+    { id: 'basics', name: 'Basics', paths: ['/basics'], Page: Basics },
+    {
+      id: 'characters',
+      name: 'Tiles',
+      topic: 'characters',
+      paths: ['/tiles'],
+      Page: (props) => <Drill set={DRILL_SETS.characters} {...props} />,
+    },
+  ],
+  junior: [
+    {
+      id: 'dragons',
+      name: 'Tiles',
+      topic: 'dragons',
+      paths: ['/tiles/dragons'],
+      Page: (props) => <Drill set={DRILL_SETS.dragons} {...props} />,
+    },
+  ],
+  family: [],
+  riichi: [
+    {
+      id: 'winds',
+      name: 'Tiles',
+      topic: 'winds',
+      paths: ['/tiles/winds'],
+      Page: (props) => <Drill set={DRILL_SETS.winds} {...props} />,
+    },
+    {
+      id: 'fu',
+      name: 'Fu',
+      paths: [FU_SETS[0].path, FU_SETS[1].path, FU_SETS[2].path],
+      Page: FuDrill,
+    },
+  ],
+};
+
+/** One part for each level, which ends with playing it. */
+export const ROAD = LEVELS.map((level) => ({ level, chapters: CHAPTERS[level.id] }));
+
+export const chapterAt = (path: string): Chapter | undefined =>
+  ROAD.flatMap(({ chapters }) => chapters).find(({ paths }) => paths.includes(path));
+
+/** What follows a chapter: another one, or the level its part ends with. */
+export function stopAfter(chapter: Chapter): Chapter | LevelId {
+  const { chapters, level } = ROAD.find((part) => part.chapters.includes(chapter))!;
+  return chapters[chapters.indexOf(chapter) + 1] ?? level.id;
+}
+
+export const stopName = (stop: Chapter | LevelId) =>
+  typeof stop === 'string'
+    ? `Play ${getLevel(stop).name}`
+    : stop.topic
+      ? `${stop.name}: ${stop.topic}`
+      : stop.name;

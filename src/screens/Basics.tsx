@@ -25,13 +25,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** What a newcomer needs before a first hand. Something to read, in one page. */
 export function Basics({
-  play,
-  onPlay,
+  next,
   onLeave,
 }: {
-  /** The level a new player is on the way to. */
-  play: string | null;
-  onPlay: () => void;
+  /** The way on, at the end of the page. */
+  next: ReactNode;
   onLeave: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -42,13 +40,7 @@ export function Basics({
 
   return (
     <>
-      <TopBar pinned title="Basics" titleRef={title} onBack={onLeave}>
-        {play && (
-          <button type="button" className="button button--primary" onClick={onPlay}>
-            Play {play}
-          </button>
-        )}
-      </TopBar>
+      <TopBar pinned title="Basics" titleRef={title} onBack={onLeave} />
       <main className="basics">
         <Section title="Three suits">
           <p>There are three numbered suits in mahjong. Each suit has tiles from 1 to 9.</p>
@@ -123,6 +115,7 @@ export function Basics({
             Each yaku is worth a number of <strong>han</strong>: the more han, the more points.
           </p>
         </Section>
+        {next}
       </main>
     </>
   );

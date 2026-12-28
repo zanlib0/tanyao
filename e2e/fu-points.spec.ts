@@ -131,7 +131,7 @@ test('every missed question shows its place in the chart and the calculation, an
   await expect(button(page, 'Points')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('10 left');
-  // One step back is the guide and the next is the picker, past the finished round.
+  // One step back is the guide and the next is the road, past the finished round.
   await page.goBack();
   await expect(button(page, 'Start')).toBeVisible();
   await page.goBack();

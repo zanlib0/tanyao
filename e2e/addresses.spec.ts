@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, level: 1 });
-const picker = (page: Page) => heading(page, 'Tanyao');
+const road = (page: Page) => heading(page, 'Tanyao');
 const chosen = (page: Page) => page.getByRole('group', { name: 'Set' }).locator('[aria-pressed="true"]');
 const address = (page: Page) => {
   const { pathname, search } = new URL(page.url());
@@ -11,7 +11,9 @@ const address = (page: Page) => {
 
 const PAGES = [
   { path: '/basics', title: 'Basics', opener: 'Basics', set: null },
-  { path: '/tiles', title: 'Tiles', opener: 'Tiles', set: null },
+  { path: '/tiles', title: 'Characters', opener: 'Tiles: characters', set: null },
+  { path: '/tiles/dragons', title: 'Dragons', opener: 'Tiles: dragons', set: null },
+  { path: '/tiles/winds', title: 'Winds', opener: 'Tiles: winds', set: null },
   { path: '/fu', title: 'Fu', opener: 'Fu', set: 'Pieces' },
   { path: '/fu/hands', title: 'Fu', opener: 'Fu', set: 'Hands' },
   { path: '/fu/points', title: 'Fu', opener: 'Fu', set: 'Points' },
@@ -24,7 +26,7 @@ test.beforeEach(({ page }) => {
 });
 
 for (const { path, title, opener, set } of PAGES) {
-  test(`${path} opens its page directly, reloads it, and its arrow leads to the picker`, async ({ page }) => {
+  test(`${path} opens its page directly, reloads it, and its arrow leads to the road`, async ({ page }) => {
     // The scripts, styles, font and tiles must be found from a nested address too.
     const problems: string[] = [];
     page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()));
@@ -55,22 +57,22 @@ for (const { path, title, opener, set } of PAGES) {
     expect(problems).toEqual([]);
 
     await button(page, 'Levels').click();
-    await expect(picker(page)).toBeVisible();
+    await expect(road(page)).toBeVisible();
     expect(address(page)).toBe('/');
     await expect(button(page, opener)).toBeFocused();
   });
 }
 
-test('the picker’s buttons lead to the addresses, and Back, Forward and reload keep to them', async ({
+test('the road’s stops lead to the addresses, and Back, Forward and reload keep to them', async ({
   page,
 }) => {
   await page.goto('./');
-  for (const { path, title, opener } of PAGES.slice(0, 3)) {
+  for (const { path, title, opener } of PAGES.slice(0, 5)) {
     await button(page, opener).click();
     await expect(heading(page, title)).toBeVisible();
     expect(address(page)).toBe(path);
     await page.goBack();
-    await expect(picker(page)).toBeVisible();
+    await expect(road(page)).toBeVisible();
     expect(address(page)).toBe('/');
     await page.goForward();
     await expect(heading(page, title)).toBeVisible();
@@ -78,12 +80,12 @@ test('the picker’s buttons lead to the addresses, and Back, Forward and reload
     await page.reload();
     await expect(heading(page, title)).toBeVisible();
     await button(page, 'Levels').click();
-    await expect(picker(page)).toBeVisible();
+    await expect(road(page)).toBeVisible();
     expect(address(page)).toBe('/');
   }
 });
 
-test('changing set changes the address, and one step Back still leads to the picker', async ({ page }) => {
+test('changing set changes the address, and one step Back still leads to the road', async ({ page }) => {
   await page.goto('./');
   await button(page, 'Fu').click();
   for (const [name, path] of [
@@ -100,12 +102,12 @@ test('changing set changes the address, and one step Back still leads to the pic
   await page.reload();
   await expect(chosen(page)).toHaveText('Points');
   await page.goBack();
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
   expect(address(page)).toBe('/');
   await page.goForward();
   await expect(chosen(page)).toHaveText('Points');
   await button(page, 'Levels').click();
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
 });
 
 test('after a change of set on a page opened directly, the arrow stays in the app', async ({ page }) => {
@@ -114,32 +116,22 @@ test('after a change of set on a page opened directly, the arrow stays in the ap
   await button(page, 'Hands').click();
   expect(address(page)).toBe('/fu/hands');
   await button(page, 'Levels').click();
-  await expect(picker(page)).toBeVisible();
+  await expect(road(page)).toBeVisible();
   expect(address(page)).toBe('/');
 });
 
-test('a new player’s basics page keeps the chosen level in its address', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: '2. Junior' }).click();
-  await expect(heading(page, 'Basics')).toBeVisible();
-  expect(address(page)).toBe('/basics?level=junior');
-  await page.reload();
-  await button(page, 'Play Junior').click();
-  await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
-  expect(address(page)).toMatch(/^\/\?level=junior&seed=\d+$/);
-});
-
-test('a basics address with a level, opened directly, leads to a hand of it', async ({ page }) => {
+test('the address that once came before a first hand still opens the basics', async ({ page }) => {
   await page.goto('/basics?level=family');
-  await button(page, 'Play Family').click();
-  await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
-  expect(address(page)).toMatch(/^\/\?level=family&seed=\d+$/);
+  await expect(heading(page, 'Basics')).toBeVisible();
+  await button(page, 'Next Tiles: characters').click();
+  await expect(heading(page, 'Characters')).toBeVisible();
+  expect(address(page)).toBe('/tiles');
 });
 
-test('an unknown address shows the level picker', async ({ page }) => {
+test('an unknown address shows the road', async ({ page }) => {
   for (const path of ['/nothing', '/fu/nothing', '/fu/hands/more', '/nothing?level=baby&seed=1']) {
     await page.goto(path);
-    await expect(picker(page)).toBeVisible();
+    await expect(road(page)).toBeVisible();
     await expect.poll(() => address(page)).toBe('/');
   }
 });
