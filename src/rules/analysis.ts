@@ -251,11 +251,11 @@ export function explainIncomplete(hand: HandKinds, level: LevelConfig): Incomple
   const melds = groups.melds + (hand.kans?.length ?? 0);
   const { hasPair } = groups;
 
-  const meldWord = (n: number) => (n === 1 ? 'meld' : 'melds');
+  const groupWord = (n: number) => (n === 1 ? 'group' : 'groups');
   const missing = level.melds - melds;
   const needs: string[] = [];
   if (missing > 0) {
-    needs.push(`${NUMBER_WORDS[missing]} ${melds > 0 ? 'more ' : ''}${meldWord(missing)}`);
+    needs.push(`${NUMBER_WORDS[missing]} ${melds > 0 ? 'more ' : ''}${groupWord(missing)}`);
   }
   if (!hasPair) needs.push('a pair');
 

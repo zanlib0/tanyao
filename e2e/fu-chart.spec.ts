@@ -62,6 +62,11 @@ test('Pieces and Hands open on the chart, which has every amount with nothing op
   }
 });
 
+test('the tip on a pair of both winds speaks of players', async ({ page }) => {
+  await page.goto('./fu');
+  await expect(page.getByText('some players count a pair of both winds as 1 finger')).toBeVisible();
+});
+
 test('the example shows its hand in groups, with fingers and the total', async ({ page }) => {
   await page.goto('./fu');
   await expect(page.locator('.fu-example > li')).toHaveText([
@@ -86,7 +91,7 @@ test('by mouse: a step explains itself while pointed at, and stays open once cli
   await says(page, 'would have made a yaku');
   // Down to the next step, which on a narrow screen is under the explanation.
   await page.mouse.move(...(await middle(page, 'An awkward wait')), { steps: 5 });
-  await says(page, 'could finish that group');
+  await says(page, 'Only one kind of tile fits there');
   await expect(explanation(page)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await closed(page);
@@ -95,13 +100,13 @@ test('by mouse: a step explains itself while pointed at, and stays open once cli
   await closed(page);
   await page.mouse.move(2, 2);
   await page.mouse.move(x, y);
-  await says(page, 'could finish that group');
+  await says(page, 'Only one kind of tile fits there');
   await page.mouse.move(2, 2);
   await closed(page);
 
   await page.mouse.click(x, y);
   await page.mouse.move(2, 2);
-  await says(page, 'could finish that group');
+  await says(page, 'Only one kind of tile fits there');
   await page.mouse.click(2, 200);
   await closed(page);
 });

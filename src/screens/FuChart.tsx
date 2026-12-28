@@ -82,7 +82,7 @@ const EXPLANATIONS = {
   ),
   wait: (
     <>
-      <p>Only one kind of tile could finish that group.</p>
+      <p>Only one kind of tile fits there.</p>
       <Pieces
         rows={[
           [CHART_PIECES.middle, 'The middle'],
@@ -331,7 +331,7 @@ export function FuChart() {
             From {FU_STOPS.limitHan} han, fu changes nothing. At {FU_STOPS.limitHan - 1} han, stop once you reach{' '}
             {FU_STOPS.fu}.
           </li>
-          <li>With a real set, some groups count a pair of both winds as 1 finger. Agree first.</li>
+          <li>With a real set, some players count a pair of both winds as 1 finger. Agree first.</li>
         </ul>
       </section>
     </div>

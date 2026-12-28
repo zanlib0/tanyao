@@ -37,9 +37,9 @@ test('the reason comes and goes with the mark, and the review gives it again', a
   await expect(reason(page)).toHaveCount(0);
   await discard(page, '2m');
   await expect(marked(page)).toHaveCount(1);
-  await expect(reason(page)).toHaveText('Split a finished meld');
+  await expect(reason(page)).toHaveText('Split a finished group');
   // Heard once, with the best tile.
-  await expect(said(page)).toHaveText(`Best was ${name('7m')}. Split a finished meld`);
+  await expect(said(page)).toHaveText(`Best was ${name('7m')}. Split a finished group`);
   await expect(reason(page)).toHaveAttribute('aria-hidden', 'true');
   await expect(marked(page)).toHaveCount(0, { timeout: 4000 });
   await expect(reason(page)).toHaveCount(0);
@@ -47,9 +47,9 @@ test('the reason comes and goes with the mark, and the review gives it again', a
 
   while (await drawn(page).isVisible()) await drawn(page).click();
   await button(page, 'Review').click();
-  await expect(rows(page).first()).toContainText('Split a finished meld');
+  await expect(rows(page).first()).toContainText('Split a finished group');
   await expect(rows(page).first()).toHaveAccessibleName(
-    `Turn 1, ${name('2m')}, step back, best is ${name('7m')}, split a finished meld`,
+    `Turn 1, ${name('2m')}, step back, best is ${name('7m')}, split a finished group`,
   );
 });
 
@@ -85,7 +85,7 @@ for (const size of [
     const top = () => hand(page).evaluate((element) => element.getBoundingClientRect().top);
     const before = await top();
     await discard(page, '2m');
-    await expect(reason(page)).toHaveText('Split a finished meld');
+    await expect(reason(page)).toHaveText('Split a finished group');
     expect(await top()).toBe(before);
     const { bottom } = await reason(page).evaluate((element) => element.getBoundingClientRect());
     const tags = await page

@@ -62,7 +62,7 @@ export function Basics({
           </ul>
         </Section>
 
-        <Section title="Melds and pairs">
+        <Section title="Groups and pairs">
           <ul className="basics__groups">
             {BASIC_GROUPS.map(({ name, tiles, meaning }) => (
               <li key={name}>
@@ -74,11 +74,11 @@ export function Basics({
               </li>
             ))}
           </ul>
-          <p>Sequences and triplets are both melds.</p>
+          <p>Sequences and triplets are both groups.</p>
         </Section>
 
         <Section title="The goal of mahjong">
-          <p>The first player to complete a hand wins. In Baby, that is three melds and a pair.</p>
+          <p>The first player to complete a hand wins. In Baby, that is three groups and a pair.</p>
           <ul className="basics__hand">
             {COMPLETE_HAND.map(({ name, tiles }, index) => (
               <li key={index}>
@@ -87,7 +87,7 @@ export function Basics({
               </li>
             ))}
           </ul>
-          <p>From Junior on, you need four melds and a pair.</p>
+          <p>From Junior on, you need four groups and a pair.</p>
         </Section>
 
         <Section title="Turns">

@@ -17,14 +17,14 @@ import {
   type TileKind,
 } from './tiles';
 
-/** Two tiles that one more makes a meld, by the guide's names. */
+/** Two tiles that one more makes a group, by the guide's names. */
 type Shape = 'two-sided' | 'gap' | 'edge' | 'pair';
 
 export type Reason = 'meld' | Shape | 'dead-end' | 'lone-honour';
 
 /** For the player. The shapes are named as in the guide. */
 export const REASON_TEXT: Readonly<Record<Reason, string>> = {
-  meld: 'Split a finished meld',
+  meld: 'Split a finished group',
   'two-sided': 'Broke a two-sided shape',
   gap: 'Broke a gap shape',
   edge: 'Broke an edge shape',

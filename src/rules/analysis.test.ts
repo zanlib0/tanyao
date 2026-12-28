@@ -175,7 +175,7 @@ describe('explainIncomplete', () => {
     expect(explain('345p666s147m99p', baby)).toEqual({
       melds: 2,
       hasPair: true,
-      message: 'Needs one more meld.',
+      message: 'Needs one more group.',
     });
   });
 
@@ -183,11 +183,11 @@ describe('explainIncomplete', () => {
     expect(explain('147m258p369s29m', baby)).toEqual({
       melds: 0,
       hasPair: false,
-      message: 'Needs three melds and a pair.',
+      message: 'Needs three groups and a pair.',
     });
     expect(explain('123m147m258p369s9s2p', junior)).toMatchObject({ melds: 1, hasPair: true });
     expect(explain('123m47m258p369s', baby).message).toBe(
-      'Needs two more melds and a pair.',
+      'Needs two more groups and a pair.',
     );
   });
 
@@ -257,7 +257,7 @@ describe('a near miss of another shape', () => {
 
   test('six pairs are told as pairs', () => {
     expect(message('1133m5577p2299s56z', 'junior')).toBe(
-      'Needs four melds, or one new pair.',
+      'Needs four groups, or one new pair.',
     );
   });
 

@@ -79,7 +79,7 @@ export function Reference({
 
         <section>
           <h3>Winning hand</h3>
-          <p>{WORDS[level.melds]} melds and a pair</p>
+          <p>{WORDS[level.melds]} groups and a pair</p>
           <TileGroups notation={shapeExample(level)} />
           {level.sevenPairs && (
             <>
