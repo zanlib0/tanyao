@@ -243,11 +243,14 @@ test('the player can go back at any point, and Back and reload keep to the drill
 
   await button(page, 'Tiles').click();
   await button(page, 'Start').click();
+  await button(page, 'Back').click();
   await button(page, 'Levels').click();
   await expect(levels(page)).toBeVisible();
 
   await page.goForward();
   await button(page, 'Start').click();
+  await page.goBack();
+  await expect(button(page, 'Start')).toBeVisible();
   await page.goBack();
   await expect(levels(page)).toBeVisible();
 

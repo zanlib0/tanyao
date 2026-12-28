@@ -155,6 +155,7 @@ test('the player can go back at any point, and Back and reload keep to the drill
 
   await button(page, 'Fu').click();
   await button(page, 'Start').click();
+  await button(page, 'Back').click();
   await button(page, 'Levels').click();
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 

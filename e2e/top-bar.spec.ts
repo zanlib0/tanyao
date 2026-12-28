@@ -71,6 +71,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await look('tile drill');
   await button(page, 'Start').click();
   await look('tile drill round');
+  await button(page, 'Back').click();
   await button(page, 'Levels').click();
 
   await button(page, 'Fu').click();
@@ -82,6 +83,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
     await look(`fu drill, ${set}`);
     await button(page, 'Start').click();
     await look(`fu drill round, ${set}`);
+    await button(page, 'Back').click();
     await button(page, 'Levels').click();
   }
 
@@ -230,8 +232,10 @@ test('a drill round by keyboard: nothing goes under the bar, and the arrow leave
   const { seen, hidden } = await backwards(page);
   expect(seen.length).toBeGreaterThanOrEqual(8);
   expect(hidden).toEqual([]);
-  await expect(button(page, 'Levels')).toBeFocused();
+  await expect(button(page, 'Back')).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(button(page, 'Start')).toBeVisible();
+  await button(page, 'Levels').press('Enter');
   await expect(picker(page)).toBeVisible();
 });
 

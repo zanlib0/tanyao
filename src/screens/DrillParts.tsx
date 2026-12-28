@@ -88,6 +88,7 @@ export function RoundHead({ title, count, onLeave }: { title: string; count: num
   return (
     <TopBar
       pinned
+      back="Back"
       title={title}
       onBack={onLeave}
       status={

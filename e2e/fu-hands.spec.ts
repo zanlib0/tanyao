@@ -140,6 +140,9 @@ test('a round by keyboard', async ({ page }) => {
     await page.keyboard.press('Enter');
   }
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
+  // The finished round is not a step back: the picker is.
+  await page.goBack();
+  await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 });
 
 test('typing works from anywhere, and beside the keys on the screen', async ({ page }) => {

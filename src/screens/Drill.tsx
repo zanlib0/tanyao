@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useDrillStage } from '../game/useDrillStage';
 import { DRILL_SETS, shuffle, type DrillSet } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { DrillIntro, DrillRound } from './DrillParts';
@@ -56,7 +57,7 @@ function Overview({
 /** Learning to name the tiles that cannot be counted. */
 export function Drill({ onLeave }: { onLeave: () => void }) {
   const [set, setSet] = useState(DRILL_SETS[0]!);
-  const [stage, setStage] = useState<'before' | 'round' | 'done'>('before');
+  const { stage, start, finish, leave, reset } = useDrillStage();
 
   if (stage === 'round') {
     return (
@@ -83,8 +84,8 @@ export function Drill({ onLeave }: { onLeave: () => void }) {
             <span className="drill__mnemonic">{mnemonic}</span>
           </>
         )}
-        onDone={() => setStage('done')}
-        onLeave={onLeave}
+        onDone={finish}
+        onLeave={leave}
       />
     );
   }
@@ -95,9 +96,9 @@ export function Drill({ onLeave }: { onLeave: () => void }) {
       onSet={(chosen) => {
         if (chosen === set) return;
         setSet(chosen);
-        setStage('before');
+        reset();
       }}
-      onStart={() => setStage('round')}
+      onStart={start}
       onLeave={onLeave}
     />
   );

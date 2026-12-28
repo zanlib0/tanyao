@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { kanFaceDown } from '../components/Kans';
+import { useDrillStage } from '../game/useDrillStage';
 import {
   dealFuPieces,
   fuOfPiece,
@@ -166,13 +167,13 @@ export function FuDrill({
   onSet: (set: FuSet) => void;
   onLeave: () => void;
 }) {
-  const [stage, setStage] = useState<'before' | 'round' | 'done'>('before');
+  const { stage, start, finish, leave, reset } = useDrillStage();
 
   if (stage === 'round' && set.name === 'Hands') {
-    return <FuHands onDone={() => setStage('done')} onLeave={onLeave} />;
+    return <FuHands onDone={finish} onLeave={leave} />;
   }
   if (stage === 'round' && set.name === 'Points') {
-    return <FuPoints onDone={() => setStage('done')} onLeave={onLeave} />;
+    return <FuPoints onDone={finish} onLeave={leave} />;
   }
   if (stage === 'round') {
     return (
@@ -203,8 +204,8 @@ export function FuDrill({
             </>
           );
         }}
-        onDone={() => setStage('done')}
-        onLeave={onLeave}
+        onDone={finish}
+        onLeave={leave}
       />
     );
   }
@@ -213,7 +214,7 @@ export function FuDrill({
     <DrillIntro
       title={done ? 'All counted' : 'Fu'}
       start={done ? 'Again' : 'Start'}
-      onStart={() => setStage('round')}
+      onStart={start}
       onLeave={onLeave}
     >
       <div className="fu-sets">
@@ -227,7 +228,7 @@ export function FuDrill({
               onClick={() => {
                 if (other === set) return;
                 onSet(other);
-                setStage('before');
+                reset();
               }}
             >
               {other.name}

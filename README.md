@@ -64,7 +64,8 @@ requests and on master. The whole `check` runs when a
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
   their hand in (`order`), the URL, what the browser remembers and test walls
   (`session`), what is shown after a discard that was not the best
-  (`useFeedback`), and the review's history entry (`useReviewHistory`).
+  (`useFeedback`), and the history entries of the review (`useReviewHistory`)
+  and of a drill's round (`useDrillStage`).
 - `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
   stylesheet takes them from there.
 - `src/motion/travel.ts`: moves tiles between places. Any element with
