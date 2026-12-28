@@ -1,7 +1,7 @@
 /** The flowchart before the Pieces and Hands of the fu drill, and what its steps explain. */
 import { expect, test, type Page } from '@playwright/test';
 
-const STEPS = ['Triplets and Kans', 'A valued pair', 'An awkward wait', 'Pinfu', 'Self-draw', 'Ron', '+10'];
+const STEPS = ['Triplets and Kans', 'A valued pair', 'An awkward wait', 'Pinfu', 'Open hand', 'Self-draw', 'Ron', '+10'];
 /** A phone, a short one, one on its side three ways, and a desktop. */
 const SIZES = [
   [360, 740],
@@ -36,7 +36,7 @@ test('Pieces and Hands open on the chart, which has every amount with nothing op
     await page.goto(path);
     await closed(page);
     const chart = page.locator('.fu-chart');
-    for (const row of ['Completed by Ron 1 2', 'Concealed 2 4', 'Closed Kan 8 16']) {
+    for (const row of ['Pon or Ron made it 1 2', 'Concealed 2 4', 'Open or added Kan 4 8', 'Closed Kan 8 16']) {
       await expect(chart.getByRole('row', { name: row })).toBeVisible();
     }
     for (const text of [
@@ -49,8 +49,11 @@ test('Pieces and Hands open on the chart, which has every amount with nothing op
       'Any fingers up?',
       'Self-draw 20',
       'Ron 30',
+      '30',
       'from 20',
       '+1 finger',
+      'closed hand',
+      'open hand',
       'from 30',
       'for every five fingers, and for any left over',
     ]) {
@@ -62,9 +65,19 @@ test('Pieces and Hands open on the chart, which has every amount with nothing op
   }
 });
 
-test('the tip on a pair of both winds speaks of players', async ({ page }) => {
+test('nothing asks the players to agree on the pair of both winds', async ({ page }) => {
   await page.goto('./fu');
-  await expect(page.getByText('some players count a pair of both winds as 1 finger')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'At the table' })).toBeVisible();
+  await expect(page.locator('.fu-guide')).not.toContainText(/agree|some players/i);
+});
+
+test('open hands: a pon is shown sideways, and nothing hard is still 30', async ({ page }) => {
+  await page.goto('./fu');
+  await step(page, 'Triplets and Kans').click();
+  await says(page, 'Pon or Ron made it');
+  await expect(explanation(page).locator('.called-group .tile--sideways')).toHaveCount(1);
+  await step(page, 'Open hand').click();
+  await says(page, 'still counts as 30, by Ron or self-draw');
 });
 
 test('the example shows its hand in groups, with fingers and the total', async ({ page }) => {
@@ -138,7 +151,7 @@ test('by keyboard: focus opens a step, Escape closes it and keeps the place', as
   await page.keyboard.press('Space');
   await closed(page);
   await page.keyboard.press('Shift+Tab');
-  await says(page, 'keeping the hand closed');
+  await says(page, 'A closed hand starts 10 higher');
   await page.keyboard.press('Shift+Tab');
   await says(page, 'finding the tile yourself');
 });
@@ -177,7 +190,7 @@ test.describe('by touch', () => {
     await tap('Self-draw');
     await says(page, 'finding the tile yourself');
     await tap('Ron');
-    await says(page, 'keeping the hand closed');
+    await says(page, 'A closed hand starts 10 higher');
     await expect(explanation(page)).toHaveCount(1);
   });
 

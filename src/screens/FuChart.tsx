@@ -56,14 +56,14 @@ function Pieces({ rows }: { rows: readonly (readonly [piece: FuPiece, why: React
   );
 }
 
-const { triplets, pair, wait, pinfu, from, step, selfDraw, sevenPairs } = FU_CHART;
+const { triplets, pair, wait, pinfu, openBare, from, step, selfDraw, sevenPairs } = FU_CHART;
 
 const EXPLANATIONS = {
   triplets: (
     <Pieces
       rows={[
-        [CHART_PIECES.byRon, `Only one kind of tile fits: ${triplets.byRon[0]}. By Ron, not concealed.`],
-        [CHART_PIECES.concealed, 'Concealed: double. No discard helped.'],
+        [CHART_PIECES.open, `Only one kind of tile fits: ${triplets.open[0]}. Pon or Ron made it.`],
+        [CHART_PIECES.concealed, 'Concealed: double, even if you Ron later.'],
         [CHART_PIECES.outside, '1, 9, honour: double. Harder to use.'],
         [CHART_PIECES.kan, 'Kan: fourth tile, four times.'],
       ]}
@@ -105,10 +105,20 @@ const EXPLANATIONS = {
       </p>
     </>
   ),
+  'open-bare': (
+    <p>
+      An open hand is never Pinfu. With no fingers up it still counts as {openBare}, by Ron or self-draw.
+    </p>
+  ),
   'self-draw': (
     <p>One more finger for finding the tile yourself. Pinfu gives it up and gets a han instead.</p>
   ),
-  ron: <p>Starts {from.ron - from.selfDraw} higher, for keeping the hand closed.</p>,
+  ron: (
+    <p>
+      Open: you took a discard with Pon, Chii or Kan. Winning by Ron does not count. A closed hand starts{' '}
+      {from.ron - from.openRon} higher.
+    </p>
+  ),
   step: (
     <>
       <p>Fu goes up in tens, so a part-full hand counts as a full one.</p>
@@ -184,8 +194,9 @@ function Chart() {
             <tbody>
               {(
                 [
-                  ['Completed by Ron', triplets.byRon],
+                  ['Pon or Ron made it', triplets.open],
                   ['Concealed', triplets.concealed],
+                  ['Open or added Kan', triplets.openKan],
                   ['Closed Kan', triplets.kan],
                 ] as const
               ).map(([name, amounts]) => (
@@ -217,19 +228,30 @@ function Chart() {
 
       <p className="fu-ask">Any fingers up?</p>
       <Way to="across">no</Way>
-      {explained(
-        'pinfu',
-        'Pinfu',
-        'fu-end',
-        <>
+      <div className="fu-end fu-ends">
+        {explained(
+          'pinfu',
+          'Pinfu',
+          'fu-ends__part',
+          <>
+            <p>closed hand</p>
+            <p>
+              Self-draw <b>{pinfu.selfDraw}</b>
+            </p>
+            <p>
+              Ron <b>{pinfu.ron}</b>
+            </p>
+          </>,
+        )}
+        {explained(
+          'open-bare',
+          'Open hand',
+          'fu-ends__part',
           <p>
-            Self-draw <b>{pinfu.selfDraw}</b>
-          </p>
-          <p>
-            Ron <b>{pinfu.ron}</b>
-          </p>
-        </>,
-      )}
+            <b>{openBare}</b>
+          </p>,
+        )}
+      </div>
       <Way to="split">yes</Way>
 
       <div className="fu-starts">
@@ -250,9 +272,16 @@ function Chart() {
           'ron',
           'Ron',
           'fu-box',
-          <p>
-            from <b>{from.ron}</b>
-          </p>,
+          <>
+            <p>closed hand</p>
+            <p>
+              from <b>{from.ron}</b>
+            </p>
+            <p>open hand</p>
+            <p>
+              from <b>{from.openRon}</b>
+            </p>
+          </>,
         )}
       </div>
       <Way to="join" />
@@ -324,14 +353,13 @@ export function FuChart() {
         <h2>At the table</h2>
         <ul className="fu-tips">
           <li>
-            Guess first. Without a Kan, most hands with fingers up are {from.selfDraw + step} by self-draw and{' '}
-            {from.ron + step} by Ron. Count carefully if you pass five fingers.
+            Guess first. Without a Kan, most hands with fingers up are {from.selfDraw + step}, or{' '}
+            {from.ron + step} if a closed hand wins by Ron. Count carefully if you pass five fingers.
           </li>
           <li>
             From {FU_STOPS.limitHan} han, fu changes nothing. At {FU_STOPS.limitHan - 1} han, stop once you reach{' '}
             {FU_STOPS.fu}.
           </li>
-          <li>With a real set, some players count a pair of both winds as 1 finger. Agree first.</li>
         </ul>
       </section>
     </div>

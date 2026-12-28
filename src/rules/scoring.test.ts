@@ -433,3 +433,44 @@ describe('Riichi level yaku', () => {
     expect(hand('111z123m456p789s55m', '5m', { doraIndicators: ['4z'] }).dora).toBe(3);
   });
 });
+
+describe('an open hand without a yaku', () => {
+  const hand = {
+    concealed: parseTiles('23467m55p8m'),
+    calls: [
+      { type: 'chii', tile: '6s' },
+      { type: 'chii', tile: '1p' },
+    ],
+  } as const;
+  // Three tiles of the hand are dora.
+  const indicators: TileKind[] = ['1m', '4p'];
+
+  describe.each(['family', 'riichi'] as const)('in %s', (id) => {
+    test.each([
+      ['by self-draw', true, []],
+      ['by self-draw, with dora', true, indicators],
+      ['by Ron', false, []],
+      ['by Ron, with dora', false, indicators],
+    ])('is no win %s', (_, selfDrawn, doraIndicators) => {
+      const context = { selfDrawn, riichi: false, seat: 'south', doraIndicators } as const;
+      const score = scoreHand(hand, '8m', context, getLevel(id))!;
+      expect(score).toMatchObject({ yaku: [], dora: 0, uradora: 0, han: 0 });
+      expect(score.fu).toBeUndefined();
+      expect(score.payment.total).toBe(0);
+    });
+  });
+
+  test('a yaku makes it a win, with its dora but no uradora', () => {
+    const context = {
+      selfDrawn: true,
+      riichi: true,
+      haitei: true,
+      seat: 'south',
+      doraIndicators: ['1m'],
+      uraIndicators: ['4p'],
+    } as const;
+    const score = scoreHand(hand, '8m', context, getLevel('riichi'))!;
+    expect(score.yaku.map(({ id }) => id)).toEqual(['haitei']);
+    expect(score).toMatchObject({ dora: 1, uradora: 0, han: 2, fu: { total: 30 } });
+  });
+});

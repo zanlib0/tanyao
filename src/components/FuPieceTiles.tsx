@@ -1,9 +1,18 @@
-import type { FuPiece } from '../rules';
+import { formatTiles, type FuPiece } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { CalledGroup } from './CalledGroup';
 import { kanFaceDown } from './Kans';
 
 /** The tiles of a piece, as they lie at the table, with the winning tile apart. */
-export function FuPieceTiles({ piece: { type, tiles, winning } }: { piece: FuPiece }) {
+export function FuPieceTiles({ piece: { type, tiles, winning, open } }: { piece: FuPiece }) {
+  if (open) {
+    const [called, ...own] = tiles;
+    return (
+      <span className="fu-piece">
+        <CalledGroup called={called!} own={formatTiles(own)} from="left" />
+      </span>
+    );
+  }
   return (
     <span className="fu-piece">
       <span className="group">

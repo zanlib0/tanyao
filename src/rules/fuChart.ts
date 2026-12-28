@@ -1,4 +1,4 @@
-/** The fu guide's flowchart: a closed hand counted on fingers. Every amount is taken from `fu.ts`. */
+/** The fu guide's flowchart: a hand counted on fingers. Every amount is taken from `fu.ts`. */
 import type { StandardReading } from './analysis';
 import { basePoints, countFu, LIMITS } from './fu';
 import { fuOfPiece, type FuPiece } from './fuDrill';
@@ -13,13 +13,20 @@ export const FINGERS_PER_STEP = STEP / FU_PER_FINGER;
 
 export const fingersOf = (piece: FuPiece) => fuOfPiece(piece).fu / FU_PER_FINGER;
 
-/** Four groups and a pair, won on `winning`, with the seat South. */
-function count(melds: readonly string[], pair: TileKind, winning: TileKind, selfDrawn: boolean, pinfu = false) {
+/** Four groups and a pair, won on `winning`, with the seat South. `open`: the first group is called. */
+function count(
+  melds: readonly string[],
+  pair: TileKind,
+  winning: TileKind,
+  selfDrawn: boolean,
+  { pinfu = false, open = false } = {},
+) {
   const reading: StandardReading = {
     shape: 'standard',
-    melds: melds.map((tiles) => ({
+    melds: melds.map((tiles, index) => ({
       type: new Set(parseTiles(tiles)).size === 1 ? 'triplet' : 'sequence',
       tiles: parseTiles(tiles),
+      ...(open && index === 0 && { open }),
     })),
     pair,
   };
@@ -27,11 +34,16 @@ function count(melds: readonly string[], pair: TileKind, winning: TileKind, self
 }
 
 const example = (selfDrawn: boolean) => count(['111m', '678m', '234s', '456p'], '7z', '5p', selfDrawn);
-const pinfu = (selfDrawn: boolean) => count(['234m', '567m', '789s', '345p'], '2p', '5p', selfDrawn, true).total;
+/** Nothing but sequences, a plain pair and a two-sided wait. */
+const bare = (selfDrawn: boolean, how: { pinfu?: boolean; open?: boolean }) =>
+  count(['234m', '567m', '789s', '345p'], '2p', '5p', selfDrawn, how).total;
+const pinfu = (selfDrawn: boolean) => bare(selfDrawn, { pinfu: true });
 
 // The first two lines of a count are the base, and what the way of winning adds.
 const [base, selfDraw] = example(true).lines;
 const [, closedRon] = example(false).lines;
+// Open, a Ron adds nothing to the base.
+const [openRon] = count(['111m', '678m', '234s', '456p'], '7z', '5p', false, { open: true }).lines;
 
 const triplet = (tiles: string, winning?: TileKind): FuPiece => ({
   type: 'triplet',
@@ -40,10 +52,11 @@ const triplet = (tiles: string, winning?: TileKind): FuPiece => ({
   winning,
 });
 const kan = (tiles: string): FuPiece => ({ type: 'kan', tiles: parseTiles(tiles) });
+const called = (piece: FuPiece): FuPiece => ({ ...piece, open: true });
 
 /** A piece for each explanation on the chart. */
 export const CHART_PIECES = {
-  byRon: triplet('55p', '5p'),
+  open: called({ type: 'triplet', tiles: parseTiles('555p') }),
   concealed: triplet('555p'),
   outside: triplet('999p'),
   kan: kan('9999p'),
@@ -59,12 +72,16 @@ export const FU_CHART = {
   /** In fu. */
   sevenPairs: countFu({ shape: 'seven-pairs', pairs: [] }, '1m', { selfDrawn: true }, false).total,
   pinfu: { selfDraw: pinfu(true), ron: pinfu(false) },
-  from: { selfDraw: base!.fu, ron: base!.fu + closedRon!.fu },
+  from: { selfDraw: base!.fu, ron: base!.fu + closedRon!.fu, openRon: openRon!.fu },
+  /** An open hand with no fingers up, however it is won. */
+  openBare: bare(false, { open: true }),
   step: STEP,
   /** In fingers: of 2 to 8, and of 1, 9 or an honour. */
   triplets: {
-    byRon: [fingersOf(CHART_PIECES.byRon), fingersOf(triplet('99p', '9p'))],
+    /** Pon, or completed by Ron: the same amounts. */
+    open: [fingersOf(CHART_PIECES.open), fingersOf(triplet('99p', '9p'))],
     concealed: [fingersOf(CHART_PIECES.concealed), fingersOf(CHART_PIECES.outside)],
+    openKan: [fingersOf(called(kan('5555p'))), fingersOf(called(CHART_PIECES.kan))],
     kan: [fingersOf(kan('5555p')), fingersOf(CHART_PIECES.kan)],
   },
   pair: { one: fingersOf(CHART_PIECES.dragons), both: fingersOf(CHART_PIECES.bothWinds) },

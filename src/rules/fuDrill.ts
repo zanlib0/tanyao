@@ -1,4 +1,7 @@
-/** The fu drill: single pieces of a closed hand, what each is worth and why. */
+/**
+ * The fu drill: single pieces of a closed hand, what each is worth and why. The
+ * flowchart also uses open triplets and Kans, which the drill does not deal.
+ */
 import type { StandardReading } from './analysis';
 import { meldLine, pairLine, waitLine } from './fu';
 import { ROUND_WIND } from './levels';
@@ -25,6 +28,8 @@ export interface FuPiece {
   readonly winning?: TileKind;
   /** For a triplet: how the hand was won. */
   readonly won?: 'self-draw' | 'ron';
+  /** For a triplet or Kan: called from another player's discard. */
+  readonly open?: true;
   /** For a pair. */
   readonly seat?: Wind;
 }
@@ -53,23 +58,23 @@ function workingOf(type: 'triplet' | 'kan', kind: TileKind, concealed: boolean):
 }
 
 /** What one piece adds, or that it adds nothing. */
-export function fuOfPiece({ type, tiles, winning, won, seat }: FuPiece): PieceFu {
+export function fuOfPiece({ type, tiles, winning, won, open, seat }: FuPiece): PieceFu {
   const first = tiles[0]!;
   switch (type) {
     case 'sequence':
       return { fu: 0, reason: 'Sequences add nothing' };
     case 'triplet':
     case 'kan': {
-      const concealed = !(winning && won === 'ron');
+      const byRon = Boolean(winning && won === 'ron');
       const { fu, reason } = meldLine(
-        { type, tiles: winning ? [...tiles, winning] : tiles },
-        concealed,
+        { type, tiles: winning ? [...tiles, winning] : tiles, open },
+        !byRon,
       )!;
       return {
         fu,
         // The likeliest mistake is to count it as concealed.
-        reason: concealed ? reason : 'Completed by Ron, so not concealed',
-        working: workingOf(type, first, concealed),
+        reason: byRon ? 'Completed by Ron, so not concealed' : reason,
+        working: workingOf(type, first, !byRon && !open),
       };
     }
     case 'pair':

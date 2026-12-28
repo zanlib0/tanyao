@@ -15,10 +15,21 @@ import {
 } from './tiles';
 
 export interface HandKinds {
-  /** Tiles not in a kan. A complete hand includes the winning tile here. */
+  /** Tiles not in a kan or a called group. A complete hand includes the winning tile here. */
   readonly concealed: readonly TileKind[];
   /** Closed kans, one entry each, named by their tile. */
   readonly kans?: readonly TileKind[];
+  /** Groups made with another player's discard, which open the hand. */
+  readonly calls?: readonly Call[];
+}
+
+/**
+ * A called group, named by its tile: of a chii, the lowest one. A `kan` is an
+ * open Kan, and an `added-kan` a pon with the fourth tile added to it.
+ */
+export interface Call {
+  readonly type: 'chii' | 'pon' | 'kan' | 'added-kan';
+  readonly tile: TileKind;
 }
 
 export type MeldType = 'sequence' | 'triplet' | 'kan';
@@ -27,11 +38,13 @@ export interface Meld {
   readonly type: MeldType;
   /** Three tiles, or four for a kan, in hand order. */
   readonly tiles: readonly TileKind[];
+  /** Made with another player's discard, or added to such a group. */
+  readonly open?: true;
 }
 
 export interface StandardReading {
   readonly shape: 'standard';
-  /** Kans first, then the concealed melds. */
+  /** Closed kans first, then the called groups, then the concealed melds. */
   readonly melds: readonly Meld[];
   readonly pair: TileKind;
 }
@@ -53,7 +66,7 @@ export type Reading = StandardReading | SevenPairsReading | ThirteenOrphansReadi
 /** A reading together with the group the winning tile completes. */
 export type WinReading =
   | (StandardReading & {
-      /** An index into `melds` (never a kan), or the pair. */
+      /** An index into `melds` (never a kan or a called group), or the pair. */
       readonly completes: number | 'pair';
     })
   | SevenPairsReading
@@ -100,9 +113,23 @@ function splitIntoMelds(counts: Counts): Meld[][] {
 
 const meldKey = (meld: Meld) => `${meld.type}:${meld.tiles[0]}`;
 
+function calledMeld({ type, tile }: Call): Meld {
+  if (type === 'chii') {
+    const at = kindIndex(tile);
+    return { type: 'sequence', tiles: ALL_KINDS.slice(at, at + 3), open: true };
+  }
+  const size = type === 'pon' ? 3 : 4;
+  return { type: type === 'pon' ? 'triplet' : 'kan', tiles: Array<TileKind>(size).fill(tile), open: true };
+}
+
+/** The tiles of the called groups. */
+export const calledTiles = (calls: readonly Call[] = []): TileKind[] =>
+  calls.flatMap((call) => calledMeld(call).tiles);
+
 function standardReadings(hand: HandKinds, level: LevelConfig): StandardReading[] {
   const kans = hand.kans ?? [];
-  if (hand.concealed.length !== (level.melds - kans.length) * 3 + 2) return [];
+  const calls = (hand.calls ?? []).map(calledMeld);
+  if (hand.concealed.length !== (level.melds - kans.length - calls.length) * 3 + 2) return [];
 
   const kanMelds: Meld[] = kans.map((kind) => ({ type: 'kan', tiles: [kind, kind, kind, kind] }));
   const counts = count(hand.concealed);
@@ -116,7 +143,7 @@ function standardReadings(hand: HandKinds, level: LevelConfig): StandardReading[
         (a, b) => kindIndex(a.tiles[0]!) - kindIndex(b.tiles[0]!) || a.type.localeCompare(b.type),
       );
       const key = `${pair} ${melds.map(meldKey).join(' ')}`;
-      found.set(key, { shape: 'standard', melds: [...kanMelds, ...melds], pair });
+      found.set(key, { shape: 'standard', melds: [...kanMelds, ...calls, ...melds], pair });
     }
   });
   return [...found.values()];
@@ -164,7 +191,9 @@ export function winReadings(hand: HandKinds, winningTile: TileKind, level: Level
     // Identical sequences are interchangeable, so each counts once.
     const melds = new Map<string, number>();
     reading.melds.forEach((meld, index) => {
-      if (meld.type !== 'kan' && meld.tiles.includes(winningTile)) melds.set(meldKey(meld), index);
+      if (meld.type !== 'kan' && !meld.open && meld.tiles.includes(winningTile)) {
+        melds.set(meldKey(meld), index);
+      }
     });
     const completes: (number | 'pair')[] = [...melds.values()];
     if (reading.pair === winningTile) completes.push('pair');
@@ -197,12 +226,12 @@ export function waitOf(
  */
 export function winningTiles(hand: HandKinds, level: LevelConfig): TileKind[] {
   const kans = hand.kans ?? [];
-  const held = count(hand.concealed);
+  const held = count([...hand.concealed, ...calledTiles(hand.calls)]);
   return level.kinds.filter(
     (kind) =>
       !kans.includes(kind) &&
       held[kindIndex(kind)]! < COPIES_PER_KIND &&
-      isComplete({ concealed: [...hand.concealed, kind], kans }, level),
+      isComplete({ ...hand, concealed: [...hand.concealed, kind] }, level),
   );
 }
 
@@ -248,7 +277,7 @@ const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven
 /** Says what a hand that is not complete lacks. */
 export function explainIncomplete(hand: HandKinds, level: LevelConfig): IncompleteHand {
   const groups = bestGroups(count(hand.concealed));
-  const melds = groups.melds + (hand.kans?.length ?? 0);
+  const melds = groups.melds + (hand.kans?.length ?? 0) + (hand.calls?.length ?? 0);
   const { hasPair } = groups;
 
   const groupWord = (n: number) => (n === 1 ? 'group' : 'groups');

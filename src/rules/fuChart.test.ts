@@ -1,32 +1,45 @@
 /** Follows the chart of issue #82 as a player would, and compares its totals with the rules. */
 import { expect, test } from 'vitest';
+import { calledTiles, winReadings, type Call, type HandKinds } from './analysis';
+import { countFu } from './fu';
 import { CHART_EXAMPLE, FU_CHART, FU_STOPS, stepsFor } from './fuChart';
-import { countFuHand, dealFuHands, layFuHand, type FuHand, type FuHandCount } from './fuHands';
+import { countFuHand, dealFuHands, layFuHand, type FuHand } from './fuHands';
+import { getLevel } from './levels';
 import { parseTiles } from './notation';
-import { createRandom } from './random';
-import type { TileKind, Wind } from './tiles';
+import { createRandom, shuffle, type Random } from './random';
+import { groupTiles } from './round';
+import { scoreHand, YAKU_RULES, type WinContext } from './scoring';
+import { ALL_KINDS, rankOf, SUITED_KINDS, type Tile, type TileKind, type Wind } from './tiles';
 
 const SEAT_TILES: Record<Wind, string> = { east: '1z', south: '2z', west: '3z', north: '4z' };
 
 /**
  * From the groups on the table, how the hand was won, and the amounts printed on the chart.
- * Notes each part of the chart it goes through.
+ * `open` says which groups were called. Notes each part of the chart it goes through.
  */
-function followChart(hand: FuHand, groups: FuHandCount['groups'], note: (part: string) => void = () => {}) {
+function followChart(
+  hand: Pick<FuHand, 'won' | 'seat' | 'winning'>,
+  groups: readonly (readonly Tile[])[],
+  note: (part: string) => void = () => {},
+  open: readonly boolean[] = [],
+) {
   if (groups.length === 7) {
     note('Seven Pairs');
     return { fingers: null, fu: FU_CHART.sevenPairs };
   }
 
+  const openHand = open.includes(true);
   let fingers = 0;
-  for (const group of groups) {
+  for (const [index, group] of groups.entries()) {
+    const called = open[index] === true;
     const kinds: string[] = group.map(({ kind }) => kind);
     const [kind] = kinds as [string];
     const outside = /^[19]|z$/.test(kind) ? 1 : 0;
     const completed = group.some(({ id }) => id === hand.winning.id);
     if (group.length === 4) {
-      note(`Kan ${outside}`);
-      fingers += FU_CHART.triplets.kan[outside]!;
+      const row = called ? 'openKan' : 'kan';
+      note(`${row} ${outside}`);
+      fingers += FU_CHART.triplets[row][outside]!;
     } else if (group.length === 2) {
       if (/[567]z/.test(kind)) {
         note('dragon pair');
@@ -42,7 +55,7 @@ function followChart(hand: FuHand, groups: FuHandCount['groups'], note: (part: s
         fingers += FU_CHART.wait;
       }
     } else if (kinds[1] === kind) {
-      const row = completed && hand.won === 'ron' ? 'byRon' : 'concealed';
+      const row = called || (completed && hand.won === 'ron') ? 'open' : 'concealed';
       note(`${row} ${outside}`);
       fingers += FU_CHART.triplets[row][outside]!;
     } else if (completed) {
@@ -57,20 +70,26 @@ function followChart(hand: FuHand, groups: FuHandCount['groups'], note: (part: s
   }
 
   const ron = hand.won === 'ron';
-  note(`${fingers === 0 ? 'Pinfu' : 'fingers up'}, ${hand.won}`);
-  if (fingers === 0) return { fingers, fu: ron ? FU_CHART.pinfu.ron : FU_CHART.pinfu.selfDraw };
-  if (ron) return { fingers, fu: FU_CHART.from.ron + FU_CHART.step * stepsFor(fingers) };
+  const bare = openHand ? 'open, nothing' : 'Pinfu';
+  note(`${fingers === 0 ? bare : `${openHand ? 'open' : 'closed'}, fingers up`}, ${hand.won}`);
+  if (fingers === 0) {
+    if (openHand) return { fingers, fu: FU_CHART.openBare };
+    return { fingers, fu: ron ? FU_CHART.pinfu.ron : FU_CHART.pinfu.selfDraw };
+  }
+  const ronStart = openHand ? FU_CHART.from.openRon : FU_CHART.from.ron;
+  if (ron) return { fingers, fu: ronStart + FU_CHART.step * stepsFor(fingers) };
   fingers += FU_CHART.selfDraw;
   return { fingers, fu: FU_CHART.from.selfDraw + FU_CHART.step * stepsFor(fingers) };
 }
 
-test('the chart gives the amounts of issue #82', () => {
+test('the chart gives the amounts of issues #82 and #94', () => {
   expect(FU_CHART).toEqual({
     sevenPairs: 25,
     pinfu: { selfDraw: 20, ron: 30 },
-    from: { selfDraw: 20, ron: 30 },
+    from: { selfDraw: 20, ron: 30, openRon: 20 },
+    openBare: 30,
     step: 10,
-    triplets: { byRon: [1, 2], concealed: [2, 4], kan: [8, 16] },
+    triplets: { open: [1, 2], concealed: [2, 4], openKan: [4, 8], kan: [8, 16] },
     pair: { one: 1, both: 2 },
     wait: 1,
     selfDraw: 1,
@@ -83,12 +102,14 @@ test('the chart gives the amounts of issue #82', () => {
 /** Every part of the chart. For triplets and Kans, 0 is 2 to 8 and 1 is 1, 9 or an honour. */
 const PARTS = [
   'Seven Pairs',
-  'byRon 0',
-  'byRon 1',
+  'open 0',
+  'open 1',
   'concealed 0',
   'concealed 1',
-  'Kan 0',
-  'Kan 1',
+  'openKan 0',
+  'openKan 1',
+  'kan 0',
+  'kan 1',
   'dragon pair',
   'pair of one wind',
   'pair of both winds',
@@ -97,27 +118,110 @@ const PARTS = [
   'wait on the pair',
   'Pinfu, self-draw',
   'Pinfu, ron',
-  'fingers up, self-draw',
-  'fingers up, ron',
+  'open, nothing, self-draw',
+  'open, nothing, ron',
+  'closed, fingers up, self-draw',
+  'closed, fingers up, ron',
+  'open, fingers up, self-draw',
+  'open, fingers up, ron',
 ];
 
-test('following the chart gives the total of the rules for every hand of many rounds', () => {
+const tally = () => new Map<string, number>();
+const add = (met: Map<string, number>) => (part: string) => void met.set(part, (met.get(part) ?? 0) + 1);
+const rarely = (met: Map<string, number>, parts: readonly string[]) =>
+  parts.filter((part) => !((met.get(part) ?? 0) >= 5));
+
+test('following the chart gives the total of the rules for every closed hand of the drill', () => {
   const random = createRandom(82);
-  const met = new Map(PARTS.map((part) => [part, 0]));
+  const met = tally();
   // Nearly all the time goes on dealing: a round takes hundreds of tries.
   for (let round = 0; round < 60; round++) {
     for (const hand of dealFuHands(random)) {
       const counted = countFuHand(hand)!;
-      const { fingers, fu } = followChart(hand, counted.groups, (part) => met.set(part, met.get(part)! + 1));
+      const { fingers, fu } = followChart(hand, counted.groups, add(met));
       if (fu !== counted.total) expect.fail(`${fu} by the chart, ${counted.total} by the rules: ${JSON.stringify(hand)}`);
       // No fingers up is Pinfu, and nothing else is.
       expect(fingers === 0).toBe(counted.score.yaku.some(({ id }) => id === 'pinfu'));
     }
   }
   // Fewer rounds must not lose a part of the chart.
-  expect([...met].filter(([, times]) => !(times >= 5))).toEqual([]);
+  expect(rarely(met, PARTS.filter((part) => !part.startsWith('open')))).toEqual([]);
   // Under half a second; the limit is for a slow machine.
 }, 20_000);
+
+const RIICHI = getLevel('riichi');
+const SEATS = Object.keys(SEAT_TILES) as Wind[];
+
+/** Any winning hand of four groups and a pair, or seven pairs, called or not. */
+function dealHand(random: Random) {
+  const pick = <T,>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+  const seat = pick(SEATS);
+  const won: FuHand['won'] = pick(['self-draw', 'ron']);
+  for (;;) {
+    const concealed: TileKind[] = [];
+    const kans: TileKind[] = [];
+    const calls: Call[] = [];
+    if (random() < 0.05) {
+      concealed.push(...shuffle(ALL_KINDS, random).slice(0, 7).flatMap((kind) => [kind, kind]));
+    } else {
+      // Some hands are closed, and some are nothing but sequences.
+      const callShare = pick([0, 0.3, 0.7]);
+      const plain = random() < 0.25;
+      for (let group = 0; group < 4; group++) {
+        const call = random() < callShare;
+        const roll = plain ? 0 : random();
+        if (roll < 0.45) {
+          const tile = pick(SUITED_KINDS.filter((kind) => rankOf(kind) <= 7));
+          const at = ALL_KINDS.indexOf(tile);
+          if (call) calls.push({ type: 'chii', tile });
+          else concealed.push(...ALL_KINDS.slice(at, at + 3));
+        } else {
+          const tile = pick(ALL_KINDS);
+          if (roll < 0.8) {
+            if (call) calls.push({ type: 'pon', tile });
+            else concealed.push(tile, tile, tile);
+          } else if (call) calls.push({ type: pick(['kan', 'added-kan']), tile });
+          else kans.push(tile);
+        }
+      }
+      const valued: TileKind[] = ['5z', '6z', '7z', '1z', SEAT_TILES[seat] as TileKind];
+      const pair = pick(!plain && random() < 0.4 ? valued : ALL_KINDS);
+      concealed.push(pair, pair);
+    }
+    const all = [...concealed, ...calledTiles(calls), ...kans.flatMap((kind) => [kind, kind, kind, kind])];
+    if (all.some((kind) => all.filter((other) => other === kind).length > 4)) continue;
+    const hand: HandKinds = { concealed, kans, calls };
+    return { hand, all, seat, won, winning: pick(concealed) };
+  }
+}
+
+test('following the chart gives the total of the rules for every reading of many open and closed hands', () => {
+  const random = createRandom(94);
+  const met = tally();
+  for (let dealt = 0; dealt < 20_000; dealt++) {
+    const { hand, all, seat, won, winning } = dealHand(random);
+    for (const call of hand.calls!) add(met)(`called ${call.type}`);
+    const context = { selfDrawn: won === 'self-draw', riichi: false, seat };
+    const tiles = all.map((kind, id) => ({ id, kind }));
+    const winningTile = tiles.find(({ kind }) => kind === winning)!;
+    const readings = winReadings(hand, winning, RIICHI);
+    expect(readings.length).toBeGreaterThan(0);
+    for (const win of readings) {
+      const input = { win, tiles: all, winningTile: winning, context };
+      const pinfu = Boolean(YAKU_RULES.pinfu!.check(input));
+      const { sum, total, lines } = countFu(win, winning, context, pinfu);
+      expect(lines.reduce((fu, line) => fu + line.fu, 0)).toBe(sum);
+      const { groups } = groupTiles(win, tiles, winningTile);
+      const open = win.shape === 'standard' ? win.melds.map((meld) => meld.open === true) : [];
+      const chart = followChart({ won, seat, winning: winningTile }, groups, add(met), open);
+      if (chart.fu !== total) {
+        expect.fail(`${chart.fu} by the chart, ${total} by the rules: ${JSON.stringify({ hand, winning, won, seat })}`);
+      }
+    }
+  }
+  const calls = ['chii', 'pon', 'kan', 'added-kan'].map((type) => `called ${type}`);
+  expect(rarely(met, [...PARTS, ...calls])).toEqual([]);
+}, 30_000);
 
 test.each<[string, string, TileKind, FuHand['won'], Wind, TileKind[], number, number]>([
   ['the example', '111678m46p234s77z', '5p', 'self-draw', 'south', [], 7, 40],
@@ -138,9 +242,92 @@ test.each<[string, string, TileKind, FuHand['won'], Wind, TileKind[], number, nu
   expect(counted.total).toBe(fu);
 });
 
+/** Every reading of an open hand. `concealed` is without the winning tile. */
+function openCounts(
+  concealed: string,
+  winning: TileKind,
+  won: FuHand['won'],
+  seat: Wind,
+  calls: Call[],
+  kans: TileKind[] = [],
+) {
+  const hand = { concealed: [...parseTiles(concealed), winning], calls, kans };
+  const context = { selfDrawn: won === 'self-draw', riichi: false, seat };
+  return winReadings(hand, winning, RIICHI).map((win) => {
+    const all = [...hand.concealed, ...calledTiles(calls), ...kans.flatMap((kind) => [kind, kind, kind, kind])];
+    const tiles = all.map((kind, id) => ({ id, kind }));
+    const winningTile = tiles.find(({ kind }) => kind === winning)!;
+    const counted = countFu(win, winning, context, false);
+    const { groups } = groupTiles(win, tiles, winningTile);
+    const open = win.shape === 'standard' ? win.melds.map((meld) => meld.open === true) : [];
+    return {
+      chart: followChart({ won, seat, winning: winningTile }, groups, undefined, open),
+      sum: counted.sum,
+      total: counted.total,
+    };
+  });
+}
+
+const chii = (tile: TileKind): Call => ({ type: 'chii', tile });
+const pon = (tile: TileKind): Call => ({ type: 'pon', tile });
+
+test.each<[string, string, TileKind, FuHand['won'], Call[], TileKind[], number, number, number]>([
+  ['nothing, by Ron: 20 counts as 30', '234567m34p22p', '5p', 'ron', [chii('7s')], [], 0, 30, 30],
+  ['nothing, by self-draw', '234567m34p22p', '5p', 'self-draw', [chii('7s')], [], 0, 22, 30],
+  ['a pon of simples, by Ron', '234567m34p22p', '5p', 'ron', [pon('6s')], [], 1, 22, 30],
+  ['a pon of 9s and a dragon pair', '234567m34p77z', '5p', 'ron', [pon('9s')], [], 3, 26, 30],
+  // 20, self-draw 2, open 9s 4, concealed 1s 8, dragon pair 2, edge 2.
+  ['a concealed triplet beside a pon', '111m12p77z456s', '3p', 'self-draw', [pon('9s')], [], 9, 38, 40],
+  // 20, open Kan of 5s 8, added Kan of East 16, closed Kan of 2s 16, single wait 2.
+  [
+    'every kind of Kan, by Ron',
+    '456m8p',
+    '8p',
+    'ron',
+    [{ type: 'kan', tile: '5s' }, { type: 'added-kan', tile: '1z' }],
+    ['2s'],
+    21,
+    62,
+    70,
+  ],
+  // 20, pair of both winds 4, a triplet finished by Ron 4, open added Kan of 3s 8.
+  ['both winds and a triplet by Ron', '234m99p11z', '9p', 'ron', [{ type: 'added-kan', tile: '3s' }, chii('4p')], [], 8, 36, 40],
+  ['one pair left of four calls', '3z', '3z', 'ron', [chii('1m'), chii('4m'), chii('2p'), chii('5s')], [], 1, 22, 30],
+])('open: %s', (_, concealed, winning, won, calls, kans, fingers, sum, total) => {
+  const counts = openCounts(concealed, winning, won, 'east', calls, kans);
+  expect(counts.length).toBeGreaterThan(0);
+  for (const count of counts) {
+    // A self-draw adds its finger only when others are up.
+    expect(count).toMatchObject({ chart: { fingers, fu: total }, sum, total });
+  }
+});
+
+test('an open hand gives up what a closed one has', () => {
+  const score = (concealed: string, winning: TileKind, calls: Call[], context: Partial<WinContext> = {}) =>
+    scoreHand(
+      { concealed: [...parseTiles(concealed), winning], calls },
+      winning,
+      { selfDrawn: true, riichi: false, seat: 'south', ...context },
+      RIICHI,
+    )!;
+  const ids = (of: ReturnType<typeof score>) => of.yaku.map(({ id, han }) => [id, han]);
+  // No Fully Concealed Hand and no Pinfu; the straight is worth one han less.
+  const straight = score('456789m34p22s', '5p', [chii('1m')]);
+  expect(ids(straight)).toEqual([['ittsu', 1]]);
+  expect(straight.fu).toMatchObject({ total: 30 });
+  // Three triplets, one of them called, are not three concealed triplets.
+  const triplets = score('222m333p45s88s', '6s', [pon('4s')]);
+  expect(ids(triplets)).toEqual([['tanyao', 1]]);
+  // A Ron without a yaku is still no win.
+  expect(score('234567m34p22p', '5p', [chii('7s')], { selfDrawn: false })).toMatchObject({ yaku: [], han: 0 });
+  // By Ron an open hand with a yaku pays on 30 fu: 30 doubled three times, four times over.
+  expect(score('234567m34p22p', '5p', [pon('7z')], { selfDrawn: false }).payment.total).toBe(1000);
+});
+
 test('the shortcuts below the chart hold', () => {
   expect(FU_STOPS).toEqual({ limitHan: 5, fu: 40 });
   // Five fingers, the self-draw among them, still make one step.
   expect(FU_CHART.from.selfDraw + FU_CHART.step * stepsFor(5)).toBe(30);
   expect(FU_CHART.from.ron + FU_CHART.step * stepsFor(5)).toBe(40);
+  expect(FU_CHART.from.openRon + FU_CHART.step * stepsFor(5)).toBe(30);
 });

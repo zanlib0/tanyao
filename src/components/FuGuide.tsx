@@ -7,14 +7,16 @@ const LINES: readonly (readonly [what: string, fu: string])[] = [
   ['Closed Ron', '10'],
   ['Triplet, 2 to 8', '4'],
   ['Triplet, 1, 9 or honour', '8'],
-  ['Triplet completed by Ron', 'half'],
+  ['Triplet, open or completed by Ron', 'half'],
   ['Closed Kan, 2 to 8', '16'],
   ['Closed Kan, 1, 9 or honour', '32'],
+  ['Open or added Kan', 'half'],
   ['Dragon, seat or round pair', '2'],
   ['Seat and round pair', '4'],
   ['Closed, edge or single wait', '2'],
   ['Pinfu self-draw, in all', '20'],
   ['Pinfu by Ron, in all', '30'],
+  ['Open Ron with only the base, in all', '30'],
   ['Seven Pairs, in all', '25'],
 ];
 

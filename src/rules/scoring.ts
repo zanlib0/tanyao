@@ -1,5 +1,5 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
-import { waitOf, winReadings, type HandKinds, type WinReading } from './analysis';
+import { calledTiles, waitOf, winReadings, type HandKinds, type WinReading } from './analysis';
 import { basePoints, countFu, pairValues, paymentFor, ronPaymentFor, type Fu, type Limit, type Payment } from './fu';
 import { ROUND_WIND, type LevelConfig } from './levels';
 import {
@@ -97,13 +97,16 @@ const outsideHand = (win: WinReading, has: (kind: TileKind) => boolean) =>
   sequenceStarts(win).length > 0 &&
   groupsOf(win).every((group) => group.some(has));
 
-/** Triplets and kans that no discard completed: the winning tile's own only if self-drawn. */
+const isOpen = (win: WinReading) => meldsOf(win).some((meld) => meld.open);
+
+/** Triplets and kans that no discard made or completed: the winning tile's own only if self-drawn. */
 const concealedTriplets = (win: WinReading, context: WinContext): number =>
   meldsOf(win).filter(
     (meld, index) =>
-      meld.type === 'kan' ||
-      (meld.type === 'triplet' &&
-        (context.selfDrawn || (win.shape === 'standard' && win.completes !== index))),
+      !meld.open &&
+      (meld.type === 'kan' ||
+        (meld.type === 'triplet' &&
+          (context.selfDrawn || (win.shape === 'standard' && win.completes !== index)))),
   ).length;
 
 /** How many pairs of identical sequences there are. */
@@ -124,6 +127,7 @@ const kanCount = (win: WinReading) => meldsOf(win).filter((meld) => meld.type ==
 function pinfu({ win, winningTile, context }: YakuInput): boolean {
   return (
     win.shape === 'standard' &&
+    !isOpen(win) &&
     sequenceStarts(win).length === win.melds.length &&
     pairValues(win.pair, context.seat).length === 0 &&
     waitOf(win, winningTile) === 'open'
@@ -328,8 +332,9 @@ export interface Score {
   /** The highest-scoring reading. */
   readonly reading: WinReading;
   /**
-   * In the order of the level's list. Empty for a Ron without a yaku, which is
-   * not a win: dora, han and payment are then 0, and there are no fu.
+   * In the order of the level's list. Empty for a Ron, or an open hand's
+   * self-draw, without a yaku, which is not a win: dora, han and payment are
+   * then 0, and there are no fu.
    */
   readonly yaku: readonly ScoredYaku[];
   /** Han from dora and from uradora. They are not yaku. */
@@ -342,7 +347,7 @@ export interface Score {
    * table, however many; with fu it is 0, as han then play no part.
    */
   readonly han: number;
-  /** Counted only where the level scores with fu, and never for a yakuman or a Ron without a yaku. */
+  /** Counted only where the level scores with fu, and never for a yakuman or without a win. */
   readonly fu?: Fu;
   /** With fu: the base points, and the limit that set them, if one did. */
   readonly base?: number;
@@ -373,9 +378,10 @@ function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredY
   const found = level.yaku.flatMap((id) => {
     const rule = rules[id];
     if (!rule) return [];
+    const worth = isOpen(input.win) ? openHan(rule) : rule.han;
     const times = Number(rule.check(input));
-    if (times <= 0) return [];
-    return [{ id, name: rule.name, han: rule.han * times, times, yakuman: rule.yakuman === true }];
+    if (worth === null || times <= 0) return [];
+    return [{ id, name: rule.name, han: worth * times, times, yakuman: rule.yakuman === true }];
   });
   const replaced = new Set(found.flatMap(({ id }) => rules[id]!.replaces ?? []));
   const counted = found.filter(({ id }) => !replaced.has(id));
@@ -398,10 +404,12 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
   const { win, tiles, winningTile, context } = input;
   const yaku = yakuOf(input, level, rules);
   const yakuman = countYakuman(yaku);
-  const worthless = !context.selfDrawn && yaku.length === 0;
+  // A closed self-draw has Fully Concealed Hand; an open one can have no yaku.
+  const worthless = yaku.length === 0 && (!context.selfDrawn || isOpen(win));
   const counted = level.dora && yakuman === 0 && !worthless;
   const dora = counted ? countDora(tiles, context.doraIndicators) : 0;
-  const uradora = counted && context.riichi ? countDora(tiles, context.uraIndicators) : 0;
+  // An open hand cannot have declared Riichi.
+  const uradora = counted && context.riichi && !isOpen(win) ? countDora(tiles, context.uraIndicators) : 0;
   const han = yaku.reduce((sum, found) => sum + found.han, 0) + dora + uradora;
   const scored = { reading: win, yaku, dora, uradora, yakuman };
 
@@ -450,7 +458,11 @@ export function scoreHand(
   rules: YakuTable = YAKU_RULES,
 ): Score | null {
   const wins = winReadings(hand, winningTile, level);
-  const tiles = [...hand.concealed, ...(hand.kans ?? []).flatMap((k) => [k, k, k, k])];
+  const tiles = [
+    ...hand.concealed,
+    ...calledTiles(hand.calls),
+    ...(hand.kans ?? []).flatMap((k) => [k, k, k, k]),
+  ];
 
   // On a tie the first reading stands.
   let best: ReadingScore | null = null;

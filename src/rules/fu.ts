@@ -81,14 +81,22 @@ export function pairValues(kind: TileKind, seat: Wind | undefined): ('dragon' | 
   ];
 }
 
-/** Null when it adds nothing, as below. */
+/** Null when it adds nothing, as below. `concealed` is false for a triplet finished by Ron. */
 export function meldLine(meld: Meld, concealed: boolean): FuLine | null {
   if (meld.type === 'sequence') return null;
   const kind = meld.tiles[0]!;
   const double = isTerminalOrHonour(kind);
   const kan = meld.type === 'kan';
-  const fu = (kan ? 16 : concealed ? 4 : 2) * (double ? 2 : 1);
-  const called = kan ? 'Closed Kan' : concealed ? 'Concealed triplet' : 'Triplet';
+  const hidden = !meld.open && (kan || concealed);
+  const fu = (kan ? 8 : 2) * (hidden ? 2 : 1) * (double ? 2 : 1);
+  const name = kan ? 'Kan' : 'triplet';
+  const called = meld.open
+    ? `Open ${name}`
+    : kan
+      ? 'Closed Kan'
+      : concealed
+        ? 'Concealed triplet'
+        : 'Triplet';
   return { fu, reason: `${called} of ${many(kind)}`, tiles: meld.tiles };
 }
 
@@ -129,15 +137,18 @@ export function countFu(
   if (pinfu) return context.selfDrawn ? flat(20, 'Pinfu self-draw') : flat(30, 'Pinfu by Ron');
   if (win.shape !== 'standard') throw new Error('Thirteen Orphans has no fu');
 
+  const open = win.melds.some((meld) => meld.open);
   const lines = [
     { fu: 20, reason: 'Base' },
-    context.selfDrawn ? { fu: 2, reason: 'Self-draw' } : { fu: 10, reason: 'Closed Ron' },
+    context.selfDrawn ? { fu: 2, reason: 'Self-draw' } : open ? null : { fu: 10, reason: 'Closed Ron' },
     ...win.melds.map((meld, index) =>
       meldLine(meld, context.selfDrawn || win.completes !== index),
     ),
     pairLine(win.pair, context.seat),
     waitLine(win, winningTile),
   ].filter((line): line is FuLine => line !== null);
+  // Only an open Ron with nothing but the base comes to 20.
+  if (!context.selfDrawn && lines.length === 1) lines.push({ fu: 10, reason: 'Open Ron, never under 30' });
   const sum = lines.reduce((total, line) => total + line.fu, 0);
   return { lines, sum, total: Math.ceil(sum / 10) * 10 };
 }
