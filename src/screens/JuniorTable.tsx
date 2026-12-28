@@ -1,8 +1,8 @@
+import { CallDiagram } from '../components/CallDiagram';
 import { CalledGroup } from '../components/CalledGroup';
 import { DrawTable } from '../components/DrawTable';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import {
-  CALL_EXAMPLES,
   COPIES_PER_KIND,
   DRILL_SETS,
   formatTiles,
@@ -11,21 +11,11 @@ import {
   parseTiles,
   SEVEN_PAIRS_EXAMPLE,
   shapeExample,
-  type Opponent,
 } from '../rules';
-import { Tile } from '../tiles/Tile';
 import type { PageProps } from './chapters';
 
 const junior = getLevel('junior');
 const DRAGONS = DRILL_SETS.dragons.tiles;
-const { pon, chii } = CALL_EXAMPLES;
-const FROM: Readonly<Record<Opponent, string>> = {
-  left: 'From left',
-  across: 'From across',
-  right: 'From right',
-};
-/** Tiles still hidden after one call and its discard. */
-const HIDDEN = junior.handSize - parseTiles(pon.own).length - 1;
 
 /** The open hand of the examples, with one of its called groups. */
 function OpenHand({ group }: { group: string }) {
@@ -79,48 +69,21 @@ export function JuniorTable({ next, onLeave }: PageProps) {
           a <strong>call</strong>.
         </p>
         <p>
-          <strong>Pon</strong>: anyone’s discard, when you hold two of the same tile. Say “Pon” and make a
-          triplet.
+          <strong>Pon</strong>: anyone’s discard, to make a triplet with two you hold.
         </p>
         <p>
-          <strong>Chii</strong>: only the discard of the player on your left, to finish a sequence. Say “Chii”.
+          <strong>Chii</strong>: only the discard of the player on your left, to finish a sequence.
         </p>
         <p>If players want the same discard, Ron comes first, then Pon, then Chii.</p>
         <p>You cannot call Pon or Chii after Riichi, or on the last discard of a hand.</p>
       </Section>
 
-      <Section title="The called group">
-        <p>Put it face up to the right of your hand. It stays like that.</p>
-        <span className="hand-row hand-row--open">
-          <span className="group">
-            {Array.from({ length: HIDDEN }, (_, index) => (
-              <Tile key={index} faceDown />
-            ))}
-          </span>
-          <CalledGroup {...pon} from="across" />
-        </span>
-        <p>The tile you took lies sideways. Its place shows who discarded it.</p>
-        <h3>Pon</h3>
-        <ul className="basics__calls">
-          {(Object.keys(FROM) as Opponent[]).map((from) => (
-            <li key={from}>
-              <CalledGroup {...pon} from={from} />
-              <span>{FROM[from]}</span>
-            </li>
-          ))}
-        </ul>
-        <h3>Chii</h3>
-        <ul className="basics__calls">
-          <li>
-            <CalledGroup {...chii} from="left" />
-            <span>{FROM.left}</span>
-          </li>
-        </ul>
-      </Section>
-
-      <Section title="After a call">
-        <p>Discard a tile without drawing.</p>
-        <p>Play goes on from your right, so players can miss a turn.</p>
+      <Section title="Making the call">
+        <CallDiagram />
+        <p>
+          The group stays face up to the right of your hand. Its sideways tile shows who discarded it: first
+          for left, middle for across, last for right.
+        </p>
         <p>
           Your discard right after a call cannot be the same tile as the one you took. If you took the end of
           a sequence, it cannot be the tile for the other end either: take 2 to join your 34, and you cannot

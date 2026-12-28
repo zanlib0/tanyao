@@ -27,30 +27,131 @@ test('calls: who can be taken from, and what follows', async ({ page }) => {
   await page.goto('/junior');
   await expect(page.getByRole('main')).toContainText('The app has no calls and no draw payments');
   const calling = section(page, 'Calling a discard');
-  await expect(calling).toContainText('Pon: anyone’s discard, when you hold two of the same tile');
+  await expect(calling).toContainText('Pon: anyone’s discard, to make a triplet with two you hold');
   await expect(calling).toContainText('Chii: only the discard of the player on your left, to finish a sequence');
   await expect(calling).toContainText('Ron comes first, then Pon, then Chii');
-  const after = section(page, 'After a call');
-  await expect(after).toContainText('Discard a tile without drawing');
-  await expect(after).toContainText('from your right, so players can miss a turn');
-  await expect(after).toContainText('you cannot discard a 2 or a 5');
+  const making = section(page, 'Making the call');
+  await expect(making).toContainText('face up to the right of your hand');
+  await expect(making).toContainText('first for left, middle for across, last for right');
+  await expect(making).toContainText('you cannot discard a 2 or a 5');
+  await expect(making).toContainText('turns their next discard sideways instead');
 });
 
-test('a called group lies to the right, its sideways tile showing who discarded it', async ({ page }) => {
+const diagram = (page: Page) => page.locator('.call-diagram');
+const choice = (page: Page, name: string) => diagram(page).getByRole('button', { name, exact: true });
+const seat = (page: Page, name: string) => diagram(page).getByRole('group', { name, exact: true });
+/** What a reader can see of the steps. */
+const steps = (page: Page) =>
+  diagram(page)
+    .getByRole('listitem')
+    .evaluateAll((all) =>
+      all.filter((step) => getComputedStyle(step).visibility === 'visible').map((step) => step.textContent),
+    );
+/** Which tiles of the called group lie sideways. */
+const sideways = (page: Page) =>
+  diagram(page)
+    .locator('.called-group')
+    .getByRole('img')
+    .evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.endsWith('sideways')));
+
+test('a finished Pon is shown before anything is pressed', async ({ page }) => {
   await page.goto('/junior');
-  const called = section(page, 'The called group');
-  const hand = called.locator('.hand-row .group');
-  await expect(hand.first().getByRole('img', { name: 'face-down tile' })).toHaveCount(10);
-  await expect(hand.last().getByRole('img')).toHaveCount(3);
-  const groups = called.getByRole('listitem');
-  await expect(groups).toHaveText(['From left', 'From across', 'From right', 'From left']);
-  for (const [at, sideways] of [0, 1, 2, 0].entries()) {
-    const names = await groups
-      .nth(at)
-      .getByRole('img')
-      .evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.endsWith('sideways')));
-    expect(names).toEqual([0, 1, 2].map((index) => index === sideways));
-  }
+  await expect(choice(page, 'Pon')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
+  expect(await sideways(page)).toEqual([false, true, false]);
+  await expect(seat(page, 'Right')).toContainText('Plays next');
+  await expect(seat(page, 'Left')).toContainText('Misses a turn');
+  expect(await steps(page)).toEqual([
+    'Across discards.',
+    'Say “Pon” and take it.',
+    'Discard without drawing.',
+    'Play goes on from your right. Left misses a turn.',
+  ]);
+});
+
+for (const { call, from, tile, at, misses } of [
+  { call: 'Pon', from: 'Left', tile: '(5) uu-pin', at: 0, misses: [] },
+  { call: 'Pon', from: 'Across', tile: '(5) uu-pin', at: 1, misses: ['Left'] },
+  { call: 'Pon', from: 'Right', tile: '(5) uu-pin', at: 2, misses: ['Across', 'Left'] },
+  { call: 'Chii', from: 'Left', tile: '(4) suu-sou', at: 0, misses: [] },
+]) {
+  test(`${call} from ${from}, step by step`, async ({ page, hasTouch }) => {
+    const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
+    await page.goto('/junior');
+    await press(call);
+    await press(from);
+    const taken = seat(page, from).getByRole('img', { name: `${tile}, newest` });
+    const hand = seat(page, 'Your hand').getByRole('img');
+    const height = (await diagram(page).boundingBox())!.height;
+    await expect(taken).toBeVisible();
+    await expect(hand).toHaveCount(13);
+    await expect(diagram(page).locator('.called-group')).toHaveCount(0);
+    expect(await steps(page)).toEqual([`${from} discards.`]);
+
+    await press('Next');
+    await expect(taken).toHaveCount(0);
+    await expect(diagram(page).locator('.called-group').getByRole('img').nth(at)).toHaveAccessibleName(
+      `${tile}, sideways`,
+    );
+    expect(await sideways(page)).toEqual([0, 1, 2].map((index) => index === at));
+    await expect(hand).toHaveCount(14);
+    await expect(seat(page, 'You').getByRole('img')).toHaveCount(2);
+
+    // A tile leaves the hand, and none has come to it.
+    await press('Next');
+    await expect(hand).toHaveCount(13);
+    await expect(seat(page, 'You').getByRole('img').last()).toHaveAccessibleName('(Green) hatsu, newest');
+    await expect(diagram(page)).not.toContainText('Plays next');
+
+    await press('Next');
+    await expect(seat(page, 'Right')).toContainText('Plays next');
+    for (const name of ['Left', 'Across', 'Right']) {
+      const note = seat(page, name).getByText('Misses a turn');
+      await expect(note).toHaveCount(misses.includes(name as never) ? 1 : 0);
+    }
+    expect(await steps(page)).toHaveLength(4);
+    expect((await diagram(page).boundingBox())!.height).toBe(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()!.width,
+    );
+
+    await press('Replay');
+    await expect(taken).toBeVisible();
+  });
+}
+
+test('Chii is offered only from the left', async ({ page }) => {
+  await page.goto('/junior');
+  const from = diagram(page).getByRole('group', { name: 'From', exact: true }).getByRole('button');
+  await expect(from).toHaveText(['Left', 'Across', 'Right']);
+  await choice(page, 'Chii').click();
+  await expect(from).toHaveText(['Left']);
+  await expect(from).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the tile taken travels from the discards to the group, turning', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/junior');
+  await choice(page, 'Right').click();
+  const before = (await seat(page, 'Right').locator('.tile--newest .tile__box').boundingBox())!;
+  // Held as they set out.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      animation.pause();
+      return animation;
+    };
+  });
+  await choice(page, 'Next').click();
+  const box = diagram(page).locator('.called-group .tile--sideways .tile__box');
+  const start = (await box.boundingBox())!;
+  expect(start.x + start.width / 2).toBeCloseTo(before.x + before.width / 2, 0);
+  expect(start.y + start.height / 2).toBeCloseTo(before.y + before.height / 2, 0);
+  const first = await box.evaluate(
+    (element) => (element.getAnimations()[0]!.effect as KeyframeEffect).getKeyframes()[0]!.transform,
+  );
+  expect(first).toContain('rotate(-90deg)');
 });
 
 test('open hands: what they give up, and a hand that cannot win beside one that can', async ({ page }) => {
@@ -147,6 +248,17 @@ test('by keyboard from the dragons to a first hand, with no stop on a picture', 
   await page.goto('./');
   await button(page, 'Playing Junior').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Junior', level: 1 })).toBeFocused();
+  // The diagram of a call can be worked on the way, and keeps the focus.
+  for (const name of ['Pon', 'Chii', 'Left', 'Across', 'Right', 'Replay']) {
+    await page.keyboard.press('Tab');
+    await expect(choice(page, name)).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  for (let step = 0; step < 3; step++) {
+    await expect(choice(page, 'Next')).toBeFocused();
+    await page.keyboard.press('Space');
+  }
+  await expect(choice(page, 'Replay')).toBeFocused();
   for (const next of ['Dora', 'Junior yaku']) {
     await page.keyboard.press('Tab');
     await expect(button(page, `Next ${next}`)).toBeFocused();
