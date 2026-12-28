@@ -141,7 +141,7 @@ export function WallDiagram({ roll }: { roll?: number }) {
 }
 
 /** The dead wall as the player in front of it sees it, the break at its left. */
-export function DeadWall() {
+export function DeadWall({ kans = 0 }: { kans?: number }) {
   return (
     <span className="dead-wall">
       <span className="dead-wall__ends" aria-hidden="true">
@@ -151,8 +151,8 @@ export function DeadWall() {
       <ol aria-label="Dead wall, from the break">
         {Array.from({ length: DEAD_WALL_STACKS }, (_, at) => (
           <li key={at}>
-            {at === INDICATOR_STACK - 1 ? (
-              <Tile kind={DORA_EXAMPLES[0]![0]} tabIndex={-1} />
+            {at >= INDICATOR_STACK - 1 && at < INDICATOR_STACK + kans ? (
+              <Tile kind={DORA_EXAMPLES[at - INDICATOR_STACK + 1]![0]} tabIndex={-1} />
             ) : (
               <Tile faceDown />
             )}

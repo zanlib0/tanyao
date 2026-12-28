@@ -34,6 +34,7 @@ Every page has an address of its own:
 | `/family` | what Family changes from Junior: furiten and the closed Kan |
 | `/family/yaku` | the yaku Family adds |
 | `/riichi` | what Riichi changes from Family: winds, seats, the wall and the deal |
+| `/riichi/kan` | open and added Kan, and what every Kan does |
 | `/riichi/yaku` | the yaku Riichi adds |
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tile drill: the characters, the dragons, the winds |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
@@ -66,7 +67,7 @@ requests and on master. The whole `check` runs when a
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`) and the chapters along it as data
   (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
-  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable` and `RiichiYaku`, built on `components/GuidePage`), the tile drill and the fu drill (which share
+  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan` and `RiichiYaku`, built on `components/GuidePage`), the tile drill and the fu drill (which share
   `DrillParts`; `TypedRound` is a round answered with a number or two), and the
   table with its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,

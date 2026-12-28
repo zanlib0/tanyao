@@ -32,6 +32,10 @@ export type Opponent = 'left' | 'across' | 'right';
 /** Which tile of a called group lies sideways, saying who it was taken from. */
 export const CALLED_AT: Readonly<Record<Opponent, number>> = { left: 0, across: 1, right: 2 };
 
+/** The same in a group of `size`: from the right it is always the last tile. */
+export const calledAt = (from: Opponent, size: number): number =>
+  from === 'right' ? size - 1 : CALLED_AT[from];
+
 /** A Pon and a Chii: the tile taken, and the two from the hand. */
 export const CALL_EXAMPLES: Readonly<Record<'pon' | 'chii', { called: TileKind; own: string }>> = {
   pon: { called: '5p', own: '55p' },
@@ -55,6 +59,29 @@ export const FURITEN_EXAMPLE = {
 export const CLOSED_KAN_EXAMPLE = {
   before: '234m 567p 88p 45s 7777z',
   replacement: '3s',
+} as const;
+
+/**
+ * One Kan of each kind: the closed one, then the tile taken or added and those it
+ * joins. The added Kan's fourth tile goes on a Pon.
+ */
+export const KAN_KIND_EXAMPLES = {
+  closed: '7777s',
+  open: { called: '6p', own: '666p' },
+  added: { called: '6z', own: '66z', fourth: '6z' },
+} as const;
+
+/** A ready hand with no yaku of its own, and the Pon another player adds a wait of it to. */
+export const ROB_KAN_EXAMPLE = {
+  hand: '123m 789m 999p 22z 45s',
+  group: { called: '3s', own: '33s' },
+  added: '3s',
+} as const;
+
+/** Ready hands after Riichi, each drawing the fourth of a tile it holds three of. */
+export const RIICHI_KAN_EXAMPLES = {
+  allowed: { hand: '222m 456p 789s 34s 55p', drawn: '2m' },
+  refused: { hand: '3334m 567p 789s 222z', drawn: '3m' },
 } as const;
 
 /** What the players who are not ready pay, all together, to those who are. */

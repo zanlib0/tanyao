@@ -184,6 +184,13 @@
   gap: var(--space-3);
 }
 
+/* Words and the tile they are about, never on two lines. */
+.kan-take {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 /* The face-up indicator on the tile under it, which shows below. */
 .dora-stack {
   display: inline-grid;
@@ -383,6 +390,45 @@
   display: grid;
   gap: var(--space-1);
   justify-items: start;
+}
+
+/* A sideways tile is shorter: every tile of a called group stands on one line. */
+.called-group {
+  align-items: flex-end;
+}
+
+/* The fourth tile of an added Kan lies just beyond the sideways one. */
+.added-kan {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+/* Three groups of up to four in a row, where they fit. */
+.basics .basics__calls.kan-calls {
+  --tile-width: min(2rem, (var(--column) - 2 * var(--space-4) - 12px) / 13.5);
+}
+
+/* The three kinds of Kan, one under another to compare. */
+.kan-kinds {
+  --tile-width: min(1.75rem, var(--column) / 14);
+
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.kan-kinds :is(th, td) {
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
+  border-bottom: 1px solid var(--hairline);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.kan-kinds thead th {
+  color: var(--mist);
+}
+
+.kan-kinds .group {
+  display: flex;
 }
 
 /* As the owner of that side sees them: the deal runs from right to left. */

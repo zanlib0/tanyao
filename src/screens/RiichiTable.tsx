@@ -41,7 +41,7 @@ const LAST_STACKS = Array.from({ length: Math.ceil(SINGLES.length / STACK_TILES)
 export function RiichiTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Riichi" next={next} onLeave={onLeave}>
-      <p>Riichi is Family with the winds, a wall, more yaku and finer scoring.</p>
+      <p>Riichi is Family with the winds, a wall, two more kinds of Kan, more yaku and finer scoring.</p>
       <p>The app builds no wall.</p>
 
       <Section title="Winds">

@@ -18,7 +18,7 @@ const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
   Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
   Family: ['Playing Family', 'Family yaku', 'Play Family'],
-  Riichi: ['Tiles: winds', 'Playing Riichi', 'Riichi yaku', 'Fu', 'Play Riichi'],
+  Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'Play Riichi'],
 };
 const ALL = Object.values(PARTS).flat();
 

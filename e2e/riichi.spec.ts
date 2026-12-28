@@ -1,10 +1,10 @@
-/** The Riichi chapter: winds, seats, the wall and the deal, and the yaku Riichi adds. */
+/** The Riichi chapter: winds, seats, the wall and the deal, Kan, and the yaku Riichi adds. */
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
-const PATHS = ['/riichi', '/riichi/yaku'];
+const PATHS = ['/riichi', '/riichi/kan', '/riichi/yaku'];
 const down = { name: 'face-down tile' } as const;
 
 test.beforeEach(({ page }) => {
@@ -105,6 +105,97 @@ test('the deal: four at a time three times, then one each, and East’s extra', 
   await expect(deal).toContainText('right to left as that side’s owner sees them');
 });
 
+test('open and added Kan: each laid down for every player it can come from', async ({ page }) => {
+  await page.goto('/riichi/kan');
+  await expect(page.locator('main')).toContainText('The app has only closed Kan');
+  const where = (name: string) =>
+    section(page, name)
+      .locator('.kan-calls li')
+      .evaluateAll((all) =>
+        all.map((li) => ({
+          from: li.textContent,
+          // Each place along the group: a sideways tile, a pair of them, or upright.
+          places: [...li.querySelector('.group')!.children].map((child) =>
+            child.matches('.added-kan') ? child.querySelectorAll('.tile--sideways').length : Number(child.matches('.tile--sideways')),
+          ),
+        })),
+      );
+  expect(await where('Open Kan')).toEqual([
+    { from: 'From left', places: [1, 0, 0, 0] },
+    { from: 'From across', places: [0, 1, 0, 0] },
+    { from: 'From right', places: [0, 0, 0, 1] },
+  ]);
+  expect(await where('Added Kan')).toEqual([
+    { from: 'From left', places: [2, 0, 0] },
+    { from: 'From across', places: [0, 2, 0] },
+    { from: 'From right', places: [0, 0, 2] },
+  ]);
+});
+
+for (const width of [360, 1280]) {
+  test(`every called group stands on one line, an added tile beyond it, at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto('/riichi/kan');
+    const groups = await page.locator('main .group:has(.tile--sideways)').evaluateAll((all) =>
+      all.map((group) => {
+        // The added tile is the first of the two stacked; every other tile is the Pon or Kan as called.
+        const added = group.querySelector('.added-kan > :first-child .tile__box');
+        // The boxes are what is seen: a stretched tile reaches further than its picture.
+        const bottoms = [...group.querySelectorAll('.tile__box')]
+          .filter((tile) => tile !== added)
+          .map((tile) => tile.getBoundingClientRect().bottom);
+        const taken = group.querySelector('.added-kan > :last-child .tile__box');
+        return {
+          apart: Math.max(...bottoms) - Math.min(...bottoms),
+          beyond: !added || added.getBoundingClientRect().bottom <= taken!.getBoundingClientRect().top + 1,
+        };
+      }),
+    );
+    // Three open, three added, two in the table and the one robbed.
+    expect(groups).toHaveLength(9);
+    for (const { apart, beyond } of groups) {
+      expect(apart).toBeLessThanOrEqual(1);
+      expect(beyond).toBe(true);
+    }
+    // The tile taken stays on the line that says so.
+    const [words, tile] = await page.getByText('and take', { exact: true }).evaluate((span) => {
+      const text = document.createRange();
+      text.selectNode(span.firstChild!);
+      return [text.getBoundingClientRect().toJSON(), span.querySelector('.tile')!.getBoundingClientRect().toJSON()] as DOMRect[];
+    });
+    expect(words!.right).toBeLessThanOrEqual(tile!.left);
+    expect(words!.top).toBeGreaterThan(tile!.top);
+    expect(words!.bottom).toBeLessThan(tile!.bottom);
+  });
+}
+
+test('the three Kans side by side, the dead wall, robbing, Riichi and the limit', async ({ page }) => {
+  await page.goto('/riichi/kan');
+  await expect(section(page, 'All three').getByRole('row')).toHaveText([
+    'KanYour handNew dora',
+    'ClosedStays closedAt once',
+    'OpenOpens itAfter your discard',
+    'AddedAlready openAfter your discard',
+  ]);
+  await expect(section(page, 'All three')).toContainText('draw a replacement tile from the dead wall');
+  await expect(section(page, 'Open Kan')).toContainText('Ron comes first, then Pon or Kan, then Chii');
+  const dead = section(page, 'At the dead wall');
+  await expect(dead).toContainText('from the end at the break: the top tile of stack 1');
+  await expect(dead).toContainText('the top tile of stack 4, then 5, 6 and 7');
+  await expect(dead).toContainText('leaves one draw fewer');
+  await expect(dead).toContainText('Closed Kan: at once');
+  await expect(dead).toContainText('Open or added Kan: after your discard');
+  const stacks = dead.getByRole('list', { name: 'Dead wall, from the break' }).getByRole('listitem');
+  await expect(stacks.getByRole('img', down)).toHaveCount(5);
+  const rob = section(page, 'Robbing a Kan');
+  await expect(rob).toContainText('a yaku worth 1 han');
+  await expect(rob).toContainText('A closed Kan cannot be robbed');
+  const after = section(page, 'After Riichi');
+  await expect(after).toContainText('No open or added Kan');
+  await expect(after).toContainText('only with the tile you just drew, and only if your waits stay the same');
+  await expect(section(page, 'Four at most')).toContainText('Only four Kans can be made in one hand');
+});
+
 test('red fives: what they are worth, and that the app has none', async ({ page }) => {
   await page.goto('/riichi');
   const red = section(page, 'Red fives');
@@ -188,6 +279,10 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await button(page, 'Playing Riichi').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Riichi', level: 1 })).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(button(page, 'Next Kan')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Kan', level: 1 })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button(page, 'Next Riichi yaku')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeFocused();
@@ -199,6 +294,11 @@ test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');
   await button(page, 'Playing Riichi').tap();
+  await button(page, 'Next Kan').tap();
+  await expect(page.getByRole('heading', { name: 'Kan', level: 1 })).toBeVisible();
+  // A second tap in the same place at once would count as a double press.
+  await button(page, 'Levels').tap();
+  await button(page, 'Kan').tap();
   await button(page, 'Next Riichi yaku').tap();
   await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeVisible();
 });

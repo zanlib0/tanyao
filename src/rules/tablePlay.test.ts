@@ -4,6 +4,7 @@ import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { openHan, scoreHand, YAKU_RULES } from './scoring';
 import { CALL_EXAMPLES, CALLED_AT, drawPayments, OPEN_HAND_EXAMPLES, DISCARD_ROW, DISCARDS_EXAMPLE, POINT_STICKS, readyExampleWaits, RIICHI_STICK } from './tablePlay';
+import { calledAt, KAN_KIND_EXAMPLES, RIICHI_KAN_EXAMPLES, ROB_KAN_EXAMPLE } from './tablePlay';
 import { usefulKinds } from './distance';
 import { act, kanOptions, startRound } from './round';
 import { fixedDeal } from './wall';
@@ -174,5 +175,54 @@ test('the ready hand shown with Pinfu has it on both its waits, by Ron and self-
       const score = scoreHand({ concealed: [...hand, winningTile] }, winningTile, context, level)!;
       expect(score.yaku.map(({ id }) => id)).toContain('pinfu');
     }
+  }
+});
+
+test('a sideways tile says who it came from, in a group of three or of four', () => {
+  expect((['left', 'across', 'right'] as const).map((from) => calledAt(from, 3))).toEqual([0, 1, 2]);
+  expect((['left', 'across', 'right'] as const).map((from) => calledAt(from, 4))).toEqual([0, 1, 3]);
+});
+
+test('the Kan examples are three kinds of four, and hold no tile more than four times', () => {
+  const { closed, open, added } = KAN_KIND_EXAMPLES;
+  expect(new Set(parseTiles(closed)).size).toBe(1);
+  expect(parseTiles(closed)).toHaveLength(4);
+  for (const { called, own } of [open, added]) expect(new Set([called, ...parseTiles(own)]).size).toBe(1);
+  expect(parseTiles(open.own)).toHaveLength(3);
+  expect(parseTiles(added.own)).toHaveLength(2);
+  expect(added.fourth).toBe(added.called);
+});
+
+const readyWaits = (notation: string) =>
+  usefulKinds({ concealed: parseTiles(notation.replaceAll(' ', '')) }, getLevel('riichi'));
+
+test('the robbed Kan completes a hand with no other yaku', () => {
+  const { hand, added, group } = ROB_KAN_EXAMPLE;
+  expect(readyWaits(hand)).toContain(added);
+  expect([group.called, ...parseTiles(group.own)]).toEqual([added, added, added]);
+  const concealed = parseTiles(hand.replaceAll(' ', ''));
+  expect(concealed).not.toContain(added);
+  // A Ron without Riichi has nothing else: robbing the Kan is what lets it win.
+  for (const winning of readyWaits(hand)) {
+    const context = { selfDrawn: false, riichi: false, seat: 'south' } as const;
+    const score = scoreHand({ concealed: [...concealed, winning] }, winning, context, getLevel('riichi'));
+    expect(score!.yaku).toEqual([]);
+  }
+});
+
+test('after Riichi, one example Kan keeps the waits and the other changes them', () => {
+  const level = getLevel('riichi');
+  for (const [{ hand, drawn }, keeps] of [
+    [RIICHI_KAN_EXAMPLES.allowed, true],
+    [RIICHI_KAN_EXAMPLES.refused, false],
+  ] as const) {
+    const held = parseTiles(hand.replaceAll(' ', ''));
+    expect(held).toHaveLength(level.handSize);
+    expect(held.filter((kind) => kind === drawn)).toHaveLength(3);
+    const before = usefulKinds({ concealed: held }, level);
+    const after = usefulKinds({ concealed: held.filter((kind) => kind !== drawn), kans: [drawn] }, level);
+    expect(before.length).toBeGreaterThan(0);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.join() === before.join()).toBe(keeps);
   }
 });

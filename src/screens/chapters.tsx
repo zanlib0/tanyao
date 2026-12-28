@@ -11,6 +11,7 @@ import { FamilyYaku } from './FamilyYaku';
 import { FU_SETS, FuDrill } from './FuDrill';
 import { JuniorTable } from './JuniorTable';
 import { JuniorYaku } from './JuniorYaku';
+import { RiichiKan } from './RiichiKan';
 import { RiichiTable } from './RiichiTable';
 import { RiichiYaku } from './RiichiYaku';
 
@@ -75,6 +76,7 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
       Page: (props) => <Drill set={DRILL_SETS.winds} {...props} />,
     },
     { id: 'playing-riichi', name: 'Playing Riichi', paths: ['/riichi'], Page: RiichiTable },
+    { id: 'riichi-kan', name: 'Kan', paths: ['/riichi/kan'], Page: RiichiKan },
     { id: 'riichi-yaku', name: 'Riichi yaku', paths: ['/riichi/yaku'], Page: RiichiYaku },
     {
       id: 'fu',
