@@ -1,13 +1,15 @@
 /**
  * Whether the review is open, kept in step with the browser's history: opening
- * adds an entry at the same address, so that Back returns to the result.
+ * adds an entry at the same address, so that Back returns to the result, and a
+ * reload of that entry returns to the review.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pushEntry } from './address';
 
 const onReview = () => window.history.state?.review === true;
 
-export function useReviewHistory() {
-  const [reviewing, setReviewing] = useState(false);
+export function useReviewHistory(restored: boolean) {
+  const [reviewing, setReviewing] = useState(() => restored && onReview());
   /** Going back has been asked for and not yet happened. */
   const leaving = useRef(false);
 
@@ -21,7 +23,7 @@ export function useReviewHistory() {
   }, []);
 
   const open = useCallback(() => {
-    if (!onReview()) window.history.pushState({ review: true }, '');
+    if (!onReview()) pushEntry({ review: true });
     setReviewing(true);
   }, []);
 

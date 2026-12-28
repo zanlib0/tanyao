@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { moveTo, reconcile, stepTarget } from './order';
+import { isOrderOf, moveTo, reconcile, stepTarget } from './order';
 
 // The hand as dealt, and the same tiles as the round sorts them.
 const DEALT = [30, 10, 40, 20];
@@ -59,4 +59,20 @@ test('steps stop at the ends of the hand', () => {
 test('the drawn tile apart steps left to the end of the hand, and not right', () => {
   expect(stepTarget(DEALT, 25, -1)).toBe(4);
   expect(stepTarget(DEALT, 25, 1)).toBeNull();
+});
+
+test('a remembered order is used only if it is of the tiles held', () => {
+  expect(isOrderOf([30, 10, 40, 20], SORTED, 25)).toBe(true);
+  expect(isOrderOf([30, 25, 10, 40, 20], SORTED, 25)).toBe(true);
+  for (const wrong of [
+    [30, 10, 40],
+    [30, 10, 40, 40],
+    [30, 10, 40, 20, 50],
+    [30, 10, 40, 25],
+    [30, 10, 40, 20, 20],
+    '30,10,40,20',
+    undefined,
+  ]) {
+    expect(isOrderOf(wrong, SORTED, 25)).toBe(false);
+  }
 });

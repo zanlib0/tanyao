@@ -16,6 +16,7 @@ import {
   type PageName,
   type RoundSpec,
 } from './game/session';
+import { readEntry } from './game/address';
 import { getLevel, type LevelId } from './rules';
 import { Basics } from './screens/Basics';
 import { Drill } from './screens/Drill';
@@ -25,7 +26,7 @@ import { Table } from './screens/Table';
 import { NamesOnHover } from './tiles/names';
 
 function initialRound(): RoundSpec | null {
-  const named = typeof window === 'undefined' ? null : roundFromUrl(window.location);
+  const named = typeof window === 'undefined' ? null : roundFromUrl(readEntry());
   return named && { ...named, hand: 0 };
 }
 
@@ -45,9 +46,7 @@ export function App() {
   const [namesOnHover, setNamesOnHover] = useState(false);
 
   useEffect(() => {
-    if (!round) return;
-    rememberLevel(round.level);
-    window.history.replaceState(null, '', urlFor(round));
+    if (round) rememberLevel(round.level);
   }, [round]);
 
   useEffect(() => {
@@ -63,7 +62,7 @@ export function App() {
   useEffect(() => {
     const onPop = () => {
       leaving.current = false;
-      const named = roundFromUrl(window.location);
+      const named = roundFromUrl(readEntry());
       setRound((previous) => {
         // Still at the same hand, as on the way back from its review.
         if (previous && named?.level === previous.level && named.seed === previous.seed) {
@@ -155,6 +154,7 @@ export function App() {
         key={`${round.level}:${round.seed}:${round.hand}`}
         level={level}
         deal={deal}
+        spec={round}
         onNamesOnHover={setNamesOnHover}
         onAgain={() => setRound({ level: round.level, seed: newSeed(), hand: round.hand + 1 })}
         onLevels={() => {

@@ -22,6 +22,19 @@ export function reconcile(
   return [...kept, ...hand.filter((id) => !placed.has(id))];
 }
 
+/** Whether something remembered is an order of exactly these tiles. */
+export function isOrderOf(
+  order: unknown,
+  hand: readonly number[],
+  drawn: number | null,
+): order is number[] {
+  if (!Array.isArray(order) || new Set(order).size !== order.length) return false;
+  const placed = drawn !== null && order.includes(drawn);
+  return (
+    order.length === hand.length + (placed ? 1 : 0) && hand.every((id) => order.includes(id))
+  );
+}
+
 /** The order with a tile at position `to`. A tile not yet in the order is placed there. */
 export function moveTo(order: readonly number[], id: number, to: number): number[] {
   const rest = order.filter((other) => other !== id);

@@ -24,6 +24,7 @@ Every page has an address of its own:
 | --- | --- |
 | `/` | the level picker |
 | `/?level=riichi&seed=123` | a hand, dealt again |
+| `/?level=riichi&seed=123&moves=d3` | that hand, after the moves (`src/rules/moves.ts`) |
 | `/basics` | the basics |
 | `/tiles` | the tile drill |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
@@ -64,8 +65,9 @@ requests and on master. The whole `check` runs when a
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
   their hand in (`order`), the URL, what the browser remembers and test walls
   (`session`), what is shown after a discard that was not the best
-  (`useFeedback`), and the history entries of the review (`useReviewHistory`)
-  and of a drill's round (`useDrillStage`).
+  (`useFeedback`), the history entries of the review (`useReviewHistory`)
+  and of a drill's round (`useDrillStage`), and the hand kept through a reload
+  (`restore`, written by `address`).
 - `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
   stylesheet takes them from there.
 - `src/motion/travel.ts`: moves tiles between places. Any element with

@@ -171,13 +171,16 @@ function move(
 /**
  * Call the returned function just before moving pieces under `rootRef` about: after
  * the next render they travel from where they were. On first showing, the pieces
- * in `.hand` are dealt out of the `.wall`; later the opponents' new discards
+ * in `.hand` are dealt out of the `.wall`, unless `deal` is off; later the opponents' new discards
  * come from there too.
  */
-export function useTravel(rootRef: RefObject<HTMLElement | null>) {
+export function useTravel(
+  rootRef: RefObject<HTMLElement | null>,
+  { deal = true }: { deal?: boolean } = {},
+) {
   const before = useRef<Map<string, Place> | null>(null);
   const wall = useRef<Place | null>(null);
-  const dealt = useRef(false);
+  const dealt = useRef(!deal);
   const arranging = useRef(false);
 
   const note = useCallback((why?: 'arrange') => {

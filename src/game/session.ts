@@ -19,6 +19,8 @@ declare global {
 export interface RoundSpec {
   readonly level: LevelId;
   readonly seed: number;
+  /** The moves made so far (`recordMove`), as the address was read. */
+  readonly moves?: string;
   /** Counts the hands played since the page loaded. */
   readonly hand: number;
 }
@@ -72,23 +74,28 @@ export const nextAfterBasics = (search: string) => levelNamed(new URLSearchParam
 
 export const newSeed = () => Math.floor(Math.random() * 1_000_000);
 
-/** The round named by `/?level=baby&seed=123`, if it names a level. */
+/** The round named by `/?level=baby&seed=123&moves=d`, if it names a level. */
 export function roundFromUrl({
   pathname,
   search,
 }: {
   pathname: string;
   search: string;
-}): Pick<RoundSpec, 'level' | 'seed'> | null {
+}): Pick<RoundSpec, 'level' | 'seed' | 'moves'> | null {
   if (pathname !== '/') return null;
   const params = new URLSearchParams(search);
   const level = levelNamed(params.get('level'));
   if (!level) return null;
-  const seed = Number(params.get('seed') ?? NaN);
-  return { level, seed: Number.isInteger(seed) ? seed : newSeed() };
+  // Only a seed that is written back as the same number names a hand.
+  const seed = Number(params.get('seed') || NaN);
+  if (!Number.isSafeInteger(seed)) return { level, seed: newSeed(), moves: '' };
+  // Moves made in a hand that is not named belong to none.
+  return { level, seed, moves: params.get('moves') ?? '' };
 }
 
-export const urlFor = (spec: RoundSpec) => `/?level=${spec.level}&seed=${spec.seed}`;
+export const urlFor = ({ level, seed, moves }: RoundSpec) =>
+  // A damaged record may hold anything, but only a good one is ever written.
+  `/?level=${level}&seed=${seed}${moves ? `&moves=${moves}` : ''}`;
 
 export function dealFor(level: LevelConfig, spec: RoundSpec): Deal {
   const fixed = testHook()?.deals;

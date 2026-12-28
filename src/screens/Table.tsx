@@ -6,7 +6,10 @@ import { NamesSwitch } from '../components/NamesSwitch';
 import { Piece } from '../components/Piece';
 import { Reference } from '../components/Reference';
 import { TopBar } from '../components/TopBar';
+import { replaceEntry } from '../game/address';
 import { moveTo, reconcile } from '../game/order';
+import { keptOrder, restoreHand } from '../game/restore';
+import { urlFor, type RoundSpec } from '../game/session';
 import { useFeedback } from '../game/useFeedback';
 import { useRound } from '../game/useRound';
 import { useTravel } from '../motion/travel';
@@ -62,18 +65,25 @@ function announcement(state: RoundState): string {
 export function Table({
   level,
   deal,
+  spec,
   onNamesOnHover,
   onAgain,
   onLevels,
 }: {
   level: LevelConfig;
   deal: Deal;
+  /** The hand's place in the address, with any moves already made. */
+  spec: RoundSpec;
   onNamesOnHover: (on: boolean) => void;
   onAgain: () => void;
   onLevels: () => void;
 }) {
   const root = useRef<HTMLElement>(null);
-  const travel = useTravel(root);
+  // What was there on arrival is shown as it stands, not as if it had just happened.
+  const [start] = useState(() => restoreHand(level, deal, spec));
+  const travel = useTravel(root, { deal: !start.resumed });
+  const startOver = start.state.phase === 'won' || start.state.phase === 'drawn-out';
+  const startIndicators = start.resumed ? revealedIndicators(start.state).length : 0;
   const { feedback, hit, moved } = useFeedback();
   const onMove = useCallback(
     (before: RoundState, after: RoundState) => {
@@ -82,7 +92,7 @@ export function Table({
     },
     [travel, moved],
   );
-  const { state, notice, dispatch, dismiss } = useRound(level, deal, onMove);
+  const { state, moves, notice, dispatch, dismiss } = useRound(start, onMove);
   const namesOnHover = useContext(NamesOnHover);
   const missed = feedback?.type === 'win' ? feedback : null;
   const better = feedback?.type === 'best' ? feedback : null;
@@ -91,9 +101,7 @@ export function Table({
   const kanChoiceClosed = useRef(false);
   const [guide, setGuide] = useState(false);
   /** The player's own order, from the deal on. A new object each time it is set. */
-  const [arrangement, setArrangement] = useState(() => ({
-    order: deal.hand.map((tile) => tile.id),
-  }));
+  const [arrangement, setArrangement] = useState(() => ({ order: start.order }));
   const order = reconcile(
     arrangement.order,
     state.hand.map((tile) => tile.id),
@@ -101,6 +109,11 @@ export function Table({
   );
   // Kept as soon as play changes it, so the next change builds on it.
   if (order.join() !== arrangement.order.join()) setArrangement({ order });
+  const address = urlFor({ ...spec, moves });
+  const orderKey = order.join();
+  useLayoutEffect(() => {
+    replaceEntry(address, keptOrder(address, orderKey.split(',').map(Number)));
+  }, [address, orderKey]);
   /** Where the last move from the keyboard took a tile, until play goes on. */
   const [spoken, setSpoken] = useState<{ text: string; drawn: number | undefined } | null>(null);
   const arrange = (id: number, to: number | null, say?: string) => {
@@ -179,8 +192,8 @@ export function Table({
             {!over && indicators.length > 0 && (
               <div className="status__item status__dora" role="group" aria-label="Dora indicators">
                 <div className="status__tiles">
-                  {indicators.map((tile) => (
-                    <Piece key={tile.id} tile={tile} />
+                  {indicators.map((tile, index) => (
+                    <Piece key={tile.id} tile={tile} still={index < startIndicators} />
                   ))}
                 </div>
                 {/* Never just "Dora": the dora is the tile after the one shown. */}
@@ -201,6 +214,7 @@ export function Table({
       {over ? (
         <Result
           state={state}
+          restored={startOver}
           onAgain={onAgain}
           onGuide={() => setGuide(true)}
         />
@@ -245,8 +259,12 @@ export function Table({
           ) : (
             <River discards={state.discards} />
           )}
-          {state.riichi && state.riichi.turn === state.discards.at(-1)?.turn && <Call word="Riichi" />}
-          {state.rinshan && <Call key={state.kans.length} word="Kan" />}
+          {!start.state.riichi && state.riichi && state.riichi.turn === state.discards.at(-1)?.turn && (
+            <Call word="Riichi" />
+          )}
+          {state.rinshan && state.kans.length > start.state.kans.length && (
+            <Call key={state.kans.length} word="Kan" />
+          )}
 
           <div className="near">
             <p className="message" role="status">

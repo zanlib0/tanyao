@@ -95,11 +95,11 @@
 }
 
 /* A Kan turns over the next dora indicator. */
-.status__dora .piece + .piece .tile__body {
+.status__dora .piece + .piece:not([data-still]) .tile__body {
   animation: turn var(--motion-event) ease-in-out var(--motion-travel) backwards;
 }
 
-.status__dora .piece + .piece .tile__body::after {
+.status__dora .piece + .piece:not([data-still]) .tile__body::after {
   animation: uncover var(--motion-event) linear var(--motion-travel) backwards;
 }
 
@@ -238,8 +238,17 @@
   animation: none;
 }
 
+/* A result returned to is simply there. */
+.result--restored > :is(.points-paid, .note, .show-fu, .review-summary),
+.result--restored > .yaku :is(th, td),
+.result--restored .result__title,
+.result--restored .indicators__item--turned .tile__body,
+.result--restored .indicators__item--turned .tile__body::after {
+  animation: none;
+}
+
 /* A refusal slides in, so that the same words twice are seen to be new. */
-.message span {
+.message span:not(.visually-hidden) {
   animation: rise var(--motion-shift) var(--ease-settle);
 }
 

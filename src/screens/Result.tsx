@@ -116,10 +116,13 @@ function Scoring({
 
 export function Result({
   state,
+  restored,
   onAgain,
   onGuide,
 }: {
   state: RoundState;
+  /** The hand was already over on arrival: nothing is revealed again. */
+  restored: boolean;
   onAgain: () => void;
   onGuide: () => void;
 }) {
@@ -132,7 +135,7 @@ export function Result({
 
   // Looked back on only now that the hand is over.
   const review = useMemo(() => reviewRound(state), [state]);
-  const { reviewing, open, close } = useReviewHistory();
+  const { reviewing, open, close } = useReviewHistory(restored);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const reviewed = useRef(false);
   // Back from the review, to where it was opened from and nowhere else.
@@ -146,12 +149,12 @@ export function Result({
   const dora = revealedIndicators(state);
   const uradora = revealedUradora(state);
   return (
-    <div className="result">
+    <div className={restored ? 'result result--restored' : 'result'}>
       <div className="result__head">
         <h2 ref={heading} tabIndex={-1} className="result__title">
           {!win ? 'Out of draws' : win.from ? `Ron from ${fromName(win.from)}` : 'Complete'}
         </h2>
-        {win && <Call word={win.from ? 'Ron' : 'Tsumo'} />}
+        {win && !restored && <Call word={win.from ? 'Ron' : 'Tsumo'} />}
       </div>
       {win ? (
         <GroupedHand win={win} label="Winning hand" />

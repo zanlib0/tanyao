@@ -8,6 +8,7 @@ export * from './fuDrill';
 export * from './fuHands';
 export * from './fuPoints';
 export * from './levels';
+export * from './moves';
 export * from './names';
 export * from './notation';
 export * from './random';
