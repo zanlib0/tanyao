@@ -144,7 +144,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="After a draw">
         <p>
-          Ready players show their hands. The others keep theirs hidden. As in Junior, they share{' '}
+          Ready players show their hands. The others keep theirs hidden. As in Junior, the ready players share{' '}
           {amount(POOL, 'points')}:
         </p>
         <DrawTable />
@@ -207,7 +207,8 @@ export function RiichiGame({ next, onLeave }: PageProps) {
         <h3>A wrong call</h3>
         <p>
           You say “Pon”, “Chii” or “Kan” and cannot make that group. There is no payment, but you cannot win this
-          hand. Make no more calls and no Riichi. At a draw you are not ready.
+          hand. Make no more calls and no Riichi. At a draw you are not ready. If you had
+          already declared Riichi, you pay no mangan for that.
         </p>
       </Section>
 
@@ -222,7 +223,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Good manners">
         <ul className="basics__costs">
-          <li>Say the word clearly, then show the tiles.</li>
+          <li>For a win or a call, say the word clearly, then show the tiles.</li>
           <li>Keep the tile you drew apart until you discard.</li>
           <li>Set your discard down so that all see it at once.</li>
           <li>Give the others a moment to call before you draw.</li>

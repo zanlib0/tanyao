@@ -608,7 +608,7 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await expect(counters).toContainText('East pays 2,200 and the others 1,200 each, 4,600 in all');
   const draw = section(page, 'After a draw');
   await expect(draw).toContainText('Ready players show their hands');
-  await expect(draw).toContainText('share 3,000 points');
+  await expect(draw).toContainText('the ready players share 3,000 points');
   await expect(draw.getByRole('row')).toHaveCount(4);
   const riichi = section(page, 'Declaring Riichi');
   await expect(riichi).toContainText('1,000 points');
@@ -622,8 +622,11 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await expect(mistakes).toContainText('worth 8,000: 4,000 to East and 2,000 to each other player');
   await expect(mistakes).toContainText('If you are East, it is 12,000: 4,000 to each');
   await expect(mistakes).toContainText('you cannot win this hand');
+  await expect(mistakes).toContainText('At a draw you are not ready. If you had already declared Riichi, you pay no mangan for that.');
   await expect(section(page, 'Say aloud').getByRole('listitem')).toHaveCount(4);
-  await expect(section(page, 'Good manners').getByRole('listitem')).not.toHaveCount(0);
+  await expect(section(page, 'Good manners').getByRole('listitem').first()).toHaveText(
+    'For a win or a call, say the word clearly, then show the tiles.',
+  );
   await expect(page.locator('main')).not.toContainText(/abort/i);
 });
 
