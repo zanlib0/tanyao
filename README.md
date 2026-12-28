@@ -100,6 +100,7 @@ requests and on master. The whole `check` runs when a
 - `src/motion/travel.ts`: moves tiles between places. Any element with
   `data-piece` (see `Piece`) travels when its position changes. Animations that
   CSS can do alone are in `src/styles/motion.css`.
+- `src/motion/pay.ts`: moves points from the players who pay to the winner.
 - `src/motion/drag.ts`: rearranging the hand by dragging, with mouse or touch.
 - `tiles.html`: every tile and state, under `npm run dev` only, at
   http://localhost:5173/tiles.html. Browser tests for development-only

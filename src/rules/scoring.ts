@@ -374,6 +374,12 @@ export function pointsForHan(han: number): number {
   return HAN_TABLE.find(([min]) => han >= min)?.[1] ?? 0;
 }
 
+/** Who pays it: by self-draw the other three split it, by Ron the discarder pays it all. */
+export function hanPayment(han: number, selfDrawn: boolean): Payment {
+  const total = pointsForHan(han);
+  return selfDrawn ? { each: total / 3, total } : { each: 0, fromDiscarder: total, total };
+}
+
 function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredYaku[] {
   const found = level.yaku.flatMap((id) => {
     const rule = rules[id];
@@ -416,10 +422,7 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
   if (level.scoring === 'han') {
     // Several yakuman still count as one on the han table.
     const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
-    const total = pointsForHan(tableHan);
-    // By self-draw the other three split it; by Ron the discarder pays it all.
-    const payment = context.selfDrawn ? { each: total / 3, total } : { each: 0, fromDiscarder: total, total };
-    return { ...scored, han: tableHan, payment };
+    return { ...scored, han: tableHan, payment: hanPayment(tableHan, context.selfDrawn) };
   }
 
   const fu =

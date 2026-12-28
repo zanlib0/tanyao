@@ -25,7 +25,7 @@ function duration(styles: CSSStyleDeclaration, name: string): number {
   return parseFloat(value) * (value.endsWith('ms') ? 1 : 1000) || 0;
 }
 
-function motionTokens() {
+export function motionTokens() {
   const styles = getComputedStyle(document.documentElement);
   return {
     shift: duration(styles, '--motion-shift'),
@@ -38,7 +38,7 @@ function motionTokens() {
   };
 }
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const pieces = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('[data-piece]')];
 

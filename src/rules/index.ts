@@ -14,6 +14,7 @@ export * from './levels';
 export * from './moves';
 export * from './names';
 export * from './notation';
+export * from './payments';
 export * from './random';
 export * from './reason';
 export * from './reference';

@@ -67,6 +67,123 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
   await expect(section(page, 'Discards').getByRole('img', { name: /sideways/ })).toHaveCount(1);
 });
 
+const diagram = (page: Page) => page.locator('.pay-diagram');
+const choice = (page: Page, name: string) => diagram(page).getByRole('button', { name, exact: true });
+const seats = (page: Page) =>
+  Promise.all(
+    ['Left', 'Across', 'Right', 'You'].map((name) =>
+      diagram(page).getByRole('group', { name, exact: true }).innerText().then((text) => text.split(/\s*\n\s*/).filter(Boolean)),
+    ),
+  );
+
+test('a paid Tsumo is shown before anything is pressed', async ({ page }) => {
+  await page.goto('/baby');
+  await expect(choice(page, '3')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, 'Tsumo')).toHaveAttribute('aria-pressed', 'true');
+  expect(await seats(page)).toEqual([
+    ['Left', '−1,000'],
+    ['Across', '−1,000'],
+    ['Right', '−1,000'],
+    ['You win', 'Worth 3,000', '+3,000'],
+  ]);
+});
+
+for (const { han, by, worth, pays } of [
+  { han: '1', by: 'Tsumo', worth: '900', pays: ['−300', '−300', '−300'] },
+  { han: '2', by: 'Ron', worth: '1,500', pays: ['0', '−1,500', '0'] },
+  { han: '11–13', by: 'Ron', worth: '18,000', pays: ['0', '−18,000', '0'] },
+  { han: '14+', by: 'Tsumo', worth: '24,000', pays: ['−8,000', '−8,000', '−8,000'] },
+]) {
+  test(`${han} han by ${by}: the worth, then who pays`, async ({ page, hasTouch }) => {
+    const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
+    await page.goto('/baby');
+    const height = (await diagram(page).boundingBox())!.height;
+    await press(han);
+    await press(by);
+    await expect(diagram(page).locator('[aria-pressed="true"]')).toHaveText([han, by]);
+    const names = [['Left'], [by === 'Ron' ? 'Across discards' : 'Across'], ['Right'], ['You win', `Worth ${worth}`]];
+    expect(await seats(page)).toEqual(names);
+
+    await press('Next');
+    expect(await seats(page)).toEqual(names.map((name, at) => [...name, pays[at] ?? `+${worth}`]));
+    expect((await diagram(page).boundingBox())!.height).toBe(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()!.width,
+    );
+    await expect(diagram(page).getByRole('row')).toHaveText(HAN_ROWS);
+
+    await press('Replay');
+    expect(await seats(page)).toEqual(names);
+  });
+}
+
+test('a press anywhere on a row of the table picks it', async ({ page, hasTouch }) => {
+  await page.goto('/baby');
+  const worth = diagram(page).getByRole('cell', { name: '12,000' });
+  await worth.scrollIntoViewIfNeeded();
+  const box = (await worth.boundingBox())!;
+  const at = [box.x + box.width - 4, box.y + box.height / 2] as const;
+  if (hasTouch) await page.touchscreen.tap(...at);
+  else await page.mouse.click(...at);
+  await expect(choice(page, '8–10')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the payments can be worked by keyboard, which keeps its place', async ({ page }) => {
+  await page.goto('/baby');
+  await choice(page, '1').focus();
+  for (const name of ['2', '3', '4–5', '6–7', '8–10', '11–13', '14+', 'Tsumo', 'Ron', 'Replay']) {
+    await page.keyboard.press('Tab');
+    await expect(choice(page, name)).toBeFocused();
+  }
+  await page.keyboard.press('Enter');
+  await expect(choice(page, 'Next')).toBeFocused();
+  await expect(diagram(page)).not.toContainText('+3,000');
+  await page.keyboard.press('Space');
+  await expect(choice(page, 'Replay')).toBeFocused();
+  await expect(diagram(page)).toContainText('+3,000');
+});
+
+test('the points travel from each who pays to the winner, unless motion is reduced', async ({ page }) => {
+  /** Where each amount in flight starts and ends, from the middle of the winner's. */
+  const flights = () =>
+    page.evaluate(() => {
+      const middle = (element: Element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return [x + width / 2, y + height / 2] as const;
+      };
+      const winner = middle(document.querySelector('[data-gets]')!);
+      return document.getAnimations().flatMap((animation) => {
+        const effect = animation.effect as KeyframeEffect;
+        if (effect.pseudoElement !== '::after' || !effect.target!.matches('[data-pays]')) return [];
+        const { e, f } = new DOMMatrix(String(effect.getKeyframes().at(-1)!.transform));
+        const [x, y] = middle(effect.target!);
+        return [Math.hypot(x + e - winner[0], y + f - winner[1])];
+      });
+    });
+  await page.goto('/baby');
+  await choice(page, 'Replay').click();
+  await choice(page, 'Next').click();
+  expect(await flights()).toEqual([]);
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  for (const [by, payers] of [['Tsumo', 3], ['Ron', 1]] as const) {
+    await choice(page, by).click();
+    // Held as they set out.
+    await page.evaluate(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const animation = animate.apply(this, args);
+        animation.pause();
+        return animation;
+      };
+    });
+    await choice(page, 'Next').click();
+    const found = await flights();
+    expect(found).toHaveLength(payers);
+    for (const miss of found) expect(miss).toBeLessThan(1);
+  }
+});
+
 for (const level of ['Baby', 'Junior', 'Family']) {
   test(`the ${level} in-game guide has the same table and rules`, async ({ page }) => {
     await page.goto(`/?level=${level.toLowerCase()}&seed=1`);

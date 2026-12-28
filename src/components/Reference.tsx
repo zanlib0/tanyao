@@ -15,7 +15,7 @@ import {
 import { Tile } from '../tiles/Tile';
 import { EfficiencyGuide } from './EfficiencyGuide';
 import { FuGuide } from './FuGuide';
-import { HanTable } from './HanTable';
+import { HanTable, WhoPays } from './HanTable';
 import { DoraPair } from './DoraPair';
 import { TileGroups } from './TileGroups';
 
@@ -181,6 +181,7 @@ export function Reference({
           <section>
             <h3>Points</h3>
             <HanTable />
+            <WhoPays />
           </section>
         )}
       </div>

@@ -1,0 +1,137 @@
+/* A win being paid: the han table to pick from, and beside it who pays whom. */
+.pay-diagram {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.pay-diagram .button {
+  padding: 0 var(--space-3);
+}
+
+.pay-diagram [aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.pay-diagram .points {
+  width: auto;
+}
+
+/* The whole row picks it. The rows are no taller than those of a table only read. */
+.pay-diagram .points tbody tr {
+  position: relative;
+}
+
+.pay-diagram .points tbody :is(th, td) {
+  height: 2rem;
+  padding-block: 0;
+}
+
+.pay-diagram .points tbody .button {
+  display: block;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.3rem;
+}
+
+.pay-diagram .points tbody .button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Moved, it would hold its ::after to itself, and a press elsewhere on the row would miss. */
+.pay-diagram .points tbody .button:active {
+  transform: none;
+}
+
+.pay-diagram .points :is(th, td) + td,
+.pay-diagram .points th + th {
+  padding-left: var(--space-2);
+}
+
+.pay-diagram .points tr:has([aria-pressed='true']) td {
+  color: var(--accent);
+}
+
+.pay-diagram__win {
+  display: grid;
+  align-content: space-between;
+  justify-items: center;
+}
+
+.pay-diagram__choices {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.pay-diagram .pay-diagram__step {
+  min-width: 6rem;
+}
+
+/* Everyone where they sit. */
+.pay-table {
+  display: grid;
+  grid-template-areas:
+    'across across'
+    'left right'
+    'you you';
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pay-table__seat {
+  display: grid;
+  justify-items: center;
+}
+
+.pay-table__seat--across {
+  grid-area: across;
+}
+
+.pay-table__seat--left {
+  grid-area: left;
+}
+
+.pay-table__seat--right {
+  grid-area: right;
+}
+
+.pay-table__seat--you {
+  grid-area: you;
+}
+
+/* A line always kept, so that nothing moves as the amounts appear. */
+.pay-table__amount {
+  min-height: 1.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-table [data-gets] {
+  display: inline-block;
+  color: var(--accent);
+}
+
+/* The points on their way to the winner (src/motion/pay.ts), on something like a point stick. */
+.pay-table [data-pays] {
+  position: relative;
+  display: inline-block;
+}
+
+.pay-table [data-pays]::after {
+  content: attr(data-pays);
+  position: absolute;
+  inset: 0 -0.25rem;
+  z-index: 1;
+  border-radius: 0.25rem;
+  background: var(--ivory);
+  color: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}

@@ -1,5 +1,6 @@
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
-import { HanTable } from '../components/HanTable';
+import { WhoPays } from '../components/HanTable';
+import { PaymentDiagram } from '../components/PaymentDiagram';
 import { PointSticks } from '../components/PointSticks';
 import {
   DISCARD_ROW,
@@ -96,7 +97,8 @@ export function BabyTable({ next, onLeave }: PageProps) {
         <p>Everyone starts with {STARTING_POINTS.toLocaleString('en')} points, kept on paper or in sticks.</p>
         <PointSticks />
         <p>Add up the han of your yaku: up to {HIGHEST} in Baby.</p>
-        <HanTable />
+        <PaymentDiagram />
+        <WhoPays />
         <p>The winner also takes all Riichi sticks on the table. After a draw they stay there.</p>
         <p>
           If two or three players Ron the same discard, the discarder pays each in full. The Riichi sticks go to
