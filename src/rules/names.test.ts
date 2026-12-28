@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { tileName } from './names';
-import { ALL_KINDS } from './tiles';
+import { getLevel } from './levels';
+import { opponentName, tileName } from './names';
+import { ALL_KINDS, opponentSeats } from './tiles';
 
 test('all 34 tiles are named as in section 6 of the requirements', () => {
   expect(Object.fromEntries(ALL_KINDS.map((kind) => [kind, tileName(kind)]))).toEqual({
@@ -39,4 +40,11 @@ test('all 34 tiles are named as in section 6 of the requirements', () => {
     '6z': '(Green) hatsu',
     '7z': '(Red) chun',
   });
+});
+
+test('opponents are named by position where there are no winds, otherwise by seat', () => {
+  const names = (level: 'family' | 'riichi') =>
+    opponentSeats('east').map((seat) => opponentName(getLevel(level), 'east', seat).name);
+  expect(names('family')).toEqual(['Right', 'Across', 'Left']);
+  expect(names('riichi')).toEqual(['South', 'West', 'North']);
 });

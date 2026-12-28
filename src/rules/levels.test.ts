@@ -7,7 +7,7 @@ test.each([
   // id, tiles, hand, melds, seven pairs, orphans, seats, East, West, dora, kan, kan dora, opponents, scoring
   ['baby', 108, 10, 3, false, false, 1, 30, 30, false, false, false, 0, 'han'],
   ['junior', 120, 13, 4, true, false, 1, 30, 30, true, false, false, 0, 'han'],
-  ['family', 120, 13, 4, true, false, 1, 30, 30, true, true, false, 0, 'han'],
+  ['family', 120, 13, 4, true, false, 1, 17, 17, true, true, false, 3, 'han'],
   ['riichi', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 3, 'fu'],
 ] as const)('%s', (id, tiles, hand, melds, pairs, orphans, seats, east, west, dora, kan, kanDora, opponents, scoring) => {
   const level = getLevel(id);

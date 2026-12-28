@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample } from './reference';
+import { DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
 import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
@@ -60,4 +60,13 @@ test.each(LEVELS)('the $name efficiency examples are helped by what the review w
     ['46s', { useful: ['5s'], upTo: 4 }],
     ['12s', { useful: ['3s'], upTo: 4 }],
   ]);
+});
+
+test('a level without winds explains its yaku without them', () => {
+  for (const level of LEVELS.filter((one) => one.seats.length === 1)) {
+    for (const id of level.yaku) {
+      expect(yakuExplanation(level, id)).not.toMatch(/\b(east|south|west|north|wind|seat)/i);
+    }
+  }
+  expect(yakuExplanation(getLevel('riichi'), 'tenhou')).toContain('East');
 });

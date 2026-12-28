@@ -8,10 +8,10 @@ import { Roving } from '../components/Roving';
 import { useReviewHistory } from '../game/useReviewHistory';
 import {
   doraFromIndicator,
+  opponentName,
   revealedIndicators,
   revealedUradora,
   reviewRound,
-  windName,
   type RoundState,
   type Tile as TileModel,
   type Win,
@@ -76,8 +76,17 @@ function Scoring({
     <>
       {!withFu && (
         <p className="points-paid">
-          <strong>{score.payment.each}</strong>
-          <span>each, {score.payment.total} total</span>
+          {win.from ? (
+            <>
+              <strong>{score.payment.total}</strong>
+              <span>from the discarder</span>
+            </>
+          ) : (
+            <>
+              <strong>{score.payment.each}</strong>
+              <span>each, {score.payment.total} total</span>
+            </>
+          )}
         </p>
       )}
       <table className="yaku" aria-label="Yaku">
@@ -133,13 +142,14 @@ export function Result({
   }, [reviewing]);
 
   const { win } = state;
+  const fromName = (seat: Wind) => opponentName(state.level, state.deal.seat, seat).from;
   const dora = revealedIndicators(state);
   const uradora = revealedUradora(state);
   return (
     <div className="result">
       <div className="result__head">
         <h2 ref={heading} tabIndex={-1} className="result__title">
-          {!win ? 'Out of draws' : win.from ? `Ron from ${windName(win.from)}` : 'Complete'}
+          {!win ? 'Out of draws' : win.from ? `Ron from ${fromName(win.from)}` : 'Complete'}
         </h2>
         {win && <Call word={win.from ? 'Ron' : 'Tsumo'} />}
       </div>
@@ -182,7 +192,7 @@ export function Result({
         </button>
       </div>
       {reviewing && (
-        <Review review={review} onBack={close} onGuide={onGuide} />
+        <Review review={review} fromName={fromName} onBack={close} onGuide={onGuide} />
       )}
     </div>
   );

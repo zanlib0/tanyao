@@ -1,4 +1,4 @@
-/** The opponents' discards in Riichi. */
+/** The opponents' discards, in Family and Riichi. */
 import { expect, test, type Page } from '@playwright/test';
 import { parseTiles, tileName, type FixedDeal, type LevelId } from '../src/rules';
 
@@ -164,7 +164,25 @@ for (const [width, height] of [[360, 740], [360, 640], [740, 360], [1280, 720]] 
   });
 }
 
-for (const level of ['baby', 'junior', 'family'] as const) {
+test('in Family they are called by position, each where it says, with no winds', async ({ page }) => {
+  await open(page, { hand: '147m258p369s1p567z', draws: '6z7z', opponents: '1m2m3m' }, 'family');
+  const names = page.locator('.opponents .rivers__name');
+  await expect(names).toHaveText(['Left', 'Across', 'Right']);
+  await expect(page.getByRole('group', { name: /wind$/ })).toHaveCount(0);
+  await drawn(page).click();
+  // The right-hand one plays first, then across, then left.
+  for (const [seat, tile] of [['on the right', '1m'], ['across', '2m'], ['on the left', '3m']]) {
+    const river = page.getByRole('group', { name: `Discards ${seat}`, exact: true });
+    await expect(river.getByRole('img')).toHaveAccessibleName(`${name(tile!)}, newest`);
+  }
+  await expect(page.locator('main > [aria-live]').first()).toContainText(
+    `Right ${name('1m')}. Across ${name('2m')}. Left ${name('3m')}.`,
+  );
+  await expect(page.locator('main')).not.toContainText(/\b(East|South|West|North)\b/);
+  await expect(page.getByText('15 left', { exact: true })).toBeVisible();
+});
+
+for (const level of ['baby', 'junior'] as const) {
   test(`${level} has none`, async ({ page }) => {
     await page.goto(`./?level=${level}&seed=1`);
     await drawn(page).click();

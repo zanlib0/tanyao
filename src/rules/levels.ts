@@ -41,7 +41,9 @@ export const ROUND_WIND: Wind = 'east';
 const EVERY_SEAT: readonly Wind[] = ['east', 'south', 'west', 'north'];
 // Alone, a hand can only be won by self-draw, so it has more draws than at a table.
 const SOLO_DRAWS = { east: 30, south: 30, west: 30, north: 30 };
-// As at a four-player table.
+// As at a four-player table. Where the player always goes first, that is 17: 120 tiles,
+// less four hands of 13 and two dora tiles, leaves 66.
+const FIRST_SEAT_DRAWS = { east: 17, south: 17, west: 17, north: 17 };
 const TABLE_DRAWS = { east: 18, south: 18, west: 17, north: 17 };
 
 const BABY_YAKU: readonly YakuId[] = ['menzen-tsumo', 'riichi', 'tanyao'];
@@ -133,8 +135,10 @@ const family: LevelConfig = {
   id: 'family',
   number: 3,
   name: 'Family',
-  summary: 'Adds the closed Kan and many more yaku.',
+  summary: 'Adds opponents, Ron, furiten, closed Kan and more yaku.',
+  draws: FIRST_SEAT_DRAWS,
   closedKan: true,
+  opponents: 3,
   yaku: FAMILY_YAKU,
 };
 
@@ -143,13 +147,12 @@ const riichi: LevelConfig = {
   id: 'riichi',
   number: 4,
   name: 'Riichi',
-  summary: 'Adds winds, opponents, Thirteen Orphans and fu.',
+  summary: 'Adds winds, fu, Thirteen Orphans and Kan dora.',
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,
   draws: TABLE_DRAWS,
   kanDora: true,
-  opponents: 3,
   scoring: 'fu',
   yaku: RIICHI_YAKU,
 };

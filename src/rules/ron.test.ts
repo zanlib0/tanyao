@@ -220,3 +220,23 @@ describe('payment', () => {
     expect(words('east')[1]).toBe('Discarder pays 6 times: 1440, rounded up to 1500');
   });
 });
+
+describe('on the han table', () => {
+  const family = getLevel('family');
+
+  test.each([
+    // Tanyao; with Iipeiko; a yakuman.
+    ['234m567m345p666s55p', '2m', 1, 900],
+    ['223344m567m345p55p', '2m', 2, 1500],
+    ['555z666z777z123m99p', '1m', 14, 24000],
+  ] as const)('the discarder pays all three shares of %s', (hand, tile, han, total) => {
+    const score = scoreHand(
+      { concealed: parseTiles(hand) },
+      tile,
+      { selfDrawn: false, riichi: false, seat: 'east' },
+      family,
+    )!;
+    expect(score.han).toBe(han);
+    expect(score.payment).toEqual({ each: 0, fromDiscarder: total, total });
+  });
+});

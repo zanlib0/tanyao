@@ -8,9 +8,9 @@ import {
   THIRTEEN_ORPHANS_EXAMPLE,
   WIND_DORA_EXAMPLE,
   WIND_EXAMPLE,
-  YAKU_REFERENCE,
   YAKU_RULES,
   yakuExample,
+  yakuExplanation,
   type LevelConfig,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
@@ -113,6 +113,9 @@ export function Reference({
                 Win also takes any of the three newest discards, until you discard or declare Kan. It
                 needs a yaku, and dora are not one.
               </p>
+              {level.scoring === 'han' && (
+                <p>The discarder pays all three shares: 3 han is 3000.</p>
+              )}
               <p>Ippatsu counts on the three that follow your Riichi discard.</p>
             </section>
             <section>
@@ -162,7 +165,7 @@ export function Reference({
                   <li key={id}>
                     <h5>{YAKU_RULES[id]?.name}</h5>
                     <TileGroups notation={yakuExample(level, id)} />
-                    <p>{YAKU_REFERENCE[id]?.explanation}</p>
+                    <p>{yakuExplanation(level, id)}</p>
                   </li>
                 ))}
               </ul>

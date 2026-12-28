@@ -276,7 +276,7 @@ describe('closed Kan', () => {
     expect(state.drawn).toEqual(replacement);
     expect(state.phase).toBe('awaiting-discard');
     expect(state.drawsUsed).toBe(1);
-    expect(drawsLeft(state)).toBe(29);
+    expect(drawsLeft(state)).toBe(16);
     state = tsumogiri(state);
     expect(state.discards).toMatchObject([{ turn: 1 }]);
   });
@@ -325,7 +325,7 @@ describe('closed Kan', () => {
   });
 
   test('refused when no draws remain', () => {
-    let state = playTurns(start({ hand: '1111m47m258p369s1p' }, family), 29);
+    let state = playTurns(start({ hand: '1111m47m258p369s1p' }, family), 16);
     state = play(state, draw);
     expect(drawsLeft(state)).toBe(0);
     expect(refusal(state, kan).reason).toEqual({ code: 'kan-no-draws-left' });
@@ -379,8 +379,8 @@ describe('closed Kan', () => {
     expect(yakuIds(state)).toEqual(['menzen-tsumo', 'riichi', 'ippatsu']);
   });
 
-  test('Haitei is a win on the last draw, the 30th', () => {
-    let state = playTurns(start({ hand: READY, draws: '5555z6666z7777z5555m6666m7777m8888m2m6s' }, family), 29);
+  test('Haitei is a win on the last draw, the 17th', () => {
+    let state = playTurns(start({ hand: READY, draws: '5555z6666z7777z5555m6s' }, family), 16);
     state = play(state, draw, win);
     expect(yakuIds(state)).toEqual(['menzen-tsumo', 'haitei']);
   });
@@ -742,11 +742,54 @@ describe('opponents’ discards', () => {
   });
 
   test('there are none in the other levels', () => {
-    for (const id of ['baby', 'junior', 'family'] as const) {
+    for (const id of ['baby', 'junior'] as const) {
       const other = getLevel(id);
       const state = tsumogiri(play(startRound(other, dealRound(other, 1)), draw));
       expect(state.opponentDiscards).toEqual([]);
       expect(state.live).toHaveLength(dealRound(other, 1).live.length - 1);
     }
+  });
+});
+
+describe('Family at the table', () => {
+  const level = getLevel('family');
+  /** Waits on 6s and 9s, with no yaku of its own. */
+  const PLAIN = '111m234p567p78s99p';
+  /** Waits on 1p and 4p; only the 4p makes it Tanyao. */
+  const OPEN = '234m567m23p678s55s';
+  const after = (fixed: FixedDeal) => play(tsumogiri(play(start(fixed, level), draw)), draw);
+
+  test('17 draws as East, three discards after each but the last, from the right first', () => {
+    let state = start({ hand: '147m258p369s1p567z' }, level);
+    expect(state.deal.seat).toBe('east');
+    expect(drawsLeft(state)).toBe(17);
+    while (state.phase !== 'drawn-out') state = tsumogiri(play(state, draw));
+    expect(state.discards).toHaveLength(17);
+    expect(state.opponentDiscards).toHaveLength(48);
+    expect(state.opponentDiscards.slice(0, 3).map(({ seat }) => seat)).toEqual(['south', 'west', 'north']);
+  });
+
+  test('a Ron takes a discard, and the discarder pays three shares', () => {
+    const state = play(after({ hand: OPEN, draws: '5z6z', opponents: '9m4p', doraIndicators: '5z' }), win);
+    expect(state.win).toMatchObject({ from: 'west', winningTile: { kind: '4p' } });
+    expect(state.win!.score.yaku.map((yaku) => yaku.id)).toEqual(['tanyao']);
+    expect(state.win!.score.payment).toEqual({ each: 0, fromDiscarder: 900, total: 900 });
+  });
+
+  test('without a yaku it is refused, and nothing is missed by passing it up', () => {
+    const state = after({ hand: PLAIN, draws: '5z6z7z', opponents: '6s', doraIndicators: '5z' });
+    expect(refusal(state, win).reason).toEqual({ code: 'ron-no-yaku' });
+    expect(tsumogiri(state).missedWins).toEqual([]);
+  });
+
+  test('passing up a valid Ron is a missed win', () => {
+    const state = tsumogiri(after({ hand: OPEN, draws: '5z6z', opponents: '4p' }));
+    expect(state.missedWins).toMatchObject([{ turn: 2, from: 'south', winningTile: { kind: '4p' } }]);
+  });
+
+  test('furiten refuses it, but not a self-draw', () => {
+    const state = after({ hand: OPEN, draws: '1p6z4p', opponents: '4p' });
+    expect(refusal(state, win).reason).toEqual({ code: 'ron-furiten', cause: 'discarded', kind: '1p' });
+    expect(play(tsumogiri(state), draw, win).win).toMatchObject({ from: null });
   });
 });

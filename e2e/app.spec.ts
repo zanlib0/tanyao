@@ -15,7 +15,7 @@ const win = (page: Page) => page.getByRole('button', { name: 'Win', exact: true 
 const riichi = (page: Page) => page.getByRole('button', { name: 'Riichi', exact: true });
 const message = (page: Page) => page.getByRole('status');
 const title = (page: Page) => page.locator('.result__title');
-const discards = (page: Page) => page.getByRole('group', { name: 'Discards' }).getByRole('img');
+const discards = (page: Page) => page.getByRole('group', { name: 'Discards', exact: true }).getByRole('img');
 
 /** Nothing may be wider than the screen. */
 const fits = (page: Page) =>
@@ -94,7 +94,7 @@ test('a Kan followed by a Rinshan win', async ({ page }) => {
   const fixed = { hand: '111m234p567p78s99p', draws: '1m', replacements: '6s' };
   await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
   await page.goto('./?level=family&seed=1');
-  await expect(page.getByText('29 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('16 left', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Kan', exact: true }).click();
   const kan = page.getByRole('group', { name: 'Closed Kan' });
@@ -103,7 +103,7 @@ test('a Kan followed by a Rinshan win', async ({ page }) => {
   await expect(kan.getByRole('img', { name: 'face-down tile' })).toHaveCount(2);
   await expect(drawn(page)).toHaveAccessibleName(`${name('6s')}, just drawn`);
   // The replacement used no draw.
-  await expect(page.getByText('29 left', { exact: true })).toBeVisible();
+  await expect(page.getByText('16 left', { exact: true })).toBeVisible();
   await fits(page);
 
   await win(page).click();
@@ -318,9 +318,10 @@ for (const [label, level, fixed, kans] of LATE) {
       if (kan < kans) await page.locator('.actions--choose button').first().click();
       await expect(page.getByRole('group', { name: 'Closed Kan' })).toHaveCount(kan);
     }
-    for (let turn = 1; turn < 30; turn++) await drawn(page).click();
+    const draws = level === 'family' ? 17 : 30;
+    for (let turn = 1; turn < draws; turn++) await drawn(page).click();
     await expect(page.getByText('Last draw', { exact: true })).toBeVisible();
-    await expect(discards(page)).toHaveCount(29);
+    await expect(discards(page)).toHaveCount(draws - 1);
 
     for (const [width, height] of [[360, 740], [360, 640], [740, 360], [640, 360], [1280, 720]] as const) {
       await page.setViewportSize({ width, height });

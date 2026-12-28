@@ -7,6 +7,8 @@ import type { YakuId } from './yaku';
 
 export interface YakuReference {
   readonly explanation: string;
+  /** Instead, on a level without winds. */
+  readonly noWinds?: string;
   /** A winning hand that has the yaku, in tile notation, split into its groups. */
   readonly example: string;
   /** The same for a level of three melds, where the yaku is on such a level. */
@@ -123,6 +125,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   tenhou: {
     explanation: 'Win on the first draw as East.',
+    noWinds: 'Win on your first draw.',
     example: '123m 456m 789p 555s 44m',
   },
   suuankou: {
@@ -193,6 +196,12 @@ export const WIND_DORA_EXAMPLE: readonly [indicator: TileKind, dora: TileKind] =
 export function yakuExample(level: LevelConfig, id: YakuId): string {
   const entry = YAKU_REFERENCE[id];
   return (level.melds === 3 ? entry?.short : entry?.example) ?? '';
+}
+
+/** The explanation of a yaku in the level's terms. */
+export function yakuExplanation(level: LevelConfig, id: YakuId): string {
+  const entry = YAKU_REFERENCE[id];
+  return (level.seats.length === 1 ? entry?.noWinds : undefined) ?? entry?.explanation ?? '';
 }
 
 /** The example of a winning shape for a level, split into its groups. */

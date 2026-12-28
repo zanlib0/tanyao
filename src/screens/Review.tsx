@@ -7,11 +7,11 @@ import {
   REASON_TEXT,
   sortTiles,
   tileName,
-  windName,
   type Outcome,
   type Review as ReviewModel,
   type ReviewEntry,
   type TileKind,
+  type Wind,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
 
@@ -140,12 +140,15 @@ function Held({ entry }: { entry: ReviewEntry}) {
   );
 }
 
-function Detail({ entry }: { entry: ReviewEntry}) {
+/** Says who discarded the tile of a missed Ron. */
+type FromName = (seat: Wind) => string;
+
+function Detail({ entry, fromName }: { entry: ReviewEntry; fromName: FromName }) {
   const { grade, after, best, win } = entry;
   if (win) {
     return (
       <>
-        {win.from && <p>Ron from {windName(win.from)}</p>}
+        {win.from && <p>Ron from {fromName(win.from)}</p>}
         <GroupedHand win={win} label="Your complete hand" still />
       </>
     );
@@ -173,10 +176,12 @@ function Detail({ entry }: { entry: ReviewEntry}) {
 
 function Row({
   entry,
+  fromName,
   open,
   onToggle,
 }: {
   entry: ReviewEntry;
+  fromName: FromName;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -211,7 +216,7 @@ function Row({
       </button>
       {open && (
         <div className="row__detail">
-          <Detail entry={entry} />
+          <Detail entry={entry} fromName={fromName} />
         </div>
       )}
     </li>
@@ -226,10 +231,12 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
  */
 export function Review({
   review,
+  fromName,
   onBack,
   onGuide,
 }: {
   review: ReviewModel;
+  fromName: FromName;
   onBack: () => void;
   onGuide: () => void;
 }) {
@@ -325,6 +332,7 @@ export function Review({
               // The list never changes, and a turn can hold two Kans.
               key={at}
               entry={entry}
+              fromName={fromName}
               open={open.has(at)}
               onToggle={() => toggle(at)}
             />

@@ -391,7 +391,10 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
     // Several yakuman still count as one on the han table.
     const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
     const each = pointsForHan(tableHan);
-    return { ...scored, han: tableHan, payment: { each, total: each * 3 } };
+    const total = each * 3;
+    // By Ron the discarder pays all three shares.
+    const payment = context.selfDrawn ? { each, total } : { each: 0, fromDiscarder: total, total };
+    return { ...scored, han: tableHan, payment };
   }
 
   const fu =
@@ -419,8 +422,7 @@ export const compareScores = (a: ReadingScore, b: ReadingScore) =>
 
 /**
  * Scores a complete hand, whose concealed tiles include the winning tile, a
- * discard taken by Ron too. Returns null if the hand is not complete. Ron is
- * paid as such only where the level scores with fu.
+ * discard taken by Ron too. Returns null if the hand is not complete.
  */
 export function scoreHand(
   hand: HandKinds,

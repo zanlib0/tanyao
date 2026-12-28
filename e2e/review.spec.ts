@@ -232,7 +232,7 @@ for (const [level, fixed] of WINS) {
     // The fixed third draw wins; the wall may bring more.
     await expect(summary(page).locator('.review-summary__missed')).toHaveText(/^Missed wins?, turn 3\b/);
     await openReview(page);
-    await expect(rows(page)).toHaveCount(level === 'riichi' ? 18 : 30);
+    await expect(rows(page)).toHaveCount({ baby: 30, junior: 30, family: 17, riichi: 18 }[level]);
     await fits(page);
   });
 }

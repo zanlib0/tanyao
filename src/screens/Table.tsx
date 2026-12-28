@@ -14,11 +14,11 @@ import {
   comingDraws,
   drawsLeft,
   newestOpponentDiscards,
+  opponentName,
   revealedIndicators,
   ROUND_WIND,
   tileName,
   WIND_TILES,
-  windName,
   type Deal,
   type LevelConfig,
   type RoundState,
@@ -49,7 +49,9 @@ function announcement(state: RoundState): string {
     !kan && last && `Discarded ${tileName(last.tile.kind)}.`,
     ...(kan
       ? []
-      : newestOpponentDiscards(state).map(({ seat, tile }) => `${windName(seat)} ${tileName(tile.kind)}.`)),
+      : newestOpponentDiscards(state).map(
+          ({ seat, tile }) => `${opponentName(state.level, state.deal.seat, seat).name} ${tileName(tile.kind)}.`,
+        )),
     state.drawn && `${kan ? 'Replacement tile' : 'Drew'} ${tileName(state.drawn.kind)}.`,
     `${spokenDraws(drawsLeft(state))}.`,
   ]
