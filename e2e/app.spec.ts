@@ -190,7 +190,9 @@ test('win', async ({ page }) => {
   await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Fully Concealed Hand');
   await expect(page.getByText('900 points')).toBeVisible();
   await expect(page.getByText('By Tsumo: the other three pay 300 each')).toBeVisible();
-  await expect(page.getByText('Self-draw only')).toBeVisible();
+  await expect(
+    page.getByText('No Ron on this hand: its only yaku is Fully Concealed Hand.', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('region', { name: 'Missed wins' })).toHaveCount(0);
   await fits(page);
 
@@ -241,6 +243,26 @@ test('Riichi, then win', async ({ page }) => {
   await win(page).click();
   await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Riichi');
   await expect(page.getByText('3,000 points')).toBeVisible();
+  // Riichi would have carried a Ron.
+  await expect(page.getByText(/^No Ron on this hand/)).toHaveCount(0);
+});
+
+test('yaku that a discard would have lost are warned about too', async ({ page }) => {
+  // Three Concealed Triplets, the third completed by the winning tile.
+  await page.addInitScript((hook) => (window.tanyaoTest = hook), {
+    deals: [{ hand: '111m444p77s234m99p', draws: '5z7s', opponents: '1m2m3m' }],
+  });
+  await page.goto('./?level=family&seed=1');
+  const warning = page.getByText('No Ron on this hand: its yaku all need a self-draw.', { exact: true });
+  // Past the first turn, where the win would be a yakuman.
+  await drawn(page).click();
+  await expect(drawn(page)).toHaveAccessibleName(`${name('7s')}, just drawn`);
+  // Only once the hand is won.
+  await expect(page.getByText(/No Ron on this hand/)).toHaveCount(0);
+  await win(page).click();
+  await expect(warning).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Three Concealed Triplets');
+  await fits(page);
 });
 
 test('an unready Riichi is refused at the discard, and can be cancelled', async ({ page }) => {

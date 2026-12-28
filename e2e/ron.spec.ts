@@ -261,7 +261,7 @@ test('Riichi, then Ippatsu by Ron', async ({ page }) => {
   await expect(yaku.getByRole('row', { name: 'Ippatsu 1 han' })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Uradora indicators' })).toBeVisible();
   // For a self-draw that no discard could have won. This one was.
-  await expect(page.getByText('Self-draw only')).toHaveCount(0);
+  await expect(page.getByText(/^No Ron on this hand/)).toHaveCount(0);
 });
 
 test('the guide explains Ron and furiten, where there are opponents', async ({ page }) => {

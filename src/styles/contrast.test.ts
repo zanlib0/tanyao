@@ -24,6 +24,7 @@ const pairs = [
     ['cloth', 'cloth-lit', 'cloth-deep'].map((surface) => [text, surface] as const),
   ),
   ['ivory', 'tooltip'],
+  ['ivory', 'warn'],
   ['ink', 'accent'],
 ] as const;
 

@@ -68,8 +68,9 @@ function Scoring({
     // Listed even at nothing once turned over, so it is seen to have been counted.
     ...(uradora && !score.yakuman ? [{ name: 'Uradora', value: `${score.uradora} han` }] : []),
   ];
-  /** No yaku but the self-draw: at a real table, no discard could have won it. */
-  const note = win.from || score.yakuWithoutSelfDraw ? null : 'Self-draw only';
+  /** No yaku but from the self-draw: at a real table, no discard could have won it. */
+  const noRon = !win.from && !score.yakuWithoutSelfDraw;
+  const onlyConcealed = score.yaku.length === 1 && score.yaku[0]!.id === 'menzen-tsumo';
   // Only a level with fu works out base points, and there the points are the player's to work out.
   const withFu = score.base !== undefined;
   return (
@@ -106,7 +107,17 @@ function Scoring({
           </tfoot>
         )}
       </table>
-      {note && <p className="note">{note}</p>}
+      {noRon && (
+        <p className="note">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 2.5 18.5 17h-17ZM10 8v4M10 14.5v.01" />
+          </svg>
+          <span>
+            No Ron on this hand:{' '}
+            {onlyConcealed ? 'its only yaku is Fully Concealed Hand.' : 'its yaku all need a self-draw.'}
+          </span>
+        </p>
+      )}
       {withFu && <FuAnswer score={score} seat={seat} from={win.from} />}
     </>
   );

@@ -10,6 +10,9 @@
   --accent: #e9b265;
   /* A discard that cost something. */
   --hurt: rgb(216 62 44 / 0.92);
+  /* A warning's box: muted red, to be read on and not to alarm. */
+  --warn: #46302a;
+  --warn-edge: #c8786a;
   --ink: #132620;
   --tooltip: #0a1915;
 
