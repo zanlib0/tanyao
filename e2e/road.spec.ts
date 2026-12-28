@@ -227,6 +227,58 @@ test('with storage refused, the ticks last until the page is closed', async ({ p
   expect(await names(page)).toEqual(['Basics', 'Play Baby']);
 });
 
+/** Storage that is full: it can be read but not written, until `writable` is called. */
+async function full(page: Page) {
+  await page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Full', 'QuotaExceededError');
+    };
+    Object.assign(window, { writable: () => (Storage.prototype.setItem = setItem) });
+  });
+}
+const writable = (page: Page) => page.evaluate(() => (window as unknown as { writable(): void }).writable());
+
+test('with storage full, ticks, unticks and the last level hold until it can be written again', async ({ page }) => {
+  const current = (name: string) => expect(stop(page, name)).toHaveAttribute('aria-current', 'true');
+  const visit = async (name: string) => {
+    await stop(page, name).click();
+    await button(page, 'Levels').click();
+  };
+  await page.goto('./');
+  await box(page, 'Basics').click();
+  await visit('Play Junior');
+  await full(page);
+
+  await box(page, 'Dora').click();
+  await box(page, 'Basics').click();
+  await visit('Play Baby');
+  expect(await names(page)).toEqual(['Dora']);
+  await current('Play Baby');
+
+  await writable(page);
+  await box(page, 'Fu').click();
+  await visit('Play Family');
+  await page.reload();
+  expect(await names(page)).toEqual(['Dora', 'Fu']);
+  await current('Play Family');
+});
+
+test('two tabs keep each other’s ticks, even while one cannot write', async ({ page, context }) => {
+  const other = await context.newPage();
+  await page.goto('./');
+  await other.goto('./');
+  await box(page, 'Basics').click();
+  await box(other, 'Dora').click();
+  await full(page);
+  await box(page, 'Fu').click();
+  await box(other, 'Kan').click();
+  await writable(page);
+  await box(page, 'A whole game').click();
+  await other.reload();
+  expect(await names(other)).toEqual(['Basics', 'Dora', 'Kan', 'Fu', 'A whole game']);
+});
+
 test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');

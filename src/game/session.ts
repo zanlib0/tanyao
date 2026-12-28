@@ -35,35 +35,49 @@ function levelNamed(value: string | null): LevelId | null {
   return id && isLevelId(id) ? id : null;
 }
 
-/** Storage can be missing or refused. Then things are remembered until the page is closed. */
-const unstored = new Map<string, string>();
+/*
+ * Storage can be missing, refused or full. What could not be written is kept here until the
+ * page is closed, and counts over what is stored. Ticks are kept one change at a time, so
+ * that those made in another tab still show.
+ */
+let unsavedLevel: LevelId | null = null;
+const unsavedTicks = new Map<string, boolean>();
 
-function recall(key: string): string | null {
+function read(key: string): string | null {
   try {
-    return window.localStorage.getItem(key) ?? unstored.get(key) ?? null;
+    return window.localStorage.getItem(key);
   } catch {
-    return unstored.get(key) ?? null;
+    return null;
   }
 }
 
-function remember(key: string, value: string): void {
+/** Whether it was stored. */
+function write(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value);
+    return true;
   } catch {
-    unstored.set(key, value);
+    return false;
   }
 }
 
-export const lastLevel = (): LevelId | null => levelNamed(recall(LEVEL_KEY));
-export const rememberLevel = (level: LevelId) => remember(LEVEL_KEY, level);
+export const lastLevel = (): LevelId | null => unsavedLevel ?? levelNamed(read(LEVEL_KEY));
+export function rememberLevel(level: LevelId): void {
+  unsavedLevel = write(LEVEL_KEY, level) ? null : level;
+}
 
 /** The ids of the stops on the road that the player has ticked. */
-export const tickedStops = (): Set<string> => new Set(recall(TICKED_KEY)?.split(','));
+export function tickedStops(): Set<string> {
+  const stops = new Set(read(TICKED_KEY)?.split(','));
+  for (const [id, ticked] of unsavedTicks) {
+    if (ticked) stops.add(id);
+    else stops.delete(id);
+  }
+  return stops;
+}
 export function rememberTick(id: string, ticked: boolean): void {
-  const stops = tickedStops();
-  if (ticked) stops.add(id);
-  else stops.delete(id);
-  remember(TICKED_KEY, [...stops].join());
+  unsavedTicks.set(id, ticked);
+  if (write(TICKED_KEY, [...tickedStops()].join())) unsavedTicks.clear();
 }
 
 /** Marks the history entry of a page opened from the road: the road is one step back. */
