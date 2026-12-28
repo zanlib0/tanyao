@@ -15,7 +15,7 @@ function openValue(rule: YakuRule): string {
   return han === rule.han ? 'Same when open' : `${han} han when open`;
 }
 
-/** Yaku on a chapter page, each with its han and a hand that has it. */
+/** Yaku on a chapter page, each with its han and a hand that has it. With fu, a yakuman has no han. */
 export function YakuList({
   level,
   ids,
@@ -34,7 +34,13 @@ export function YakuList({
       {ids.map((id) => (
         <li key={id}>
           <h3>
-            {YAKU_RULES[id]!.name} <span>{YAKU_RULES[id]!.han} han</span>
+            {YAKU_RULES[id]!.name}
+            {!(level.scoring === 'fu' && YAKU_RULES[id]!.yakuman) && (
+              <>
+                {' '}
+                <span>{YAKU_RULES[id]!.han} han</span>
+              </>
+            )}
           </h3>
           {open && <p className="basics__open">{openValue(YAKU_RULES[id]!)}</p>}
           <HandRow notation={yakuExample(level, id)} kans />

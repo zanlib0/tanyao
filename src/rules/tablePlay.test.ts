@@ -8,6 +8,19 @@ import { usefulKinds } from './distance';
 import { act, kanOptions, startRound } from './round';
 import { fixedDeal } from './wall';
 import { CLOSED_KAN_EXAMPLE, FURITEN_EXAMPLE } from './tablePlay';
+import { COPIES_PER_KIND } from './tiles';
+import {
+  breakWall,
+  DEAD_WALL_STACKS,
+  dealOrder,
+  PINFU_EXAMPLE,
+  rollsFor,
+  SEATS,
+  SIDE_STACKS,
+  STACK_TILES,
+  WIND_TRIPLET_EXAMPLES,
+  windHan,
+} from './tablePlay';
 
 test('the ready hand shown with Riichi waits on 6 and 9 of bamboo', () => {
   expect(readyExampleWaits()).toEqual(['6s', '9s']);
@@ -90,4 +103,76 @@ test('the hand shown before a closed Kan can declare it, and only it', () => {
   const deal = fixedDeal(level, { hand: tiles.slice(0, -1), draws: tiles.slice(-1) });
   const state = after(startRound(level, deal), { type: 'draw' });
   expect(kanOptions(state)).toEqual(['7z']);
+});
+
+test('the four sides of the wall hold the Riichi set exactly', () => {
+  expect(SEATS.length * SIDE_STACKS * STACK_TILES).toBe(getLevel('riichi').kinds.length * COPIES_PER_KIND);
+});
+
+test('the seats run East, South, West, North, and dice count them from East as 1', () => {
+  expect(SEATS).toEqual(['east', 'south', 'west', 'north']);
+  expect(SEATS.map(rollsFor)).toEqual([
+    [5, 9],
+    [2, 6, 10],
+    [3, 7, 11],
+    [4, 8, 12],
+  ]);
+});
+
+test('a roll of 10 breaks South’s side, with the dead wall the 7 stacks before the break', () => {
+  const { side, dealFrom, dead } = breakWall(10);
+  expect(side).toBe('south');
+  expect(dealFrom).toEqual({ side: 'south', fromRight: 11 });
+  expect(dead).toEqual([10, 9, 8, 7, 6, 5, 4].map((fromRight) => ({ side: 'south', fromRight })));
+});
+
+test('a dead wall that runs out of side goes on round the corner, to the player on the right', () => {
+  // 5 is East's own side: clockwise arrives there from South's, on East's right.
+  const { dead } = breakWall(5);
+  expect(dead).toHaveLength(DEAD_WALL_STACKS);
+  expect(dead.slice(4)).toEqual([
+    { side: 'east', fromRight: 1 },
+    { side: 'south', fromRight: 17 },
+    { side: 'south', fromRight: 16 },
+  ]);
+});
+
+test('the deal leaves East 14 tiles and the others 13', () => {
+  const order = dealOrder();
+  const level = getLevel('riichi');
+  expect(SEATS.map((seat) => order.filter((one) => one === seat).length)).toEqual([
+    level.handSize + 1,
+    level.handSize,
+    level.handSize,
+    level.handSize,
+  ]);
+  expect(order.slice(48)).toEqual(['east', 'south', 'west', 'north', 'east']);
+});
+
+test('the wind triplets shown are worth what the scorer gives them', () => {
+  const level = getLevel('riichi');
+  for (const { seat, winds } of WIND_TRIPLET_EXAMPLES) {
+    for (const wind of winds) {
+      const concealed = parseTiles(`${wind}${wind}${wind}234m456p789s55m`);
+      const yaku = scoreHand({ concealed }, '2m', { selfDrawn: false, riichi: false, seat }, level)!.yaku;
+      expect(yaku.reduce((sum, one) => sum + one.han, 0)).toBe(windHan(wind, seat));
+    }
+  }
+  expect(WIND_TRIPLET_EXAMPLES.flatMap(({ seat, winds }) => winds.map((wind) => windHan(wind, seat)))).toEqual([
+    1, 1, 0, 2,
+  ]);
+});
+
+test('the ready hand shown with Pinfu has it on both its waits, by Ron and self-draw', () => {
+  const level = getLevel('riichi');
+  const hand = parseTiles(PINFU_EXAMPLE.replaceAll(' ', ''));
+  const waits = usefulKinds({ concealed: hand }, level);
+  expect(waits).toEqual(['5s', '8s']);
+  for (const winningTile of waits) {
+    for (const selfDrawn of [true, false]) {
+      const context = { selfDrawn, riichi: false, seat: 'south' as const };
+      const score = scoreHand({ concealed: [...hand, winningTile] }, winningTile, context, level)!;
+      expect(score.yaku.map(({ id }) => id)).toContain('pinfu');
+    }
+  }
 });

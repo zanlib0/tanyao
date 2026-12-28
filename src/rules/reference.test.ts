@@ -30,7 +30,7 @@ describe.each(LEVELS)('the $name examples', (level) => {
       haitei: id === 'haitei',
       rinshan: id === 'rinshan',
       firstDraw: id === 'tenhou' || id === 'chiihou',
-      seat: id === 'chiihou' ? ('south' as const) : ('east' as const),
+      seat: id === 'chiihou' || id === 'yakuhai-seat-wind' ? ('south' as const) : ('east' as const),
     };
     const has = (selfDrawn: boolean) =>
       scoreHand(hand, tiles[0]!, { selfDrawn, ...circumstance }, level)!

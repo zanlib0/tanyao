@@ -1,8 +1,8 @@
 /** What a hand at a real table needs beyond what the app plays: the Baby sheet's rules. */
 import { usefulKinds } from './distance';
-import { getLevel } from './levels';
+import { getLevel, ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
-import type { TileKind } from './tiles';
+import { WIND_TILES, type TileKind, type Wind } from './tiles';
 
 export const STARTING_POINTS = 25000;
 
@@ -65,3 +65,78 @@ export function drawPayments(ready: number): { gets: number; pays: number } {
   if (ready === 0 || ready === 4) return { gets: 0, pays: 0 };
   return { gets: DRAW_POOL / ready, pays: DRAW_POOL / (4 - ready) };
 }
+
+/** The seats in turn order, each to the right of the one before. */
+export const SEATS = Object.keys(WIND_TILES) as readonly Wind[];
+
+/** The stacks each player builds, two tiles high. The four sides make the wall. */
+export const SIDE_STACKS = 17;
+export const STACK_TILES = 2;
+export const DEAD_WALL_STACKS = 7;
+/** Which stack of the dead wall, counted from the break, shows the dora indicator. */
+export const INDICATOR_STACK = 3;
+
+/** The dice total of the break shown: it picks a side other than East's. */
+export const BREAK_EXAMPLE_ROLL = 10;
+
+/** Whose side of the wall a dice total picks: East's own is 1, and the count goes to the right. */
+export const sideOfRoll = (roll: number): Wind => SEATS[(roll - 1) % SEATS.length]!;
+
+/** The totals of two dice that pick a side. */
+export const rollsFor = (seat: Wind): number[] =>
+  Array.from({ length: 11 }, (_, at) => at + 2).filter((roll) => sideOfRoll(roll) === seat);
+
+/** A stack of the wall: whose side, and where from that player's right, counting from 1. */
+export interface WallStack {
+  readonly side: Wind;
+  readonly fromRight: number;
+}
+
+/** The sides as met going clockwise, which along each is from its right end to its left. */
+const CLOCKWISE: readonly Wind[] = ['east', 'north', 'west', 'south'];
+
+function clockwiseFrom({ side, fromRight }: WallStack, steps: number): WallStack {
+  const all = CLOCKWISE.length * SIDE_STACKS;
+  const at = (CLOCKWISE.indexOf(side) * SIDE_STACKS + fromRight - 1 + steps + all) % all;
+  return { side: CLOCKWISE[Math.floor(at / SIDE_STACKS)]!, fromRight: (at % SIDE_STACKS) + 1 };
+}
+
+/**
+ * The wall broken on a dice total: as many stacks are counted on the side it picks
+ * as it shows. The deal starts past them, and the dead wall is the last of them,
+ * nearest the break first.
+ */
+export function breakWall(roll: number): { side: Wind; dealFrom: WallStack; dead: readonly WallStack[] } {
+  const last: WallStack = { side: sideOfRoll(roll), fromRight: roll };
+  return {
+    side: last.side,
+    dealFrom: clockwiseFrom(last, 1),
+    dead: Array.from({ length: DEAD_WALL_STACKS }, (_, at) => clockwiseFrom(last, -at)),
+  };
+}
+
+/** How many times each takes four tiles before taking single ones. */
+export const DEAL_ROUNDS = 3;
+export const DEAL_TAKE = 4;
+
+/** Who gets each tile of the deal, in the order they leave the wall: top before bottom. */
+export function dealOrder(): Wind[] {
+  const rounds = Array.from({ length: DEAL_ROUNDS }, () =>
+    SEATS.flatMap((seat) => Array.from({ length: DEAL_TAKE }, () => seat)),
+  ).flat();
+  // Then one each, and one more for East.
+  return [...rounds, ...SEATS, 'east'];
+}
+
+/** The han a triplet of a wind is worth to a seat, as seat wind and as round wind. */
+export const windHan = (wind: TileKind, seat: Wind): number =>
+  Number(wind === WIND_TILES[seat]) + Number(wind === WIND_TILES[ROUND_WIND]);
+
+/** Wind triplets as three seats see them. */
+export const WIND_TRIPLET_EXAMPLES: readonly { readonly seat: Wind; readonly winds: readonly TileKind[] }[] = [
+  { seat: 'south', winds: ['2z', '1z', '3z'] },
+  { seat: 'east', winds: ['1z'] },
+];
+
+/** A ready hand that can win with Pinfu. */
+export const PINFU_EXAMPLE = '234m 567m 345p 67s 22p';

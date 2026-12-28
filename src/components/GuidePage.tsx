@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { parseTiles } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { kanFaceDown } from './Kans';
@@ -81,10 +81,10 @@ export function HandRow({
   kans?: boolean;
 }) {
   const count = parseTiles(notation.replaceAll(' ', '')).length;
-  // Fourteen tiles need to be smaller than Baby's eleven, and a Kan makes one more.
+  // Fourteen tiles need to be smaller than Baby's eleven, and each Kan makes one more.
   const size = count > 14 ? ' hand-row--long hand-row--kan' : count > 11 ? ' hand-row--long' : '';
   return (
-    <span className={`hand-row${size}`}>
+    <span className={`hand-row${size}`} style={{ '--tiles': count } as CSSProperties}>
       {notation.split(' ').map((group, index) => {
         const tiles = parseTiles(group);
         const kan = kans && tiles.length === 4 && new Set(tiles).size === 1;

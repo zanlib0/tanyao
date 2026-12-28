@@ -18,7 +18,7 @@ const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
   Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
   Family: ['Playing Family', 'Family yaku', 'Play Family'],
-  Riichi: ['Tiles: winds', 'Fu', 'Play Riichi'],
+  Riichi: ['Tiles: winds', 'Playing Riichi', 'Riichi yaku', 'Fu', 'Play Riichi'],
 };
 const ALL = Object.values(PARTS).flat();
 
@@ -105,7 +105,7 @@ test('each page leads on to the next stop, down to every level', async ({ page }
 test('part of the way along, ← and Back return to the page just left, not the one opened', async ({ page }) => {
   await page.goto('./');
   for (const back of [() => button(page, 'Levels').click(), () => page.goBack()]) {
-    await stop(page, 'Tiles: winds').click();
+    await stop(page, 'Riichi yaku').click();
     await button(page, 'Next Fu').click();
     await button(page, 'Points').click();
     await back();

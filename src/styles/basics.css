@@ -101,7 +101,8 @@
 }
 
 .hand-row--kan {
-  --tile-width: min(2.3rem, (var(--column) - 11px - 4 * var(--space-1)) / 15);
+  /* Five groups, with 1px between the tiles inside each. */
+  --tile-width: min(2.3rem, (var(--column) - (var(--tiles) - 5) * 1px - 4 * var(--space-1)) / var(--tiles));
 }
 
 .basics h3 + .hand-row,
@@ -245,5 +246,159 @@
 .basics__dragons li {
   display: grid;
   gap: var(--space-1);
+  justify-items: center;
+}
+
+/* The wall from above. Its words are sized with the picture, about true at 360px. */
+.wall-map {
+  justify-self: center;
+  width: min(100%, 24rem);
+  overflow: visible;
+  fill: var(--ivory);
+  font-size: 15px;
+}
+
+.wall-map__stack {
+  fill: var(--tile-back-light);
+}
+
+/* Marked by the ring round them and the words beside them too. */
+.wall-map__stack--dead {
+  fill: var(--accent);
+}
+
+.wall-map__stack--shown {
+  fill: var(--tile-face-light);
+}
+
+.wall-map__ring {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 1;
+}
+
+.wall-map__arrow,
+.wall-map__break {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wall-map__break {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.wall-map__rolls {
+  font-variant-numeric: tabular-nums;
+}
+
+.wall-map__rolls,
+.wall-map__accent {
+  fill: var(--accent);
+}
+
+.dead-wall {
+  --tile-width: min(2.5rem, (var(--column) - 6 * var(--space-2)) / 7);
+
+  display: grid;
+  gap: var(--space-2);
+}
+
+.dead-wall__ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mist);
+}
+
+.basics .dead-wall ol {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.dead-wall li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+}
+
+/* The four seats round the table, East at the bottom. */
+.basics .seats {
+  --tile-width: 2.25rem;
+
+  display: grid;
+  grid-template-areas:
+    '. west .'
+    'north turn south'
+    '. east .';
+  grid-template-columns: repeat(3, 5rem);
+  gap: var(--space-2);
+  justify-content: center;
+  align-items: center;
+}
+
+.seats li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+}
+
+.seats__east {
+  grid-area: east;
+}
+
+.seats__south {
+  grid-area: south;
+}
+
+.seats__west {
+  grid-area: west;
+}
+
+.seats__north {
+  grid-area: north;
+}
+
+.seats__turn {
+  grid-area: turn;
+}
+
+.seats__turn .wall-map {
+  width: 5rem;
+}
+
+.basics .wind-examples {
+  grid-template-columns: repeat(2, max-content);
+  gap: var(--space-4) var(--space-5);
+}
+
+.wind-examples {
+  --tile-width: min(2rem, (var(--column) - var(--space-5)) / 8);
+}
+
+.wind-examples li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+/* As the owner of that side sees them: the deal runs from right to left. */
+.basics .last-stacks {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: var(--space-2);
+  max-width: 22rem;
+}
+
+.last-stacks li {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
   justify-items: center;
 }

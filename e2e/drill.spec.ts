@@ -108,9 +108,9 @@ test('a round by keyboard alone, then on to the next stop', async ({ page }) => 
   await page.keyboard.press('Tab');
   await expect(button(page, 'Again')).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Next Fu')).toBeFocused();
+  await expect(button(page, 'Next Playing Riichi')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Fu', level: 1 })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Playing Riichi', level: 1 })).toBeFocused();
 });
 
 test('the last tile left comes straight back when missed', async ({ page }) => {

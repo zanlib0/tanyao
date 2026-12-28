@@ -11,6 +11,8 @@ import { FamilyYaku } from './FamilyYaku';
 import { FU_SETS, FuDrill } from './FuDrill';
 import { JuniorTable } from './JuniorTable';
 import { JuniorYaku } from './JuniorYaku';
+import { RiichiTable } from './RiichiTable';
+import { RiichiYaku } from './RiichiYaku';
 
 /** What a guide page is given by the app. */
 export interface PageProps {
@@ -72,6 +74,8 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
       paths: ['/tiles/winds'],
       Page: (props) => <Drill set={DRILL_SETS.winds} {...props} />,
     },
+    { id: 'playing-riichi', name: 'Playing Riichi', paths: ['/riichi'], Page: RiichiTable },
+    { id: 'riichi-yaku', name: 'Riichi yaku', paths: ['/riichi/yaku'], Page: RiichiYaku },
     {
       id: 'fu',
       name: 'Fu',

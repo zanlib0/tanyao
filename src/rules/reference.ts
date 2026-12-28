@@ -117,7 +117,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   'yakuhai-seat-wind': {
     explanation: 'A triplet of your seat wind.',
-    example: '111z 234m 456p 789s 55m',
+    example: '222z 234m 456p 789s 55m',
   },
   'yakuhai-round-wind': {
     explanation: 'A triplet of the round wind.',
