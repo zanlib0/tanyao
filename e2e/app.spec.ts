@@ -62,6 +62,16 @@ test('a Junior win with Riichi, dora and uradora', async ({ page }) => {
 
   await riichi(page).click();
   await drawn(page).click();
+  // The call on the table takes no presses.
+  // The word by itself, not the button of the same name.
+  const call = page.getByRole('paragraph', { includeHidden: true }).filter({ hasText: /^Riichi$/ });
+  await expect(call).toBeVisible();
+  expect(
+    await call.evaluate((word) => {
+      const { x, y, width, height } = word.getBoundingClientRect();
+      return word.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    }),
+  ).toBe(false);
   await win(page).click();
 
   await expect(indicator.getByRole('img').first()).toHaveAccessibleName(name('2p'));
@@ -461,6 +471,26 @@ test('a press lands while the tiles are still moving', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await deal(page, { hand: '147m258p369s1p' });
   const spot = (await drawn(page).boundingBox())!;
+  // Held at the start of the deal, the drawn tile's picture is still at the wall.
+  await page.evaluate(() =>
+    document.getAnimations().forEach((flight) => {
+      flight.pause();
+      flight.currentTime = 0;
+    }),
+  );
+  const onPicture = await drawn(page).evaluate((button) => {
+    const place = button.getBoundingClientRect();
+    const picture = button.firstElementChild!.getBoundingClientRect();
+    const x = picture.x + picture.width / 2;
+    const y = picture.y + picture.height / 2;
+    return {
+      away: x < place.left || x > place.right || y < place.top || y > place.bottom,
+      // A press there is not one on any tile of the hand.
+      taken: document.elementFromPoint(x, y)!.closest('button') !== null,
+    };
+  });
+  expect(onPicture).toEqual({ away: true, taken: false });
+  await page.evaluate(() => document.getAnimations().forEach((flight) => flight.play()));
   // Pressed far faster than a draw travels, always where the drawn tile belongs.
   for (let turn = 0; turn < 5; turn++) {
     await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
@@ -792,6 +822,13 @@ test.describe('small screens', () => {
     await expect(page.locator('.working .points-paid')).toBeInViewport({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Review' })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
+    // Left alone to its end, the working has nothing left to skip.
+    await page
+      .locator('.working')
+      .evaluate((node) =>
+        Promise.allSettled(node.getAnimations({ subtree: true }).map((one) => one.finished)),
+      );
+    await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0);
   });
 });
 

@@ -36,6 +36,18 @@ async function middle(page: Page, notation: string) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width };
 }
 
+/**
+ * How many movements of tiles from place to place are under way, or held part way.
+ * What the stylesheet animates, such as the neighbours parting, is not counted.
+ */
+const travelling = (page: Page) =>
+  page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter((one) => !(one instanceof CSSAnimation) && !(one instanceof CSSTransition)).length,
+  );
+
 type Spot = { x: number; y: number };
 
 /** A pointer that can be held down, by mouse or by finger. */
@@ -102,9 +114,22 @@ for (const kind of ['mouse', 'touch'] as const) {
     test('within the hand, without discarding', async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await open(page);
+      const finger = await pointer(page, kind);
+      // A drag begun during the deal. The flights are held, so that only the drag can end them.
+      const dealt = (await tile(page, '9s').boundingBox())!;
+      await page.evaluate(() => document.getAnimations().forEach((one) => one.pause()));
+      expect(await travelling(page)).toBeGreaterThan(0);
+      const held = { x: dealt.x + dealt.width / 2, y: dealt.y + dealt.height / 2 };
+      await finger.down(held);
+      await finger.move({ x: held.x, y: held.y - 30 });
+      await expect(page.locator('[data-dragging]')).not.toHaveCount(0);
+      expect(await travelling(page)).toBe(0);
+      // Put back where it was.
+      await finger.move(held);
+      await finger.up();
+
       const from = await middle(page, '9s');
       const to = await middle(page, '3m');
-      const finger = await pointer(page, kind);
       await finger.down(from);
       await finger.move(to);
       await finger.up();
