@@ -1,3 +1,4 @@
+import { DoraOrder } from '../components/DoraOrder';
 import { GuidePage, Section, Tiles } from '../components/GuidePage';
 import { SEAT_NAMES, TurnArrow } from '../components/Wall';
 import { WallDiagram } from '../components/WallDiagram';
@@ -7,11 +8,9 @@ import {
   DRILL_SETS,
   formatTiles,
   getLevel,
-  parseTiles,
   SEATS,
   SIDE_STACKS,
   STACK_TILES,
-  WIND_EXAMPLE,
   WIND_TILES,
   WIND_TRIPLET_EXAMPLES,
   windHan,
@@ -23,7 +22,6 @@ import type { PageProps } from './chapters';
 const riichi = getLevel('riichi');
 const TILES = riichi.kinds.length * COPIES_PER_KIND;
 const WINDS = DRILL_SETS.winds.tiles;
-const CYCLE = [...parseTiles(WIND_EXAMPLE), parseTiles(WIND_EXAMPLE)[0]!];
 const DEAD_TILES = DEAD_WALL_STACKS * STACK_TILES;
 
 /** What a table playing Family changes to play Riichi: winds, seats, the wall and the deal. */
@@ -78,15 +76,10 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           )}
         </ul>
         <h3>Wind dora</h3>
-        <p>East, South, West, North, then East again.</p>
-        <span className="basics__cycle">
-          {CYCLE.map((kind, at) => (
-            <span key={at} className="dora-pair">
-              {at > 0 && <span className="dora-pair__next" role="img" aria-label="then" />}
-              <Tile kind={kind} tabIndex={-1} />
-            </span>
-          ))}
-        </span>
+        <div className="wind-dora">
+          <DoraOrder label="Winds" first={WIND_TILES.east} />
+          <p>East, South, West, North, then East again. Press any wind to try it.</p>
+        </div>
       </Section>
 
       <Section title="Seats">

@@ -1,5 +1,6 @@
 /** The Junior chapter: what changes from Baby, calls and draws, dora, and the yaku Junior adds. */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expectDoraUnder } from './dora';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -183,13 +184,55 @@ test('a stop on dora: the stack, the indicator, what it is worth and uradora', a
   const reading = section(page, 'Reading the indicator');
   await expect(reading).toContainText('After 9 comes 1');
   await expect(reading).toContainText('Green, Red, White, then Green again');
-  // 3 of dots names 4, 9 of bamboo names 1, and Red names White.
-  await expect(reading.getByRole('listitem').nth(1).getByRole('img', { name: /sou|pin|man/ })).toHaveCount(2);
-  await expect(reading.getByRole('listitem')).toHaveCount(3);
+  // A whole example before anything is pressed: a 9, whose dora is the 1.
+  await expect(reading.getByRole('button', { name: '(9) kyuu-man' })).toHaveAttribute('aria-pressed', 'true');
+  await expectDoraUnder(reading, 0);
   await expect(section(page, 'What they are worth')).toContainText('adds 1 han');
   await expect(section(page, 'What they are worth')).toContainText('not yaku');
   await expect(section(page, 'Uradora')).toContainText('after declaring Riichi');
   await expect(section(page, 'Uradora')).toContainText('under the indicator');
+});
+
+for (const { choice: name, tiles } of [
+  { choice: 'Characters', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  { choice: 'Dots', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  { choice: 'Bamboo', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
+  { choice: 'Dragons', tiles: ['Green', 'Red', 'White'] },
+]) {
+  test(`dora: any of the ${name} as the indicator`, async ({ page, hasTouch }) => {
+    const press = (target: Locator) => (hasTouch ? target.tap() : target.click());
+    await page.goto('/dora');
+    const reading = section(page, 'Reading the indicator');
+    const height = (await reading.boundingBox())!.height;
+    await press(button(page, name));
+    await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
+    const order = reading.getByRole('group', { name, exact: true }).getByRole('button');
+    await expect(order).toHaveCount(tiles.length);
+    // It opens where the order goes back to its start.
+    await expect(order.last()).toHaveAttribute('aria-pressed', 'true');
+    await expectDoraUnder(reading, 0);
+    for (const [at, tile] of tiles.entries()) {
+      const next = (at + 1) % tiles.length;
+      await press(order.nth(at));
+      await expect(reading.locator('.tile[aria-pressed]')).toHaveCount(1);
+      await expect(order.nth(at)).toHaveAttribute('aria-pressed', 'true');
+      await expect(reading.locator('[aria-live]')).toHaveText(
+        new RegExp(`^Indicator \\(${tile}\\) \\S+, dora \\(${tiles[next]}\\) \\S+$`),
+      );
+      await expectDoraUnder(reading, next);
+    }
+    expect((await reading.boundingBox())!.height).toBe(height);
+  });
+}
+
+test('the choices of dora stand on one line inside the page', async ({ page }) => {
+  await page.goto('/dora');
+  const boxes = await page
+    .locator('.dora-diagram__choices .button')
+    .evaluateAll((all) => all.map((one) => one.getBoundingClientRect().toJSON() as DOMRect));
+  expect(new Set(boxes.map(({ top }) => top)).size).toBe(1);
+  // Against the page's own margins: a diagram too wide would widen its section with it.
+  expect(boxes.at(-1)!.right).toBeLessThanOrEqual(page.viewportSize()!.width - boxes[0]!.left);
 });
 
 test('a yaku stop lists what Junior adds, each with an example, its han and its open value', async ({ page }) => {
@@ -259,12 +302,27 @@ test('by keyboard from the dragons to a first hand, with no stop on a picture', 
     await page.keyboard.press('Space');
   }
   await expect(choice(page, 'Replay')).toBeFocused();
-  for (const next of ['Dora', 'Junior yaku']) {
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Next Dora')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Dora', level: 1 })).toBeFocused();
+  // The tiles of the dora diagram are one stop, worked with the arrows.
+  for (const name of ['Characters', 'Dots', 'Bamboo', 'Dragons']) {
     await page.keyboard.press('Tab');
-    await expect(button(page, `Next ${next}`)).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: next, level: 1 })).toBeFocused();
+    await expect(button(page, name)).toBeFocused();
   }
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(button(page, '(White) haku')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(button(page, '(Red) chun')).toBeFocused();
+  await expect(button(page, '(Red) chun')).toHaveAttribute('aria-pressed', 'true');
+  await expectDoraUnder(page.getByRole('main'), 2);
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Next Junior yaku')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Junior yaku', level: 1 })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Next Play Junior')).toBeFocused();
   await page.keyboard.press('Enter');

@@ -1,5 +1,6 @@
 /** The Riichi chapter: winds, seats, the wall and the deal, Kan, the yaku Riichi adds, and a whole game. */
 import { expect, test, type Page } from '@playwright/test';
+import { expectDoraUnder } from './dora';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -27,10 +28,19 @@ test('winds: seat and round wind, what their triplets are worth, and their dora 
     'You are East2 han',
   ]);
   await expect(winds).toContainText('the round wind is always East');
-  const cycle = await winds
-    .locator('.basics__cycle .tile')
-    .evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.split(' ').pop()));
-  expect(cycle).toEqual(['ton', 'nan', 'shaa', 'pei', 'ton']);
+  await expect(winds).toContainText('East, South, West, North, then East again');
+  const order = winds.getByRole('group', { name: 'Winds', exact: true }).getByRole('button');
+  const names = ['(East) ton', '(South) nan', '(West) shaa', '(North) pei'];
+  expect(await order.evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')))).toEqual(names);
+  // It opens where the order goes back to its start.
+  await expect(order.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(winds).toContainText('Indicator (North) pei, dora (East) ton');
+  for (const [at, name] of names.entries()) {
+    await order.nth(at).click();
+    await expect(winds.locator('.tile--button[aria-pressed]')).toHaveAccessibleName(name);
+    await expect(winds).toContainText(`Indicator ${name}, dora ${names[(at + 1) % 4]}`);
+    await expectDoraUnder(winds, (at + 1) % 4);
+  }
 });
 
 test('seats: dice choose East, and the others follow to the right', async ({ page }) => {
@@ -509,7 +519,9 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await page.goto('./');
   await button(page, 'Playing Riichi').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Riichi', level: 1 })).toBeFocused();
-  // The wall can be worked on the way, and keeps the focus.
+  // The winds are one stop, and the wall can be worked on the way and keeps the focus.
+  await page.keyboard.press('Tab');
+  await expect(button(page, '(North) pei')).toBeFocused();
   for (const name of ['Back', 'Replay']) {
     await page.keyboard.press('Tab');
     await expect(control(page, name)).toBeFocused();

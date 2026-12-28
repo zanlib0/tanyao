@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { DORA_EXAMPLES, DRAGON_DORA_ORDER, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
+import { DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
 import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
@@ -38,13 +38,6 @@ describe.each(LEVELS)('the $name examples', (level) => {
         .includes(id);
     expect(has(true) || has(false)).toBe(true);
   });
-});
-
-test('the dragons are shown in the order dora runs through them', () => {
-  const order = parseTiles(DRAGON_DORA_ORDER);
-  expect(order).toHaveLength(4);
-  expect(order.at(-1)).toBe(order[0]);
-  order.slice(1).forEach((dora, at) => expect(doraFromIndicator(order[at]!)).toBe(dora));
 });
 
 test('the dora examples name the next tile', () => {

@@ -225,9 +225,6 @@ export const DORA_EXAMPLES: readonly (readonly [indicator: TileKind, dora: TileK
   ['7z', '5z'],
 ];
 
-/** The dragons as dora runs through them: each names the next, and the last is the first again. */
-export const DRAGON_DORA_ORDER = '6z7z5z6z';
-
 /** Two tiles of a sequence, from the easiest to finish to the hardest. */
 export const EFFICIENCY_EXAMPLES: readonly { readonly name: string; readonly shape: string }[] = [
   { name: 'Two-sided shape', shape: '45s' },

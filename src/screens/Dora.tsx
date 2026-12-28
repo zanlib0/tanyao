@@ -1,10 +1,8 @@
-import { DoraPair } from '../components/DoraPair';
+import { DoraDiagram } from '../components/DoraDiagram';
 import { GuidePage, Section } from '../components/GuidePage';
-import { DORA_EXAMPLES, DRAGON_DORA_ORDER, parseTiles } from '../rules';
+import { DORA_EXAMPLES } from '../rules';
 import { Tile } from '../tiles/Tile';
 import type { PageProps } from './chapters';
-
-const DRAGONS = parseTiles(DRAGON_DORA_ORDER);
 
 export function Dora({ next, onLeave }: PageProps) {
   return (
@@ -25,30 +23,16 @@ export function Dora({ next, onLeave }: PageProps) {
       <Section title="Reading the indicator">
         <p>
           The <strong>dora</strong> is the next tile after the indicator, in the same suit. After 9 comes 1.
+          Dragons go Green, Red, White, then Green again. Press any tile to try it.
         </p>
-        <ul className="dora-guide">
-          {DORA_EXAMPLES.map(([indicator, dora]) => (
-            <li key={indicator}>
-              <DoraPair dora={dora} still>
-                <Tile kind={indicator} tabIndex={-1} />
-              </DoraPair>
-            </li>
-          ))}
-        </ul>
-        <p>Dragons go Green, Red, White, then Green again.</p>
-        <span className="basics__cycle">
-          {DRAGONS.map((kind, at) => (
-            <span key={at} className="dora-pair">
-              {at > 0 && <span className="dora-pair__next" role="img" aria-label="then" />}
-              <Tile kind={kind} tabIndex={-1} />
-            </span>
-          ))}
-        </span>
+        <DoraDiagram />
       </Section>
 
       <Section title="What they are worth">
-        <p>Each dora in your winning hand adds 1 han. Holding two adds 2.</p>
-        <p>Dora are not yaku: a hand still needs a yaku to win.</p>
+        <p>
+          Each dora in your winning hand adds 1 han. Holding two adds 2. Dora are not yaku: a hand still
+          needs a yaku to win.
+        </p>
       </Section>
 
       <Section title="Uradora">

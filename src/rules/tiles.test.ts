@@ -3,6 +3,7 @@ import { formatTiles, parseTiles } from './notation';
 import {
   ALL_KINDS,
   doraFromIndicator,
+  doraOrder,
   isDragon,
   isTerminal,
   isTerminalOrHonour,
@@ -60,6 +61,12 @@ test('terminals, winds and dragons', () => {
 });
 
 describe('dora', () => {
+  test('an order goes round once from the tile it is given', () => {
+    expect(doraOrder('1p')).toEqual(parseTiles('123456789p'));
+    expect(doraOrder('6z')).toEqual(parseTiles('675z'));
+    expect(doraOrder('1z')).toEqual(parseTiles('1234z'));
+  });
+
   test.each(['m', 'p', 's'])('suit %s counts up and wraps 9 to 1', (suit) => {
     const run = parseTiles(`123456789${suit}`);
     expect(run.map(doraFromIndicator)).toEqual(parseTiles(`234567891${suit}`));

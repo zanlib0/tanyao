@@ -119,3 +119,10 @@ export function doraFromIndicator(indicator: TileKind): TileKind {
       : SUITED_KINDS.filter((kind) => suitOf(kind) === suitOf(indicator));
   return cycle[(cycle.indexOf(indicator) + 1) % cycle.length]!;
 }
+
+/** Tiles as dora runs through them from `first`: each names the next, and the last names the first. */
+export function doraOrder(first: TileKind): TileKind[] {
+  const order = [first];
+  for (let kind = doraFromIndicator(first); kind !== first; kind = doraFromIndicator(kind)) order.push(kind);
+  return order;
+}
