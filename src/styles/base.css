@@ -157,7 +157,7 @@ th {
 .group {
   display: inline-flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1px;
 }
 

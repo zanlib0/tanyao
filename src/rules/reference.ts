@@ -64,7 +64,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123s 567s 678s 999s 33s',
   },
   ippatsu: {
-    explanation: 'Win on the next draw after Riichi, with no Kan between.',
+    explanation: 'Win within a turn of Riichi, with no Kan between.',
     example: '123m 456m 789p 555s 44m',
   },
   haitei: {
@@ -92,7 +92,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '333m 333p 333s 456m 99p',
   },
   'san-ankou': {
-    explanation: 'Three concealed triplets.',
+    explanation: 'Three triplets, none completed by Ron.',
     example: '111m 444p 777s 234m 99p',
   },
   shousangen: {
@@ -100,11 +100,11 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '666z 555z 77z 123m 456p',
   },
   junchan: {
-    explanation: 'A 1 or 9 in every group, with a sequence. Replaces Chanta.',
+    explanation: 'A 1 or 9 in every group, with a sequence. Replaces Half Outside Hand.',
     example: '123m 789m 99m 123s 111p',
   },
   ryanpeiko: {
-    explanation: 'Two Iipeiko. Replaces Iipeiko and Chiitoitsu.',
+    explanation: 'Pure Double Sequence twice. Replaces it and Seven Pairs.',
     example: '445566m 112233s 66z',
   },
   pinfu: {
@@ -129,7 +129,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123m 456m 789p 555s 44m',
   },
   suuankou: {
-    explanation: 'Four concealed triplets.',
+    explanation: 'Four triplets, none completed by Ron.',
     example: '444m 999s 333p 777m 22s',
   },
   daisangen: {

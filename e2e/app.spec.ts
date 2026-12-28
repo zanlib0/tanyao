@@ -108,7 +108,7 @@ test('a Kan followed by a Rinshan win', async ({ page }) => {
 
   await win(page).click();
   const yaku = page.getByRole('table', { name: 'Yaku' });
-  await expect(yaku).toContainText('Rinshan Kaihou');
+  await expect(yaku).toContainText('After a Kan');
   const reveal = page.getByRole('group', { name: 'Winning hand' });
   await expect(reveal.getByRole('img')).toHaveCount(15);
   await expect(reveal.getByRole('group', { name: 'Kan' })).toBeVisible();
@@ -183,8 +183,8 @@ test('the picker shows the levels in order, and says what each one adds', async 
   }
 
   const junior = page.getByRole('button', { name: '2. Junior' });
-  await expect(junior).toHaveAccessibleDescription(/^Adds dragons/);
-  const summary = junior.getByText('Adds dragons');
+  await expect(junior).toHaveAccessibleDescription(/^Dragons/);
+  const summary = junior.getByText('Dragons, longer hands');
   await expect(summary).toHaveCSS('opacity', wide ? '0' : '1');
   await junior.hover();
   await expect(summary).toHaveCSS('opacity', '1');
@@ -225,7 +225,7 @@ test('win', async ({ page }) => {
   await expect(reveal.getByRole('group', { name: 'Sequence' })).toHaveCount(2);
   await expect(reveal.getByRole('group', { name: 'Triplet' })).toHaveCount(1);
   await expect(reveal.getByRole('group', { name: 'Pair' })).toHaveCount(1);
-  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Menzen Tsumo');
+  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Fully Concealed Hand');
   await expect(page.getByText('each, 900 total')).toBeVisible();
   await expect(page.getByText('Self-draw only')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Missed wins' })).toHaveCount(0);
@@ -410,7 +410,7 @@ test('the guide lists the level’s yaku', async ({ page }) => {
   await page.goto('./?level=baby&seed=7');
   await page.getByRole('button', { name: 'Guide' }).click();
   const guide = page.getByRole('dialog', { name: 'Baby guide' });
-  for (const yaku of ['Menzen Tsumo', 'Riichi', 'Tanyao']) {
+  for (const yaku of ['Fully Concealed Hand', 'Riichi', 'All Simples']) {
     await expect(guide.getByRole('heading', { name: yaku })).toBeVisible();
   }
   await page.keyboard.press('Escape');
@@ -427,7 +427,6 @@ for (const level of ['baby', 'junior', 'family', 'riichi']) {
     await expect(shapes.nth(0)).toContainText('up to 8 tiles');
     await expect(shapes.nth(0).getByRole('img', { name: name('6s') })).toBeVisible();
     await expect(shapes.nth(2)).toContainText('up to 4 tiles');
-    await expect(section).toContainText('ignores what the hand is worth');
     await fits(page);
   });
 }
@@ -563,15 +562,15 @@ test('a seat wind Yakuhai, with both winds on the table', async ({ page }) => {
   await drawn(page).click();
   await win(page).click();
   const yaku = page.getByRole('table', { name: 'Yaku' });
-  await expect(yaku.getByRole('row', { name: 'Yakuhai (seat wind) 1 han' })).toBeVisible();
-  await expect(yaku).not.toContainText('round wind');
+  await expect(yaku.getByRole('row', { name: 'Seat Wind 1 han' })).toBeVisible();
+  await expect(yaku).not.toContainText('Round Wind');
   await fits(page);
 });
 
 test('Thirteen Orphans are laid out by family', async ({ page }) => {
   await dealWith(page, 'riichi', { seat: 'east', hand: '19m19p19s1234567z', draws: '7z' });
   await win(page).click();
-  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Kokushi Musou');
+  await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Thirteen Orphans');
   const reveal = page.getByRole('group', { name: 'Winning hand' });
   await expect(reveal.getByRole('img')).toHaveCount(14);
   await expect(reveal.getByRole('group', { name: 'Terminals' })).toBeVisible();

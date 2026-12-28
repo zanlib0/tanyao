@@ -340,7 +340,7 @@ test('the guide opens over the review and closes back to it', async ({ page }) =
   await expect(guide).toBeVisible();
   // What the review's words mean.
   await expect(guide.getByRole('heading', { name: 'Tile efficiency' })).toBeVisible();
-  for (const term of ['Ready', '2 from ready', 'Useful', '% efficient']) {
+  for (const term of ['Ready', 'Useful', '% efficient']) {
     await expect(guide.getByRole('term').filter({ hasText: new RegExp(`^${term}`) })).toBeVisible();
   }
   await page.keyboard.press('Escape');

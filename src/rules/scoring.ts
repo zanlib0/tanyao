@@ -143,21 +143,21 @@ function yakuman(name: string, check: YakuRule['check']): YakuRule {
 
 /** A level scores the entries named in its `yaku` list. */
 export const YAKU_RULES: YakuTable = {
-  'menzen-tsumo': { name: 'Menzen Tsumo', han: 1, check: ({ context }) => context.selfDrawn },
+  'menzen-tsumo': { name: 'Fully Concealed Hand', han: 1, check: ({ context }) => context.selfDrawn },
   riichi: { name: 'Riichi', han: 1, check: ({ context }) => context.riichi },
   tanyao: {
-    name: 'Tanyao',
+    name: 'All Simples',
     han: 1,
     check: ({ tiles }) => tiles.every((kind) => !isTerminalOrHonour(kind)),
   },
   'yakuhai-dragon': {
-    name: 'Yakuhai',
+    name: 'Dragon Triplet',
     han: 1,
     check: ({ win }) => dragonTriplets(win),
   },
-  chanta: { name: 'Chanta', han: 2, check: ({ win }) => outsideHand(win, isTerminalOrHonour) },
+  chanta: { name: 'Half Outside Hand', han: 2, check: ({ win }) => outsideHand(win, isTerminalOrHonour) },
   'sanshoku-doujun': {
-    name: 'Sanshoku Doujun',
+    name: 'Mixed Triple Sequence',
     han: 2,
     check: ({ win }) => {
       const starts = sequenceStarts(win);
@@ -167,7 +167,7 @@ export const YAKU_RULES: YakuTable = {
     },
   },
   ittsu: {
-    name: 'Ittsu',
+    name: 'Pure Straight',
     han: 2,
     check: ({ win }) => {
       const starts = sequenceStarts(win);
@@ -177,18 +177,18 @@ export const YAKU_RULES: YakuTable = {
     },
   },
   toitoi: {
-    name: 'Toitoi',
+    name: 'All Triplets',
     han: 2,
     check: ({ win }) => win.shape === 'standard' && sequenceStarts(win).length === 0,
   },
-  chiitoitsu: { name: 'Chiitoitsu', han: 2, check: ({ win }) => win.shape === 'seven-pairs' },
+  chiitoitsu: { name: 'Seven Pairs', han: 2, check: ({ win }) => win.shape === 'seven-pairs' },
   honitsu: {
-    name: 'Honitsu',
+    name: 'Half Flush',
     han: 3,
     check: ({ tiles }) => suitsIn(tiles).size === 1 && tiles.some(isHonour),
   },
   chinitsu: {
-    name: 'Chinitsu',
+    name: 'Full Flush',
     han: 6,
     replaces: ['honitsu'],
     check: ({ tiles }) => suitsIn(tiles).size === 1 && !tiles.some(isHonour),
@@ -199,16 +199,16 @@ export const YAKU_RULES: YakuTable = {
     check: ({ context }) => context.riichi && context.ippatsu === true,
   },
   haitei: {
-    name: 'Haitei',
+    name: 'Under the Sea',
     han: 1,
     check: ({ context }) => context.selfDrawn && context.haitei === true,
   },
   rinshan: {
-    name: 'Rinshan Kaihou',
+    name: 'After a Kan',
     han: 1,
     check: ({ context }) => context.selfDrawn && context.rinshan === true,
   },
-  iipeiko: { name: 'Iipeiko', han: 1, check: ({ win }) => twinSequences(win) >= 1 },
+  iipeiko: { name: 'Pure Double Sequence', han: 1, check: ({ win }) => twinSequences(win) >= 1 },
   'double-riichi': {
     name: 'Double Riichi',
     han: 2,
@@ -216,13 +216,13 @@ export const YAKU_RULES: YakuTable = {
     check: ({ context }) => context.riichi && context.doubleRiichi === true,
   },
   honroutou: {
-    name: 'Honroutou',
+    name: 'All Terminals and Honours',
     han: 2,
     replaces: ['chanta'],
     check: ({ tiles }) => tiles.every(isTerminalOrHonour),
   },
   'sanshoku-doukou': {
-    name: 'Sanshoku Doukou',
+    name: 'Triple Triplets',
     han: 2,
     check: ({ win }) => {
       const triplets = tripletKinds(win).filter((kind) => !isHonour(kind));
@@ -234,67 +234,67 @@ export const YAKU_RULES: YakuTable = {
     },
   },
   'san-ankou': {
-    name: 'San Ankou',
+    name: 'Three Concealed Triplets',
     han: 2,
     check: ({ win, context }) => concealedTriplets(win, context) >= 3,
   },
   shousangen: {
-    name: 'Shousangen',
+    name: 'Little Three Dragons',
     han: 2,
     check: ({ win }) => dragonPair(win) && dragonTriplets(win) === 2,
   },
   junchan: {
-    name: 'Junchan',
+    name: 'Fully Outside Hand',
     han: 3,
     replaces: ['chanta'],
     check: ({ win }) => outsideHand(win, isTerminal),
   },
   ryanpeiko: {
-    name: 'Ryanpeiko',
+    name: 'Twice Pure Double Sequence',
     han: 3,
     replaces: ['iipeiko', 'chiitoitsu'],
     check: ({ win }) => twinSequences(win) >= 2,
   },
   pinfu: { name: 'Pinfu', han: 1, check: pinfu },
   'yakuhai-seat-wind': {
-    name: 'Yakuhai (seat wind)',
+    name: 'Seat Wind',
     han: 1,
     check: ({ win, context }) => windYakuhai(win, context.seat),
   },
   'yakuhai-round-wind': {
-    name: 'Yakuhai (round wind)',
+    name: 'Round Wind',
     han: 1,
     check: ({ win }) => windYakuhai(win, ROUND_WIND),
   },
-  sankantsu: { name: 'Sankantsu', han: 2, check: ({ win }) => kanCount(win) >= 3 },
+  sankantsu: { name: 'Three Kans', han: 2, check: ({ win }) => kanCount(win) >= 3 },
   tenhou: yakuman(
-    'Tenhou',
+    'Blessing of Heaven',
     ({ context }) => context.selfDrawn && context.firstDraw === true && context.seat === 'east',
   ),
-  suuankou: yakuman('Suuankou', ({ win, context }) => concealedTriplets(win, context) === 4),
-  daisangen: yakuman('Daisangen', ({ win }) => dragonTriplets(win) === 3),
-  chinroutou: yakuman('Chinroutou', ({ tiles }) => tiles.every(isTerminal)),
-  ryuuiisou: yakuman('Ryuuiisou', ({ tiles }) => tiles.every((kind) => GREEN_KINDS.includes(kind))),
-  'chuuren-poutou': yakuman('Chuuren Poutou', nineGates),
+  suuankou: yakuman('Four Concealed Triplets', ({ win, context }) => concealedTriplets(win, context) === 4),
+  daisangen: yakuman('Big Three Dragons', ({ win }) => dragonTriplets(win) === 3),
+  chinroutou: yakuman('All Terminals', ({ tiles }) => tiles.every(isTerminal)),
+  ryuuiisou: yakuman('All Green', ({ tiles }) => tiles.every((kind) => GREEN_KINDS.includes(kind))),
+  'chuuren-poutou': yakuman('Nine Gates', nineGates),
   chiihou: yakuman(
-    'Chihou',
+    'Blessing of Earth',
     ({ context }) =>
       context.selfDrawn &&
       context.firstDraw === true &&
       context.seat !== undefined &&
       context.seat !== 'east',
   ),
-  'kokushi-musou': yakuman('Kokushi Musou', ({ win }) => win.shape === 'thirteen-orphans'),
+  'kokushi-musou': yakuman('Thirteen Orphans', ({ win }) => win.shape === 'thirteen-orphans'),
   shousuushii: yakuman(
-    'Shousuushii',
+    'Four Little Winds',
     ({ win }) => win.shape === 'standard' && WIND_KINDS.includes(win.pair) && windTriplets(win) === 3,
   ),
   daisuushii: {
-    ...yakuman('Daisuushii', ({ win }) => windTriplets(win) === 4),
+    ...yakuman('Four Big Winds', ({ win }) => windTriplets(win) === 4),
     replaces: ['shousuushii'],
   },
-  tsuuiisou: yakuman('Tsuuiisou', ({ tiles }) => tiles.every(isHonour)),
-  suukantsu: yakuman('Suukantsu', ({ win }) => kanCount(win) === 4),
+  tsuuiisou: yakuman('All Honours', ({ tiles }) => tiles.every(isHonour)),
+  suukantsu: yakuman('Four Kans', ({ win }) => kanCount(win) === 4),
 };
 
 export interface ScoredYaku {

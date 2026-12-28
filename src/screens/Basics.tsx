@@ -51,6 +51,7 @@ export function Basics({
       </TopBar>
       <main className="basics">
         <Section title="Three suits">
+          <p>There are three numbered suits in mahjong. Each suit has tiles from 1 to 9.</p>
           <ul className="basics__suits">
             {SUITS.map(({ name, tiles }) => (
               <li key={name}>
@@ -59,7 +60,6 @@ export function Basics({
               </li>
             ))}
           </ul>
-          <p>Each runs from 1 to 9, with four of every tile. The bird is the 1 of bamboo.</p>
         </Section>
 
         <Section title="Melds and pairs">
@@ -77,8 +77,8 @@ export function Basics({
           <p>Sequences and triplets are both melds.</p>
         </Section>
 
-        <Section title="The goal">
-          <p>In Baby, make three melds and a pair.</p>
+        <Section title="The goal of mahjong">
+          <p>The first player to complete a hand wins. In Baby, that is three melds and a pair.</p>
           <ul className="basics__hand">
             {COMPLETE_HAND.map(({ name, tiles }, index) => (
               <li key={index}>
@@ -87,19 +87,20 @@ export function Basics({
               </li>
             ))}
           </ul>
+          <p>From Junior on, you need four melds and a pair.</p>
         </Section>
 
-        <Section title="A turn">
+        <Section title="Turns">
           <ol className="basics__turn">
             <li>
-              <span>Draw one</span>
+              <span>Each turn, draw one tile…</span>
               <span className="basics__row">
                 <Tiles notation={TURN.before} />
                 <Tile kind={TURN.drawn} drawn tabIndex={-1} />
               </span>
             </li>
             <li>
-              <span>Discard one</span>
+              <span>…then discard one.</span>
               <span className="basics__row">
                 <Tiles notation={TURN.after} />
                 <Tile
@@ -110,12 +111,17 @@ export function Basics({
               </span>
             </li>
           </ol>
-          <p>Repeat until your hand is complete, then press Win. Spotting it is up to you.</p>
+          <p>When a draw completes your hand, press Win instead of discarding.</p>
         </Section>
 
         <Section title="Yaku and han">
-          <p>A yaku is a feature that earns a winning hand points, such as using only 2 to 8.</p>
-          <p>Han are what each yaku is worth: the more han, the more points.</p>
+          <p>
+            A <strong>yaku</strong> (“role” in Japanese) is a pattern or condition that earns a winning
+            hand points.
+          </p>
+          <p>
+            Each yaku is worth a number of <strong>han</strong>: the more han, the more points.
+          </p>
         </Section>
       </main>
     </>

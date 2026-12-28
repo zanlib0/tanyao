@@ -8,16 +8,16 @@ export interface NamedTiles {
 }
 
 export const SUITS: readonly NamedTiles[] = [
-  { name: 'Characters (man)', tiles: '123456789m' },
-  { name: 'Dots (pin)', tiles: '123456789p' },
-  { name: 'Bamboo (sou)', tiles: '123456789s' },
+  { name: 'Characters', tiles: '123456789m' },
+  { name: 'Dots', tiles: '123456789p' },
+  { name: 'Bamboo', tiles: '123456789s' },
 ];
 
 /** What a hand is made of. */
 export const BASIC_GROUPS: readonly (NamedTiles & { readonly meaning: string })[] = [
-  { name: 'Sequence', tiles: '456m', meaning: 'Three in a row, all in one suit.' },
-  { name: 'Triplet', tiles: '222p', meaning: 'Three the same.' },
-  { name: 'Pair', tiles: '77s', meaning: 'Two the same.' },
+  { name: 'Sequence', tiles: '456m', meaning: 'Three in a row in the same suit.' },
+  { name: 'Triplet', tiles: '222p', meaning: 'Three of the same tile.' },
+  { name: 'Pair', tiles: '77s', meaning: 'Two of the same tile.' },
 ];
 
 /** A complete Baby hand, group by group. */

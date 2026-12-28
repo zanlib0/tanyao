@@ -90,7 +90,8 @@ export function Reference({
           {level.thirteenOrphans && (
             <>
               <p>or thirteen orphans</p>
-              <TileGroups notation={THIRTEEN_ORPHANS_EXAMPLE} />
+              {/* Set close together: it has no groups. */}
+              <TileGroups notation={THIRTEEN_ORPHANS_EXAMPLE.replaceAll(' ', '')} />
             </>
           )}
         </section>
@@ -110,19 +111,19 @@ export function Reference({
             <section>
               <h3>Ron</h3>
               <p>
-                Win also takes any of the three newest discards, until you discard or declare Kan. It
-                needs a yaku, and dora are not one.
+                When you are ready and an opponent discards a tile that completes your hand, you can win
+                with it, until you discard or declare Kan. It needs a yaku, and dora are not one.
               </p>
               {level.scoring === 'han' && (
                 <p>The discarder pays all three shares: 3 han is 3000.</p>
               )}
-              <p>Ippatsu counts on the three that follow your Riichi discard.</p>
             </section>
             <section>
               <h3>Furiten</h3>
               <p>
-                No Ron while any tile that would complete your hand is among your own discards, or if
-                you have passed one up since Riichi. You can still win by drawing.
+                You cannot Ron while any tile that would complete your hand is among your own discards.
+                If you pass up a win after Riichi, you cannot Ron for the rest of the hand. You can
+                still win by drawing.
               </p>
             </section>
           </>
@@ -140,7 +141,10 @@ export function Reference({
                 </li>
               ))}
             </ul>
-            <p>1 han each, but not a yaku. Riichi wins also turn over uradora.</p>
+            <p>
+              The tile after the face-up indicator is the <strong>dora</strong>. Each one in a winning
+              hand adds 1 han, but is not a yaku. Riichi wins also turn over uradora.
+            </p>
           </section>
         )}
 
@@ -174,29 +178,29 @@ export function Reference({
         </section>
 
         {level.scoring === 'fu' ? <FuGuide /> : (
-        <section>
-          <h3>Points</h3>
-          <table className="points">
-            <thead>
-              <tr>
-                <th scope="col">Han</th>
-                <th scope="col">Each pays</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...HAN_TABLE].reverse().map(([han, points], index, rows) => {
-                const next = rows[index + 1]?.[0];
-                const range = !next ? `${han}+` : next - han > 1 ? `${han}–${next - 1}` : `${han}`;
-                return (
-                  <tr key={han}>
-                    <th scope="row">{range}</th>
-                    <td>{points}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
+          <section>
+            <h3>Points</h3>
+            <table className="points">
+              <thead>
+                <tr>
+                  <th scope="col">Han</th>
+                  <th scope="col">Each pays</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...HAN_TABLE].reverse().map(([han, points], index, rows) => {
+                  const next = rows[index + 1]?.[0];
+                  const range = !next ? `${han}+` : next - han > 1 ? `${han}–${next - 1}` : `${han}`;
+                  return (
+                    <tr key={han}>
+                      <th scope="row">{range}</th>
+                      <td>{points}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </section>
         )}
       </div>
     </dialog>

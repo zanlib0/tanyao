@@ -26,7 +26,7 @@ const ids = (result: ReturnType<typeof score>) => result!.yaku.map((yaku) => yak
 describe('Baby yaku', () => {
   test("the sheet's 345p666s789s99p has terminals, so only Menzen Tsumo", () => {
     const result = score('345p666s789s99p', '9p')!;
-    expect(result.yaku).toEqual([{ id: 'menzen-tsumo', name: 'Menzen Tsumo', han: 1, times: 1, yakuman: false }]);
+    expect(result.yaku).toEqual([{ id: 'menzen-tsumo', name: 'Fully Concealed Hand', han: 1, times: 1, yakuman: false }]);
     expect(result.payment).toEqual({ each: 300, total: 900 });
     expect(result.yakuWithoutSelfDraw).toBe(false);
   });
