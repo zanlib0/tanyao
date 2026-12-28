@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
+import { DORA_EXAMPLES, DRAGON_DORA_ORDER, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
 import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
@@ -40,6 +40,13 @@ describe.each(LEVELS)('the $name examples', (level) => {
   });
 });
 
+test('the dragons are shown in the order dora runs through them', () => {
+  const order = parseTiles(DRAGON_DORA_ORDER);
+  expect(order).toHaveLength(4);
+  expect(order.at(-1)).toBe(order[0]);
+  order.slice(1).forEach((dora, at) => expect(doraFromIndicator(order[at]!)).toBe(dora));
+});
+
 test('the dora examples name the next tile', () => {
   for (const [indicator, dora] of [...DORA_EXAMPLES, WIND_DORA_EXAMPLE]) {
     expect(doraFromIndicator(indicator)).toBe(dora);
@@ -65,7 +72,7 @@ test.each(LEVELS)('the $name efficiency examples are helped by what the review w
 test('a level without winds explains its yaku without them', () => {
   for (const level of LEVELS.filter((one) => one.seats.length === 1)) {
     for (const id of level.yaku) {
-      expect(yakuExplanation(level, id)).not.toMatch(/\b(east|south|west|north|wind|seat)/i);
+      expect(yakuExplanation(level, id)).not.toMatch(/\b(east|south|west|north|wind|seat|honour)/i);
     }
   }
   expect(yakuExplanation(getLevel('riichi'), 'tenhou')).toContain('East');

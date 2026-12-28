@@ -57,6 +57,14 @@ export interface YakuRule {
   readonly replaces?: readonly YakuId[];
   /** Stands alone: ordinary yaku and dora are not counted beside it. */
   readonly yakuman?: boolean;
+  /** In an open hand: one han less, or not at all. Left out, it is worth the same. */
+  readonly open?: 'less' | 'closed';
+}
+
+/** What a yaku is worth in an open hand, or null if it needs a closed one. */
+export function openHan({ han, open }: YakuRule): number | null {
+  if (open === 'closed') return null;
+  return open === 'less' ? han - 1 : han;
 }
 
 /** What a yakuman counts as, on the han table. */
@@ -137,14 +145,14 @@ function nineGates({ win, tiles }: YakuInput): boolean {
   );
 }
 
-function yakuman(name: string, check: YakuRule['check']): YakuRule {
-  return { name, han: YAKUMAN_HAN, yakuman: true, check };
+function yakuman(name: string, check: YakuRule['check'], open?: 'closed'): YakuRule {
+  return { name, han: YAKUMAN_HAN, yakuman: true, check, open };
 }
 
 /** A level scores the entries named in its `yaku` list. */
 export const YAKU_RULES: YakuTable = {
-  'menzen-tsumo': { name: 'Fully Concealed Hand', han: 1, check: ({ context }) => context.selfDrawn },
-  riichi: { name: 'Riichi', han: 1, check: ({ context }) => context.riichi },
+  'menzen-tsumo': { name: 'Fully Concealed Hand', han: 1, check: ({ context }) => context.selfDrawn, open: 'closed' },
+  riichi: { name: 'Riichi', han: 1, check: ({ context }) => context.riichi, open: 'closed' },
   tanyao: {
     name: 'All Simples',
     han: 1,
@@ -155,10 +163,11 @@ export const YAKU_RULES: YakuTable = {
     han: 1,
     check: ({ win }) => dragonTriplets(win),
   },
-  chanta: { name: 'Half Outside Hand', han: 2, check: ({ win }) => outsideHand(win, isTerminalOrHonour) },
+  chanta: { name: 'Half Outside Hand', han: 2, check: ({ win }) => outsideHand(win, isTerminalOrHonour), open: 'less' },
   'sanshoku-doujun': {
     name: 'Mixed Triple Sequence',
     han: 2,
+    open: 'less',
     check: ({ win }) => {
       const starts = sequenceStarts(win);
       return starts.some((start) =>
@@ -169,6 +178,7 @@ export const YAKU_RULES: YakuTable = {
   ittsu: {
     name: 'Pure Straight',
     han: 2,
+    open: 'less',
     check: ({ win }) => {
       const starts = sequenceStarts(win);
       return (['m', 'p', 's'] as const).some((suit) =>
@@ -181,21 +191,24 @@ export const YAKU_RULES: YakuTable = {
     han: 2,
     check: ({ win }) => win.shape === 'standard' && sequenceStarts(win).length === 0,
   },
-  chiitoitsu: { name: 'Seven Pairs', han: 2, check: ({ win }) => win.shape === 'seven-pairs' },
+  chiitoitsu: { name: 'Seven Pairs', han: 2, check: ({ win }) => win.shape === 'seven-pairs', open: 'closed' },
   honitsu: {
     name: 'Half Flush',
     han: 3,
+    open: 'less',
     check: ({ tiles }) => suitsIn(tiles).size === 1 && tiles.some(isHonour),
   },
   chinitsu: {
     name: 'Full Flush',
     han: 6,
+    open: 'less',
     replaces: ['honitsu'],
     check: ({ tiles }) => suitsIn(tiles).size === 1 && !tiles.some(isHonour),
   },
   ippatsu: {
     name: 'Ippatsu',
     han: 1,
+    open: 'closed',
     check: ({ context }) => context.riichi && context.ippatsu === true,
   },
   haitei: {
@@ -208,10 +221,11 @@ export const YAKU_RULES: YakuTable = {
     han: 1,
     check: ({ context }) => context.selfDrawn && context.rinshan === true,
   },
-  iipeiko: { name: 'Pure Double Sequence', han: 1, check: ({ win }) => twinSequences(win) >= 1 },
+  iipeiko: { name: 'Pure Double Sequence', han: 1, check: ({ win }) => twinSequences(win) >= 1, open: 'closed' },
   'double-riichi': {
     name: 'Double Riichi',
     han: 2,
+    open: 'closed',
     replaces: ['riichi'],
     check: ({ context }) => context.riichi && context.doubleRiichi === true,
   },
@@ -246,16 +260,18 @@ export const YAKU_RULES: YakuTable = {
   junchan: {
     name: 'Fully Outside Hand',
     han: 3,
+    open: 'less',
     replaces: ['chanta'],
     check: ({ win }) => outsideHand(win, isTerminal),
   },
   ryanpeiko: {
     name: 'Twice Pure Double Sequence',
     han: 3,
+    open: 'closed',
     replaces: ['iipeiko', 'chiitoitsu'],
     check: ({ win }) => twinSequences(win) >= 2,
   },
-  pinfu: { name: 'Pinfu', han: 1, check: pinfu },
+  pinfu: { name: 'Pinfu', han: 1, check: pinfu, open: 'closed' },
   'yakuhai-seat-wind': {
     name: 'Seat Wind',
     han: 1,
@@ -270,12 +286,13 @@ export const YAKU_RULES: YakuTable = {
   tenhou: yakuman(
     'Blessing of Heaven',
     ({ context }) => context.selfDrawn && context.firstDraw === true && context.seat === 'east',
+    'closed',
   ),
-  suuankou: yakuman('Four Concealed Triplets', ({ win, context }) => concealedTriplets(win, context) === 4),
+  suuankou: yakuman('Four Concealed Triplets', ({ win, context }) => concealedTriplets(win, context) === 4, 'closed'),
   daisangen: yakuman('Big Three Dragons', ({ win }) => dragonTriplets(win) === 3),
   chinroutou: yakuman('All Terminals', ({ tiles }) => tiles.every(isTerminal)),
   ryuuiisou: yakuman('All Green', ({ tiles }) => tiles.every((kind) => GREEN_KINDS.includes(kind))),
-  'chuuren-poutou': yakuman('Nine Gates', nineGates),
+  'chuuren-poutou': yakuman('Nine Gates', nineGates, 'closed'),
   chiihou: yakuman(
     'Blessing of Earth',
     ({ context }) =>
@@ -283,8 +300,9 @@ export const YAKU_RULES: YakuTable = {
       context.firstDraw === true &&
       context.seat !== undefined &&
       context.seat !== 'east',
+    'closed',
   ),
-  'kokushi-musou': yakuman('Thirteen Orphans', ({ win }) => win.shape === 'thirteen-orphans'),
+  'kokushi-musou': yakuman('Thirteen Orphans', ({ win }) => win.shape === 'thirteen-orphans', 'closed'),
   shousuushii: yakuman(
     'Four Little Winds',
     ({ win }) => win.shape === 'standard' && WIND_KINDS.includes(win.pair) && windTriplets(win) === 3,

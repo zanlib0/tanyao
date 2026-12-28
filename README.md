@@ -28,6 +28,9 @@ Every page has an address of its own:
 | `/basics` | the basics |
 | `/efficiency` | tile efficiency |
 | `/baby` | playing Baby with a real set |
+| `/junior` | what Junior changes from Baby |
+| `/dora` | dora and uradora |
+| `/junior/yaku` | the yaku Junior adds |
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tile drill: the characters, the dragons, the winds |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
 
@@ -58,8 +61,8 @@ requests and on master. The whole `check` runs when a
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`) and the chapters along it as data
-  (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`, built on
-  `components/GuidePage`), the tile drill and the fu drill (which share
+  (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
+  `JuniorTable`, `Dora` and `JuniorYaku`, built on `components/GuidePage`), the tile drill and the fu drill (which share
   `DrillParts`; `TypedRound` is a round answered with a number or two), and the
   table with its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
@@ -79,7 +82,7 @@ requests and on master. The whole `check` runs when a
 - `src/motion/drag.ts`: rearranging the hand by dragging, with mouse or touch.
 - `tiles.html`: every tile and state, under `npm run dev` only, at
   http://localhost:5173/tiles.html. Browser tests for development-only
-  pages are named `*.dev.spec.ts`.
+  pages, or that need the development server, are named `*.dev.spec.ts`.
 - `e2e/`: browser tests.
 
 ## Adding a chapter

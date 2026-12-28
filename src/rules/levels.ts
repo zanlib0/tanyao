@@ -167,3 +167,9 @@ export function isLevelId(value: string): value is LevelId {
 export function getLevel(id: LevelId): LevelConfig {
   return LEVELS.find((level) => level.id === id)!;
 }
+
+/** The yaku a level has that the one before it does not. */
+export function addedYaku(level: LevelConfig): readonly YakuId[] {
+  const before = LEVELS[LEVELS.indexOf(level) - 1]?.yaku ?? [];
+  return level.yaku.filter((id) => !before.includes(id));
+}

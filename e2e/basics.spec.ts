@@ -57,7 +57,7 @@ test('the page and the level guide call a meld a group', async ({ page }) => {
   await press(page, 'Guide');
   const guide = page.getByRole('dialog', { name: 'Family guide' });
   await expect(guide).toContainText('Four groups and a pair');
-  await expect(guide).toContainText('A 1, 9 or honour in every group and the pair, with a sequence.');
+  await expect(guide).toContainText('A 1, 9 or dragon in every group and the pair, with a sequence.');
   await expect(guide).toContainText('A 1 or 9 in every group and the pair, with a sequence.');
   await expect(guide).not.toContainText(/meld/i);
 });

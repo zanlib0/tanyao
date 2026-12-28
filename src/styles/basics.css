@@ -94,8 +94,18 @@
   gap: var(--space-2);
 }
 
+.hand-row--long {
+  --tile-width: min(2.3rem, (var(--column) - 10px - 6 * var(--space-1)) / 14);
+
+  gap: var(--space-1);
+}
+
 .basics .basics__yaku {
   gap: var(--space-5);
+}
+
+.basics__open {
+  color: var(--mist);
 }
 
 .basics h3 span {
@@ -127,6 +137,33 @@
   gap: var(--space-3);
 }
 
+/* The face-up indicator on the tile under it, which shows below. */
+.dora-stack {
+  display: inline-grid;
+  justify-self: start;
+  padding: 0 0.75rem 0.75rem 0;
+}
+
+.dora-stack > * {
+  grid-area: 1 / 1;
+}
+
+.dora-stack > :first-child {
+  translate: 0.6rem 0.75rem;
+}
+
+.basics .dora-guide {
+  display: flex;
+  gap: var(--space-3) var(--space-6);
+}
+
+.basics__cycle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .sticks span {
   font-variant-numeric: tabular-nums;
 }
@@ -152,4 +189,15 @@
 
 .sticks__green {
   fill: var(--cloth-lit);
+}
+
+.basics .basics__dragons {
+  display: flex;
+  gap: var(--space-5);
+}
+
+.basics__dragons li {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
 }

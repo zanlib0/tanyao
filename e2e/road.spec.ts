@@ -16,7 +16,7 @@ const names = (page: Page) =>
 
 const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
-  Junior: ['Tiles: dragons', 'Play Junior'],
+  Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
   Family: ['Play Family'],
   Riichi: ['Tiles: winds', 'Fu', 'Play Riichi'],
 };
@@ -163,6 +163,11 @@ test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');
   await stop(page, 'Tiles: dragons').tap();
+  await button(page, 'Next Playing Junior').tap();
+  await expect(page.getByRole('heading', { name: 'Playing Junior', level: 1 })).toBeVisible();
+  // Not on through the others: taps in one place in quick succession are a double press.
+  await button(page, 'Levels').tap();
+  await stop(page, 'Junior yaku').tap();
   await button(page, 'Next Play Junior').tap();
   await expect(hand(page).getByRole('button')).toHaveCount(14);
   await button(page, 'Levels').tap();

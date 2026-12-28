@@ -32,15 +32,16 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     short: '234m 567p 678s 44s',
   },
   'yakuhai-dragon': {
-    explanation: 'A triplet of dragons.',
+    explanation: 'A triplet of dragons. Each one counts.',
     example: '123m 456p 789s 777z 22p',
   },
   chanta: {
     explanation: 'A 1, 9 or honour in every group and the pair, with a sequence.',
+    noWinds: 'A 1, 9 or dragon in every group and the pair, with a sequence.',
     example: '123s 789p 111m 789s 77z',
   },
   'sanshoku-doujun': {
-    explanation: 'One sequence in all three suits.',
+    explanation: 'The same sequence in all three suits.',
     example: '789p 789s 789m 234p 55s',
   },
   ittsu: {
@@ -57,10 +58,12 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   honitsu: {
     explanation: 'One suit and honours.',
+    noWinds: 'One suit and dragons.',
     example: '123s 567s 999s 777z 66z',
   },
   chinitsu: {
     explanation: 'One suit, no honours.',
+    noWinds: 'One suit, no dragons.',
     example: '123s 567s 678s 999s 33s',
   },
   ippatsu: {
@@ -85,6 +88,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   honroutou: {
     explanation: 'Only 1s, 9s and honours.',
+    noWinds: 'Only 1s, 9s and dragons.',
     example: '11m 99m 11p 99p 11s 55z 77z',
   },
   'sanshoku-doukou': {
@@ -220,6 +224,9 @@ export const DORA_EXAMPLES: readonly (readonly [indicator: TileKind, dora: TileK
   ['9s', '1s'],
   ['7z', '5z'],
 ];
+
+/** The dragons as dora runs through them: each names the next, and the last is the first again. */
+export const DRAGON_DORA_ORDER = '6z7z5z6z';
 
 /** Two tiles of a sequence, from the easiest to finish to the hardest. */
 export const EFFICIENCY_EXAMPLES: readonly { readonly name: string; readonly shape: string }[] = [

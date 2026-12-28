@@ -52,10 +52,12 @@ export function Tiles({ notation, sideways }: { notation: string; sideways?: num
   );
 }
 
-/** A hand of up to eleven tiles in one row, with a gap at each space. */
+/** A whole hand in one row, with a gap at each space. */
 export function HandRow({ notation }: { notation: string }) {
+  // Fourteen tiles need to be smaller than Baby's eleven.
+  const long = parseTiles(notation.replaceAll(' ', '')).length > 11;
   return (
-    <span className="hand-row">
+    <span className={long ? 'hand-row hand-row--long' : 'hand-row'}>
       {notation.split(' ').map((group, index) => (
         <Tiles key={index} notation={group} />
       ))}

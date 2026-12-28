@@ -3,9 +3,12 @@ import type { ComponentType, ReactNode } from 'react';
 import { DRILL_SETS, getLevel, LEVELS, type LevelId } from '../rules';
 import { BabyTable } from './BabyTable';
 import { Basics } from './Basics';
+import { Dora } from './Dora';
 import { Drill } from './Drill';
 import { Efficiency } from './Efficiency';
 import { FU_SETS, FuDrill } from './FuDrill';
+import { JuniorTable } from './JuniorTable';
+import { JuniorYaku } from './JuniorYaku';
 
 /** What a guide page is given by the app. */
 export interface PageProps {
@@ -51,6 +54,9 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
       paths: ['/tiles/dragons'],
       Page: (props) => <Drill set={DRILL_SETS.dragons} {...props} />,
     },
+    { id: 'playing-junior', name: 'Playing Junior', paths: ['/junior'], Page: JuniorTable },
+    { id: 'dora', name: 'Dora', paths: ['/dora'], Page: Dora },
+    { id: 'junior-yaku', name: 'Junior yaku', paths: ['/junior/yaku'], Page: JuniorYaku },
   ],
   family: [],
   riichi: [

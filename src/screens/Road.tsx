@@ -69,9 +69,14 @@ export function Road({
 }) {
   const back = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    if (!back.current) return;
-    back.current.focus({ preventScroll: true });
-    back.current.scrollIntoView({ block: 'center' });
+    const element = back.current;
+    if (!element) return;
+    element.focus({ preventScroll: true });
+    const show = () => element.scrollIntoView({ block: 'center' });
+    show();
+    // Again, after the browser has put back where the road was scrolled to on Back.
+    const frame = requestAnimationFrame(show);
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   const stop = (id: string, className: string, onClick: () => void, content: ReactNode, more?: object) => (
