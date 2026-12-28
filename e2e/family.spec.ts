@@ -84,6 +84,8 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
   await expect(item('Ippatsu 1 han')).toContainText('Any call breaks it: Pon, Chii or Kan');
   await expect(item('Under the Sea 1 han')).toContainText('Ron on the last discard is Houtei: also 1 han');
   await expect(item('After a Kan 1 han').getByRole('img', down)).toHaveCount(2);
+  await expect(section(page, 'Yakuman')).toContainText('14 han, worth 24,000 points.');
+  await expect(section(page, 'Yakuman')).not.toContainText(/discarder|each player/i);
 });
 
 test('nothing in the chapter speaks of what Family does not have', async ({ page }) => {

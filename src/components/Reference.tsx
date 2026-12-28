@@ -117,9 +117,6 @@ export function Reference({
                 When you are ready and an opponent discards a tile that completes your hand, you can win
                 with it, until you discard or declare Kan. It needs a yaku, and dora are not one.
               </p>
-              {level.scoring === 'han' && (
-                <p>The discarder pays all three shares: 3 han is 3000.</p>
-              )}
             </section>
             <section>
               <h3>Furiten</h3>
@@ -183,7 +180,7 @@ export function Reference({
         {level.scoring === 'fu' ? <FuGuide /> : (
           <section>
             <h3>Points</h3>
-            <HanTable points="Each pays" />
+            <HanTable />
           </section>
         )}
       </div>

@@ -7,7 +7,6 @@ import {
   formatTiles,
   getLevel,
   parseTiles,
-  pointsForHan,
   READY_EXAMPLE,
   readyExampleWaits,
   RIICHI_STICK,
@@ -97,18 +96,12 @@ export function BabyTable({ next, onLeave }: PageProps) {
         <p>Everyone starts with {STARTING_POINTS.toLocaleString('en')} points, kept on paper or in sticks.</p>
         <PointSticks />
         <p>Add up the han of your yaku: up to {HIGHEST} in Baby.</p>
-        <HanTable points="Points" />
-        <p>
-          <strong>Tsumo</strong>: each other player pays you the points.
-        </p>
-        <p>
-          <strong>Ron</strong>: the discarder pays you three times the points.
-        </p>
-        <p>
-          So {HIGHEST} han is {pointsForHan(HIGHEST)} from each player, or {pointsForHan(HIGHEST) * 3} from the
-          discarder.
-        </p>
+        <HanTable />
         <p>The winner also takes all Riichi sticks on the table. After a draw they stay there.</p>
+        <p>
+          If two or three players Ron the same discard, the discarder pays each in full. The Riichi sticks go to
+          only one: the first winner to the discarder’s right.
+        </p>
       </Section>
 
       <Section title="The next hand">

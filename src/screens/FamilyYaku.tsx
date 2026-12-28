@@ -7,7 +7,6 @@ const family = getLevel('family');
 const ADDED = addedYaku(family);
 const ORDINARY = ADDED.filter((id) => !YAKU_RULES[id]!.yakuman);
 const YAKUMAN = ADDED.filter((id) => YAKU_RULES[id]!.yakuman);
-const POINTS = pointsForHan(YAKUMAN_HAN);
 
 /** What the one-line explanations leave out at a table. */
 const NOTES: Partial<Record<YakuId, string>> = {
@@ -39,9 +38,9 @@ export function FamilyYaku({ next, onLeave }: PageProps) {
 
       <Section title="Yakuman">
         <p>
-          <strong>Yakuman</strong> are rare hands of the highest value, {YAKUMAN_HAN} han:{' '}
-          {POINTS.toLocaleString('en')} points from each player, or {(POINTS * 3).toLocaleString('en')} from
-          the discarder. Other yaku and dora add nothing to them, and two at once pay no more.
+          <strong>Yakuman</strong> are rare hands of the highest value, {YAKUMAN_HAN} han, worth{' '}
+          {pointsForHan(YAKUMAN_HAN).toLocaleString('en')} points. Other yaku and dora add nothing to them, and
+          two at once are worth no more.
         </p>
         <YakuList level={family} ids={YAKUMAN} notes={NOTES} open />
       </Section>

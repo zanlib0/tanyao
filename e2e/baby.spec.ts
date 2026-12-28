@@ -5,6 +5,19 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const section = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
 
+/** The han table: each range of han and what the hand is worth. */
+const HAN_ROWS = [
+  'HanWorth',
+  '1900',
+  '21,500',
+  '33,000',
+  '4–56,000',
+  '6–79,000',
+  '8–1012,000',
+  '11–1318,000',
+  '14+24,000',
+];
+
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
@@ -34,17 +47,38 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
     ['Discards', 'face up in front of you, in rows of six'],
     ['Winning', 'Say “Tsumo”', 'Say “Ron”', 'anyone’s discard'],
     ['Riichi', 'one tile from winning', 'Say “Riichi”', '1000-point stick', 'sideways', 'locked'],
-    ['Points', '25,000', 'each other player pays', 'three times', '1000 from each player, or 3000', 'all Riichi sticks', 'stay there'],
+    [
+      'Points',
+      '25,000',
+      'Ron: the discarder pays it all',
+      'Tsumo: the other three split it equally',
+      'all Riichi sticks',
+      'stay there',
+      'players Ron the same discard, the discarder pays each in full',
+      'first winner to the discarder’s right',
+    ],
     ['The next hand', 'wins deals again', 'to the right deals', 'been dealer and lost it', 'Most points wins'],
   ]) {
     for (const text of says) await expect(section(page, title!)).toContainText(text, { ignoreCase: true });
   }
   const points = section(page, 'Points');
   await expect(points.getByRole('list').getByRole('listitem')).toHaveText(['100', '1000', '5000', '10000']);
-  await expect(points.getByRole('row')).toHaveCount(9);
-  await expect(points.getByRole('row').nth(3)).toHaveText('31000');
+  await expect(points.getByRole('row')).toHaveText(HAN_ROWS);
   await expect(section(page, 'Discards').getByRole('img', { name: /sideways/ })).toHaveCount(1);
 });
+
+for (const level of ['Baby', 'Junior', 'Family']) {
+  test(`the ${level} in-game guide has the same table and rules`, async ({ page }) => {
+    await page.goto(`/?level=${level.toLowerCase()}&seed=1`);
+    await button(page, 'Guide').click();
+    const guide = page.getByRole('dialog', { name: `${level} guide` });
+    const points = guide.locator('section').filter({ has: page.getByRole('heading', { name: 'Points', exact: true }) });
+    await expect(points.getByRole('row')).toHaveText(HAN_ROWS);
+    await expect(points).toContainText('Ron: the discarder pays it all.');
+    await expect(points).toContainText('Tsumo: the other three split it equally.');
+    await expect(guide).not.toContainText(/each pays|three shares/i);
+  });
+}
 
 test('the page on tile efficiency has the shapes, ready and useful tiles', async ({ page }) => {
   await page.goto('/efficiency');

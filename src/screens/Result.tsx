@@ -74,20 +74,18 @@ function Scoring({
   const withFu = score.base !== undefined;
   return (
     <>
+      {/* What the hand is worth, then who pays it. */}
       {!withFu && (
-        <p className="points-paid">
-          {win.from ? (
-            <>
-              <strong>{score.payment.total}</strong>
-              <span>from the discarder</span>
-            </>
-          ) : (
-            <>
-              <strong>{score.payment.each}</strong>
-              <span>each, {score.payment.total} total</span>
-            </>
-          )}
-        </p>
+        <div className="points-paid">
+          <p>
+            <strong>{score.payment.total.toLocaleString('en')}</strong> points
+          </p>
+          <p>
+            {win.from
+              ? 'By Ron: the discarder pays it all'
+              : `By Tsumo: the other three pay ${score.payment.each.toLocaleString('en')} each`}
+          </p>
+        </div>
       )}
       <table className="yaku" aria-label="Yaku">
         <tbody>

@@ -46,6 +46,7 @@
   display: grid;
   justify-items: center;
   color: var(--mist);
+  text-wrap: balance;
 }
 
 .points-paid strong {
@@ -146,12 +147,6 @@
     justify-content: flex-start;
     gap: var(--space-2);
     padding: var(--space-1) 0;
-  }
-
-  .points-paid {
-    grid-auto-flow: column;
-    align-items: baseline;
-    gap: var(--space-3);
   }
 }
 
@@ -260,12 +255,6 @@
 @media (max-height: 30rem) {
   .working {
     gap: var(--space-3);
-  }
-
-  /* The big figures stack over their captions again, side by side with the total. */
-  .working .points-paid {
-    grid-auto-flow: row;
-    gap: 0;
   }
 }
 

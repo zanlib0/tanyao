@@ -357,19 +357,19 @@ export interface Score {
   readonly yakuWithoutSelfDraw: boolean;
 }
 
-/** Lowest han that earns each number of points, highest first. */
+/** Lowest han that makes a hand worth each number of points, highest first. */
 export const HAN_TABLE: readonly (readonly [han: number, points: number])[] = [
-  [YAKUMAN_HAN, 8000],
-  [11, 6000],
-  [8, 4000],
-  [6, 3000],
-  [4, 2000],
-  [3, 1000],
-  [2, 500],
-  [1, 300],
+  [YAKUMAN_HAN, 24000],
+  [11, 18000],
+  [8, 12000],
+  [6, 9000],
+  [4, 6000],
+  [3, 3000],
+  [2, 1500],
+  [1, 900],
 ];
 
-/** What each opponent pays. */
+/** What a hand is worth on the han table. */
 export function pointsForHan(han: number): number {
   return HAN_TABLE.find(([min]) => han >= min)?.[1] ?? 0;
 }
@@ -416,10 +416,9 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
   if (level.scoring === 'han') {
     // Several yakuman still count as one on the han table.
     const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
-    const each = pointsForHan(tableHan);
-    const total = each * 3;
-    // By Ron the discarder pays all three shares.
-    const payment = context.selfDrawn ? { each, total } : { each: 0, fromDiscarder: total, total };
+    const total = pointsForHan(tableHan);
+    // By self-draw the other three split it; by Ron the discarder pays it all.
+    const payment = context.selfDrawn ? { each: total / 3, total } : { each: 0, fromDiscarder: total, total };
     return { ...scored, han: tableHan, payment };
   }
 

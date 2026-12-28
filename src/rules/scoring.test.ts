@@ -94,9 +94,10 @@ describe('choosing among readings', () => {
 });
 
 test('the han table', () => {
-  const table = [0, 300, 500, 1000, 2000, 2000, 3000, 3000, 4000, 4000, 4000, 6000, 6000, 6000, 8000];
+  // What the hand is worth, from no han to 14.
+  const table = [0, 900, 1500, 3000, 6000, 6000, 9000, 9000, 12000, 12000, 12000, 18000, 18000, 18000, 24000];
   expect(table.map((_, han) => pointsForHan(han))).toEqual(table);
-  expect(pointsForHan(28)).toBe(8000);
+  expect(pointsForHan(28)).toBe(24000);
 });
 
 describe('Junior yaku', () => {
