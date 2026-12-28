@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 // Bundled with the app (SIL Open Font Licence, see public/licences): no font requests elsewhere.
@@ -9,8 +10,13 @@ import './styles/index.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root element');
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+// Drawn before the page has finished loading, so that the browser, on a reload, finds the
+// road long enough to put its scroll position back.
+const app = createRoot(root);
+flushSync(() =>
+  app.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 );

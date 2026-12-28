@@ -1,11 +1,10 @@
 /**
- * A reload of the road keeps its place. On the development server only: the built site
- * draws too late for the browser to put the position back.
+ * A reload of the road keeps its place. On the built site, which the browser can load
+ * before the app has drawn.
  */
 import { expect, test } from '@playwright/test';
 
 test('a reload of the road keeps where it was scrolled to', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
   const scrolled = () => page.evaluate(() => window.scrollY);
   const reload = async () => {
     await page.evaluate(() => window.scrollTo(0, 500));
