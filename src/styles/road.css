@@ -38,7 +38,7 @@
   gap: var(--space-5);
 }
 
-/* The road itself, unbroken from the first part to the last level. */
+/* The road itself, unbroken from the first part to the last stop. */
 .road::before {
   content: '';
   position: absolute;
@@ -154,7 +154,8 @@
 
 }
 
-li + li > .level {
+li + li > .level,
+li:has(> .level) + li {
   margin-top: var(--space-2);
 }
 

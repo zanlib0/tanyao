@@ -18,7 +18,7 @@ const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
   Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
   Family: ['Playing Family', 'Family yaku', 'Play Family'],
-  Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Play Riichi'],
+  Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Play Riichi', 'Strategy: optional'],
 };
 const ALL = Object.values(PARTS).flat();
 
@@ -87,7 +87,9 @@ test('an opened stop is marked by a tick, not by colour alone', async ({ page })
 test('each page leads on to the next stop, down to every level', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('./');
-  for (const names of Object.values(PARTS)) {
+  for (const part of Object.values(PARTS)) {
+    // The optional page after the last level is opened from the road alone.
+    const names = part.filter((name) => name !== 'Strategy: optional');
     await stop(page, names[0]!).click();
     for (const next of names.slice(1)) {
       await button(page, `Next ${next}`).click();

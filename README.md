@@ -37,6 +37,7 @@ Every page has an address of its own:
 | `/riichi/kan` | open and added Kan, and what every Kan does |
 | `/riichi/yaku` | the yaku Riichi adds |
 | `/riichi/game` | a whole game: the deal, counters, draws, mistakes and manners |
+| `/strategy` | a strategy guide, optional, after playing Riichi |
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tile drill: the characters, the dragons, the winds |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
 
@@ -68,7 +69,7 @@ requests and on master. The whole `check` runs when a
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`) and the chapters along it as data
   (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
-  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku` and `RiichiGame`, built on `components/GuidePage`), the tile drill and the fu drill (which share
+  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame` and `Strategy`, built on `components/GuidePage`), the tile drill and the fu drill (which share
   `DrillParts`; `TypedRound` is a round answered with a number or two), and the
   table with its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
@@ -96,7 +97,8 @@ requests and on master. The whole `check` runs when a
 Add an entry to `src/screens/chapters.tsx`, before the level that needs it: its
 id, name, address and page. The road, the address and the way on from the page
 before it all follow. The page is given `next`, the way on to the stop after it,
-to put at its end.
+to put at its end. An optional chapter goes in `EXTRAS` there, after the level:
+nothing leads on to it or from it.
 
 ## Adding a level
 

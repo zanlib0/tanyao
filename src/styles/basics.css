@@ -448,3 +448,13 @@
   align-content: start;
   justify-items: center;
 }
+
+/* A line of the strategy page's lists: words, then the tiles they are about. */
+.strategy-item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.strategy-source a {
+  color: var(--accent);
+}

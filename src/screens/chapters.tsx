@@ -15,6 +15,7 @@ import { RiichiGame } from './RiichiGame';
 import { RiichiKan } from './RiichiKan';
 import { RiichiTable } from './RiichiTable';
 import { RiichiYaku } from './RiichiYaku';
+import { Strategy } from './Strategy';
 
 /** What a guide page is given by the app. */
 export interface PageProps {
@@ -90,16 +91,25 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
   ],
 };
 
-/** One part for each level, which ends with playing it. */
-export const ROAD = LEVELS.map((level) => ({ level, chapters: CHAPTERS[level.id] }));
+/** Optional chapters after a level: the road does not lead on to them from it. */
+const EXTRAS: Partial<Record<LevelId, readonly Chapter[]>> = {
+  riichi: [{ id: 'strategy', name: 'Strategy', topic: 'optional', paths: ['/strategy'], Page: Strategy }],
+};
+
+/** One part for each level: its chapters, playing it, and any extras. */
+export const ROAD = LEVELS.map((level) => ({
+  level,
+  chapters: CHAPTERS[level.id],
+  extras: EXTRAS[level.id] ?? [],
+}));
 
 export const chapterAt = (path: string): Chapter | undefined =>
-  ROAD.flatMap(({ chapters }) => chapters).find(({ paths }) => paths.includes(path));
+  ROAD.flatMap(({ chapters, extras }) => [...chapters, ...extras]).find(({ paths }) => paths.includes(path));
 
-/** What follows a chapter: another one, or the level its part ends with. */
-export function stopAfter(chapter: Chapter): Chapter | LevelId {
-  const { chapters, level } = ROAD.find((part) => part.chapters.includes(chapter))!;
-  return chapters[chapters.indexOf(chapter) + 1] ?? level.id;
+/** What follows a chapter: another one, or the level its part ends with. Nothing follows an extra. */
+export function stopAfter(chapter: Chapter): Chapter | LevelId | null {
+  const part = ROAD.find(({ chapters }) => chapters.includes(chapter));
+  return part ? (part.chapters[part.chapters.indexOf(chapter) + 1] ?? part.level.id) : null;
 }
 
 export const stopName = (stop: Chapter | LevelId) =>

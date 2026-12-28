@@ -25,6 +25,7 @@ const PAGES = [
   { path: '/riichi/kan', title: 'Kan', opener: 'Kan', set: null },
   { path: '/riichi/yaku', title: 'Riichi yaku', opener: 'Riichi yaku', set: null },
   { path: '/riichi/game', title: 'A whole game', opener: 'A whole game', set: null },
+  { path: '/strategy', title: 'Strategy', opener: 'Strategy: optional', set: null },
   { path: '/fu', title: 'Fu', opener: 'Fu', set: 'Pieces' },
   { path: '/fu/hands', title: 'Fu', opener: 'Fu', set: 'Hands' },
   { path: '/fu/points', title: 'Fu', opener: 'Fu', set: 'Points' },

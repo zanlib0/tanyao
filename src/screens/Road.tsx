@@ -95,6 +95,20 @@ export function Road({
     </li>
   );
 
+  const chapterStop = (chapter: Chapter) =>
+    stop(
+      chapter.id,
+      'stop--chapter',
+      () => onOpen(chapter),
+      <>
+        <span>{chapter.name}</span> {chapter.topic && <span className="stop__topic">{chapter.topic}</span>}
+        <svg className="stop__arrow" viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m7 4 6 6-6 6" />
+        </svg>
+      </>,
+      { 'aria-label': stopName(chapter) },
+    );
+
   return (
     <main className="home">
       <header className="home__head">
@@ -107,27 +121,14 @@ export function Road({
         )}
       </header>
       <ol className="road" aria-label="Levels">
-        {ROAD.map(({ level, chapters }, step) => (
+        {ROAD.map(({ level, chapters, extras }, step) => (
           <li key={level.id} className="part">
             <h2>
               <span className="part__number">{level.number}</span> {level.name}
             </h2>
             <p id={`level-${level.id}`}>{level.summary}</p>
             <ol className="part__stops" aria-label={level.name}>
-              {chapters.map((chapter) =>
-                stop(
-                  chapter.id,
-                  'stop--chapter',
-                  () => onOpen(chapter),
-                  <>
-                    <span>{chapter.name}</span> {chapter.topic && <span className="stop__topic">{chapter.topic}</span>}
-                    <svg className="stop__arrow" viewBox="0 0 20 20" aria-hidden="true">
-                      <path d="m7 4 6 6-6 6" />
-                    </svg>
-                  </>,
-                  { 'aria-label': stopName(chapter) },
-                ),
-              )}
+              {chapters.map(chapterStop)}
               {stop(
                 level.id,
                 'level',
@@ -138,6 +139,7 @@ export function Road({
                 </>,
                 { 'aria-describedby': `level-${level.id}`, 'aria-current': level.id === last || undefined },
               )}
+              {extras.map(chapterStop)}
             </ol>
           </li>
         ))}
