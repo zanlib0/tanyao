@@ -185,8 +185,64 @@ export function ronPaymentFor(base: number, seat: Wind): Payment {
   return { each: 0, fromDiscarder: paid, total: paid };
 }
 
-export const rounded = (exact: number, paid: number) =>
-  exact === paid ? `${exact}` : `${exact}, rounded up to ${paid}`;
+export const rounded = (exact: number, paid: number, show: (points: number) => string = String) =>
+  exact === paid ? show(exact) : `${show(exact)}, rounded up to ${show(paid)}`;
+
+/** What a hand is worth: what it takes by Ron, however it was won. */
+export const worthOf = (base: number, seat: Wind): number => ronPaymentFor(base, seat).total;
+
+const withComma = (points: number) => points.toLocaleString('en');
+const capital = (limit: Limit) => limit.replace(/^./, (c) => c.toUpperCase());
+
+/**
+ * How fu and han became what the hand is worth, a sum to a step, then any share
+ * of a self-draw that had to be rounded up. Not for a hand without a yaku.
+ */
+export function explainWorth(
+  score: {
+    readonly fu?: Pick<Fu, 'total'>;
+    readonly han: number;
+    readonly yakuman: number;
+    readonly base?: number;
+    readonly limit?: Limit | null;
+    readonly worth: number;
+    readonly payment: Payment;
+  },
+  seat: Wind,
+): string[] {
+  const { fu, han, yakuman, limit, worth, payment } = score;
+  const base = score.base!;
+  const asEast = seat === 'east' ? ', as East' : '';
+  const steps: string[] = [];
+  if (yakuman > 0) {
+    steps.push(`${yakuman > 1 ? `${yakuman} yakuman` : 'Yakuman'}${asEast}: ${withComma(worth)}`);
+  } else if (han >= 5) {
+    steps.push(`${capital(limit!)}, ${han} han${asEast}: ${withComma(worth)}`);
+  } else {
+    const doubled = fu!.total * 2 ** (2 + han);
+    const times = ronShare(seat);
+    steps.push(
+      `${fu!.total} fu doubled ${2 + han} times: ${withComma(doubled)}` +
+        (limit ? `, mangan caps it at ${withComma(base)}` : ''),
+      `${times} times that${asEast}: ${rounded(times * base, worth, withComma)}`,
+    );
+  }
+  if (payment.fromDiscarder !== undefined) return steps;
+  if (payment.fromEast === undefined) {
+    // A third is seldom a whole number, so only what it comes to is given.
+    return worth === payment.total ? steps : [...steps, `Each pays a third, rounded up to ${withComma(payment.each)}`];
+  }
+  const shares = [
+    ['East pays half', worth / 2, payment.fromEast],
+    ['Others pay a quarter', worth / 4, payment.each],
+  ] as const;
+  return [
+    ...steps,
+    ...shares
+      .filter(([, exact, paid]) => exact !== paid)
+      .map(([who, exact, paid]) => `${who}: ${rounded(exact, paid, withComma)}`),
+  ];
+}
 
 /** How fu and han became the payment, a sum to a step. Not for a hand without a yaku. */
 export function explainPayment(
@@ -206,7 +262,7 @@ export function explainPayment(
   if (yakuman > 0) {
     first = yakuman > 1 ? `${yakuman} yakuman: ${base}` : `Yakuman: ${base}`;
   } else if (han >= 5) {
-    first = `${limit!.replace(/^./, (c) => c.toUpperCase())}, ${han} han: ${base}`;
+    first = `${capital(limit!)}, ${han} han: ${base}`;
   } else {
     const doubled = fu!.total * 2 ** (2 + han);
     first =

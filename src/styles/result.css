@@ -197,7 +197,7 @@
   }
 }
 
-/* How fu and han become points, in the order it is worked. */
+/* What the hand is worth, then how fu and han came to it, in the order it is worked. */
 .working {
   display: flex;
   flex-direction: column;
@@ -220,9 +220,14 @@
   scroll-margin-bottom: var(--space-4);
 }
 
+/* And above the points, which the page never follows a line past. */
+.working .points-paid {
+  scroll-margin-top: var(--space-2);
+}
+
 /* Below the last, room for the review and the buttons, where the screen has it. */
 @media (min-height: 40rem) {
-  .working .points-paid {
+  .working__steps li:last-child {
     scroll-margin-bottom: 16rem;
   }
 }
@@ -252,22 +257,6 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  text-wrap: balance;
-}
-
-/* Two equal halves, so the pair of payments sits square over the total. */
-.points-paid__split {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-4);
-  width: min(100%, 20rem);
-}
-
-.points-paid__split p {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  line-height: 1.25;
   text-wrap: balance;
 }
 

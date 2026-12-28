@@ -18,6 +18,7 @@ import {
   type Wind,
 } from '../rules';
 import { FuAnswer } from './FuWorking';
+import { PointsPaid } from './PointsPaid';
 import { Review } from './Review';
 import { ReviewSummary } from './ReviewSummary';
 
@@ -75,19 +76,7 @@ function Scoring({
   const withFu = score.base !== undefined;
   return (
     <>
-      {/* What the hand is worth, then who pays it. */}
-      {!withFu && (
-        <div className="points-paid">
-          <p>
-            <strong>{score.payment.total.toLocaleString('en')}</strong> points
-          </p>
-          <p>
-            {win.from
-              ? 'By Ron: the discarder pays it all'
-              : `By Tsumo: the other three pay ${score.payment.each.toLocaleString('en')} each`}
-          </p>
-        </div>
-      )}
+      {!withFu && <PointsPaid score={score} from={win.from} />}
       <table className="yaku" aria-label="Yaku">
         <tbody>
           {rows.map((row, index) => (

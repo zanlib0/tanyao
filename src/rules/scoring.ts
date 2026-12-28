@@ -1,6 +1,6 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
 import { calledTiles, waitOf, winReadings, type HandKinds, type WinReading } from './analysis';
-import { basePoints, countFu, pairValues, paymentFor, ronPaymentFor, type Fu, type Limit, type Payment } from './fu';
+import { basePoints, countFu, pairValues, paymentFor, ronPaymentFor, worthOf, type Fu, type Limit, type Payment } from './fu';
 import { ROUND_WIND, type LevelConfig } from './levels';
 import {
   doraFromIndicator,
@@ -352,6 +352,8 @@ export interface Score {
   /** With fu: the base points, and the limit that set them, if one did. */
   readonly base?: number;
   readonly limit?: Limit | null;
+  /** What the hand takes by Ron. With fu, a self-draw can collect slightly more. */
+  readonly worth: number;
   readonly payment: Payment;
   /** Whether the hand would still have a yaku if won from another player's discard. */
   readonly yakuWithoutSelfDraw: boolean;
@@ -422,7 +424,8 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
   if (level.scoring === 'han') {
     // Several yakuman still count as one on the han table.
     const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
-    return { ...scored, han: tableHan, payment: hanPayment(tableHan, context.selfDrawn) };
+    const payment = hanPayment(tableHan, context.selfDrawn);
+    return { ...scored, han: tableHan, worth: pointsForHan(tableHan), payment };
   }
 
   const fu =
@@ -431,13 +434,15 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
       : countFu(win, winningTile, context, yaku.some((found) => found.id === 'pinfu'));
   const { points, limit } = basePoints(fu?.total ?? 0, han, yakuman);
   const pay = context.selfDrawn ? paymentFor : ronPaymentFor;
+  const seat = context.seat ?? 'east';
   return {
     ...scored,
     han: yakuman > 0 ? 0 : han,
     ...(fu && { fu }),
     base: points,
     limit,
-    payment: pay(points, context.seat ?? 'east'),
+    worth: worthOf(points, seat),
+    payment: pay(points, seat),
   };
 }
 

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { explainPayment, windName, type FuLine, type Score, type Wind } from '../rules';
+import { reducedMotion } from '../motion/travel';
+import { explainWorth, type FuLine, type Score, type Wind } from '../rules';
 import { Tile } from '../tiles/Tile';
+import { PointsPaid } from './PointsPaid';
 
 /** A line's place in the order things appear. */
 const at = (order: number) => ({ '--order': order }) as CSSProperties;
@@ -19,6 +21,20 @@ function LineTiles({ tiles }: { tiles: NonNullable<FuLine['tiles']> }) {
       })}
     </span>
   );
+}
+
+/**
+ * Scrolls the page down until `line` shows, but never so far that the points,
+ * which lead the working, leave the top of the screen.
+ */
+function follow(region: HTMLElement, line: Element) {
+  const points = region.querySelector<HTMLElement>('.points-paid')!;
+  // By its place in the region, as it may still be rising into it.
+  const pointsTop = region.getBoundingClientRect().top + points.offsetTop - region.offsetTop;
+  const room = pointsTop - parseFloat(getComputedStyle(points).scrollMarginTop);
+  const lineEnd = line.getBoundingClientRect().bottom + parseFloat(getComputedStyle(line).scrollMarginBottom);
+  const by = Math.min(room, lineEnd - window.innerHeight);
+  if (by > 0) window.scrollTo({ top: window.scrollY + by, behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
 interface Answer {
@@ -40,14 +56,18 @@ export function FuAnswer({ score, seat, from }: Answer) {
 }
 
 /**
- * Built up a line at a time: each fu, then how fu and han become points.
+ * What the hand is worth and who pays it, then how that came about, built up a
+ * line at a time: each fu, then how fu and han become points.
  * A press or a key shows it all at once.
  */
 function FuWorking({ score, seat, from }: Answer) {
   const [shown, setShown] = useState(false);
   const region = useRef<HTMLElement>(null);
   // The button that had focus is gone, so what it asked for takes it.
-  useEffect(() => region.current?.focus({ preventScroll: true }), []);
+  useEffect(() => {
+    region.current!.focus({ preventScroll: true });
+    follow(region.current!, region.current!.querySelector('.points-paid')!);
+  }, []);
   useEffect(() => {
     const show = () => setShown(true);
     const events = ['pointerdown', 'keydown', 'wheel'];
@@ -55,31 +75,31 @@ function FuWorking({ score, seat, from }: Answer) {
     return () => events.forEach((event) => window.removeEventListener(event, show));
   }, []);
 
-  const { fu, payment } = score;
-  const steps = explainPayment(score, seat);
-  const stepStart = fu ? fu.lines.length + 1 : 0;
+  const { fu } = score;
+  const steps = explainWorth(score, seat);
+  // The points come first, and the total of the fu after its lines.
+  const stepStart = fu ? fu.lines.length + 2 : 1;
   return (
     <section
       ref={region}
       tabIndex={-1}
       aria-label="Fu and points"
       className={shown ? 'working working--shown' : 'working'}
-      // The page follows the build-up, so that no line appears below the screen.
+      // The page follows the build-up, as far as the points stay in view.
       onAnimationStart={(event) => {
-        if (!shown) {
-          (event.target as Element).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
+        if (!shown) follow(event.currentTarget, event.target as Element);
       }}
     >
       {/* Keeps its room when done with, so nothing moves under a finger. */}
       <button type="button" className="button button--quiet working__skip" onClick={() => setShown(true)}>
         Skip
       </button>
+      <PointsPaid score={score} from={from} style={at(0)} />
       {fu && (
         <table className="yaku fu" aria-label="Fu">
           <tbody>
             {fu.lines.map((line, index) => (
-              <tr key={index} style={at(index)}>
+              <tr key={index} style={at(1 + index)}>
                 <th scope="row">
                   {line.reason}
                   {line.tiles && <LineTiles tiles={line.tiles} />}
@@ -89,7 +109,7 @@ function FuWorking({ score, seat, from }: Answer) {
             ))}
           </tbody>
           <tfoot>
-            <tr style={at(fu.lines.length)}>
+            <tr style={at(1 + fu.lines.length)}>
               <th scope="row">
                 {fu.total === fu.sum ? 'Total' : `${fu.sum}, rounded up`}
               </th>
@@ -100,36 +120,15 @@ function FuWorking({ score, seat, from }: Answer) {
       )}
       <ol className="working__steps" aria-label="From fu and han to points">
         {steps.map((step, index) => (
-          <li key={step} style={at(stepStart + index)}>
+          <li
+            key={step}
+            style={at(stepStart + index)}
+            onAnimationEnd={index === steps.length - 1 ? () => setShown(true) : undefined}
+          >
             {step}
           </li>
         ))}
       </ol>
-      <div className="points-paid" style={at(stepStart + steps.length)} onAnimationEnd={() => setShown(true)}>
-        {from ? (
-          <>
-            <strong>{payment.total}</strong>
-            <span>from {windName(from)}</span>
-          </>
-        ) : payment.fromEast === undefined ? (
-          <>
-            <strong>{payment.each}</strong>
-            <span>each, {payment.total} total</span>
-          </>
-        ) : (
-          <>
-            <div className="points-paid__split">
-              <p>
-                <strong>{payment.fromEast}</strong> <span>East</span>
-              </p>
-              <p>
-                <strong>{payment.each}</strong> <span>others each</span>
-              </p>
-            </div>
-            <span>{payment.total} total</span>
-          </>
-        )}
-      </div>
     </section>
   );
 }

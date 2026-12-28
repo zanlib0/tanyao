@@ -1,5 +1,6 @@
 import { DrawTable } from '../components/DrawTable';
 import { GuidePage, Section } from '../components/GuidePage';
+import { PayRules } from '../components/PayRules';
 import { PointSticks } from '../components/PointSticks';
 import { SEAT_NAMES } from '../components/Wall';
 import {
@@ -10,6 +11,7 @@ import {
   DEALER_EXAMPLE,
   drawPayments,
   GAME_ROUNDS,
+  MANGAN_BASE,
   paymentFor,
   RIICHI_STICK,
   RIICHI_TILES_LEFT,
@@ -18,6 +20,7 @@ import {
   STARTING_POINTS,
   windAfterPass,
   withCounters,
+  worthOf,
   wrongWinPayment,
 } from '../rules';
 import type { PageProps } from './chapters';
@@ -28,11 +31,10 @@ const amount = (count: number, word: string) => `${points(count)}\u00a0${word}`;
 
 const { fu, han } = DEALER_EXAMPLE;
 const BASE = basePoints(fu, han, 0).points;
-const TSUMO = { south: paymentFor(BASE, 'south'), east: paymentFor(BASE, 'east') };
-const RON = { south: ronPaymentFor(BASE, 'south'), east: ronPaymentFor(BASE, 'east') };
+const WORTH = worthOf(BASE, 'south');
 const COUNTED = {
-  ron: withCounters(RON.south, COUNTERS_EXAMPLE),
-  tsumo: withCounters(TSUMO.south, COUNTERS_EXAMPLE),
+  ron: withCounters(ronPaymentFor(BASE, 'south'), COUNTERS_EXAMPLE),
+  tsumo: withCounters(paymentFor(BASE, 'south'), COUNTERS_EXAMPLE),
 };
 const PER_PLAYER = COUNTER_POINTS / 3;
 const WRONG = { other: wrongWinPayment('south'), east: wrongWinPayment('east') };
@@ -60,55 +62,28 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="East is paid and pays more">
         <p>
-          The dealer, East, is paid about half as much again. When another player wins by Tsumo, East pays
-          double.
-        </p>
-        <p>
-          A hand of {amount(fu, 'fu')} and {amount(han, 'han')}, by Tsumo:
+          A hand is worth about half as much again when East, the dealer, wins it. With {amount(fu, 'fu')} and{' '}
+          {amount(han, 'han')}:
         </p>
         <table className="points points--wide">
           <thead>
             <tr>
               <th scope="col">Winner</th>
-              <th scope="col">East pays</th>
-              <th scope="col">Others each</th>
+              <th scope="col">Worth</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row">South</th>
-              <td>{points(TSUMO.south.fromEast!)}</td>
-              <td>{points(TSUMO.south.each)}</td>
+              <td>{points(WORTH)}</td>
             </tr>
             <tr>
               <th scope="row">East</th>
-              <td>Nothing</td>
-              <td>{points(TSUMO.east.each)}</td>
+              <td>{points(worthOf(BASE, 'east'))}</td>
             </tr>
           </tbody>
         </table>
-        <p>
-          South wins {points(TSUMO.south.total)} in all, East {points(TSUMO.east.total)}.
-        </p>
-        <p>The same hand by Ron:</p>
-        <table className="points points--wide">
-          <thead>
-            <tr>
-              <th scope="col">Winner</th>
-              <th scope="col">Discarder pays</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">South</th>
-              <td>{points(RON.south.total)}</td>
-            </tr>
-            <tr>
-              <th scope="row">East</th>
-              <td>{points(RON.east.total)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <PayRules />
         <p>East pays nothing extra for discarding the winning tile.</p>
       </Section>
 
@@ -147,17 +122,16 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Counters">
         <p>
-          Each counter adds {COUNTER_POINTS} to the next win. By Ron the discarder pays it all; by Tsumo each
-          other player pays{'\u00a0'}
-          {PER_PLAYER}.
+          Each counter adds {COUNTER_POINTS} to the next win: all from the discarder by Ron, or{' '}
+          {amount(PER_PLAYER, 'from')} each player by Tsumo.
         </p>
         <p>East lays a 100-point stick on the table for each. It marks the count and is still East’s.</p>
         <p>
-          With {amount(COUNTERS_EXAMPLE, 'counters')}, South’s {amount(fu, 'fu')}, {amount(han, 'han')} hand:
+          With {amount(COUNTERS_EXAMPLE, 'counters')}, South’s {points(WORTH)} hand:
         </p>
         <ul className="basics__costs">
           <li>
-            Ron: {points(RON.south.total)} + {COUNTERS_EXAMPLE * COUNTER_POINTS} ={' '}
+            Ron: {points(WORTH)} + {COUNTERS_EXAMPLE * COUNTER_POINTS} ={' '}
             {points(COUNTED.ron.total)}
           </li>
           <li>
@@ -221,9 +195,10 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           Ron. The app lets this go. A table does not.
         </p>
         <p>
-          You pay what a 5{'\u00a0'}han hand, a mangan, takes by Tsumo: {amount(WRONG.other.fromEast!, 'to East')} and{' '}
-          {amount(WRONG.other.each, 'to each')} other player. If you are East,{' '}
-          {amount(WRONG.east.each, 'to each')}.
+          You pay the others a mangan, a 5{'\u00a0'}han hand, split as by Tsumo. It is worth{' '}
+          {points(worthOf(MANGAN_BASE, 'south'))}: {amount(WRONG.other.fromEast!, 'to East')} and{' '}
+          {amount(WRONG.other.each, 'to each')} other player. If you are East, it is{' '}
+          {points(worthOf(MANGAN_BASE, 'east'))}: {amount(WRONG.east.each, 'to each')}.
         </p>
         <p>
           Deal the hand again, with the same East and counters. Riichi sticks put down in it go back. The same

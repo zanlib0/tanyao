@@ -471,9 +471,10 @@ test('a yaku stop lists what Riichi adds, Pinfu in full and Thirteen Orphans as 
   }
   const yakuman = section(page, 'Yakuman');
   await expect(yakuman).not.toContainText('14 han');
-  await expect(yakuman).toContainText('32,000 points, or 48,000 to East. By Ron the discarder pays it all');
-  await expect(yakuman).toContainText('East pays 16,000 and the others 8,000, or each pays 16,000 when you are East');
-  await expect(yakuman).toContainText('Two yakuman in one hand pay double');
+  await expect(yakuman).toContainText('worth 32,000 points, or 48,000 as East');
+  // Who pays is for A whole game.
+  await expect(yakuman).not.toContainText(/pays|Tsumo: |16,000/);
+  await expect(yakuman).toContainText('Two yakuman in one hand are worth double');
   const pinfu = section(page, 'Pinfu in full');
   for (const text of ['A closed hand', 'Four sequences', 'not a dragon, your seat wind or the round wind', 'two-sided', 'gap, an edge or the pair']) {
     await expect(pinfu).toContainText(text);
@@ -575,14 +576,18 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await expect(page.locator('main')).toContainText('The app scores each hand on its own');
   await expect(section(page, 'Points')).toContainText('starts with 25,000');
   await expect(section(page, 'East is paid and pays more').getByRole('row')).toHaveText([
-    'WinnerEast paysOthers each',
-    'South2,0001,000',
-    'EastNothing2,000',
-    'WinnerDiscarder pays',
+    'WinnerWorth',
     'South3,900',
     'East5,800',
   ]);
-  await expect(section(page, 'East is paid and pays more')).toContainText('South wins 4,000 in all, East 6,000');
+  for (const rule of [
+    'Ron: the discarder pays it all.',
+    'Tsumo: East pays half and the others a quarter each. When you are East, all three split it equally.',
+    'rounded up to the next 100. So a 3,900 hand collects 4,000: 2,000 from East and 1,000 from each of the others.',
+  ]) {
+    await expect(section(page, 'East is paid and pays more')).toContainText(rule);
+    await expect(page.getByText(rule)).toHaveCount(1);
+  }
   const next = section(page, 'Who deals next');
   await expect(next.getByRole('row')).toHaveText([
     'The handEast nextCounters',
@@ -598,7 +603,7 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
     'North becomes West',
   ]);
   const counters = section(page, 'Counters');
-  await expect(counters).toContainText('adds 300 to the next win');
+  await expect(counters).toContainText('adds 300 to the next win: all from the discarder by Ron, or 100 from each player by Tsumo');
   await expect(counters).toContainText('Ron: 3,900 + 600 = 4,500');
   await expect(counters).toContainText('East pays 2,200 and the others 1,200 each, 4,600 in all');
   const draw = section(page, 'After a draw');
@@ -614,8 +619,8 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await expect(section(page, 'The end of the game')).toContainText('an East round, then a South round');
   await expect(section(page, 'The end of the game')).toContainText('Most points wins');
   const mistakes = section(page, 'Mistakes');
-  await expect(mistakes).toContainText('4,000 to East and 2,000 to each other player');
-  await expect(mistakes).toContainText('If you are East, 4,000 to each');
+  await expect(mistakes).toContainText('worth 8,000: 4,000 to East and 2,000 to each other player');
+  await expect(mistakes).toContainText('If you are East, it is 12,000: 4,000 to each');
   await expect(mistakes).toContainText('you cannot win this hand');
   await expect(section(page, 'Say aloud').getByRole('listitem')).toHaveCount(4);
   await expect(section(page, 'Good manners').getByRole('listitem')).not.toHaveCount(0);

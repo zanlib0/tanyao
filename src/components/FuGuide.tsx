@@ -1,4 +1,5 @@
-import { basePoints, hanRange, LIMITS, paymentFor, ronPaymentFor } from '../rules';
+import { basePoints, hanRange, LIMITS, worthOf } from '../rules';
+import { PayRules } from './PayRules';
 
 /** What adds fu, in the order the result lists it. */
 const LINES: readonly (readonly [what: string, fu: string])[] = [
@@ -20,43 +21,14 @@ const LINES: readonly (readonly [what: string, fu: string])[] = [
   ['Seven Pairs, in all', '25'],
 ];
 
-/** Who pays, and what is paid to a player who is not East and to one who is. */
-interface Paid {
-  readonly payer: string;
-  readonly other: (base: number) => string | number;
-  readonly east: (base: number) => number;
-}
-
-const SELF_DRAW: Paid = {
-  payer: 'East / others',
-  other: (base) => {
-    const { fromEast, each } = paymentFor(base, 'south');
-    return `${fromEast} / ${each}`;
-  },
-  east: (base) => paymentFor(base, 'east').each,
-};
-
-const RON: Paid = {
-  payer: 'Discarder',
-  other: (base) => ronPaymentFor(base, 'south').total,
-  east: (base) => ronPaymentFor(base, 'east').total,
-};
-
-function Payments({
-  label,
-  rows,
-  paid,
-}: {
-  label: string;
-  rows: readonly [string, number][];
-  paid: Paid;
-}) {
+/** What each hand is worth, to a player who is not East and to one who is. */
+function Worth({ label, rows }: { label: string; rows: readonly [string, number][] }) {
   return (
     <table className="points points--wide">
       <thead>
         <tr>
           <th scope="col">{label}</th>
-          <th scope="col">{paid.payer}</th>
+          <th scope="col">Worth</th>
           <th scope="col">As East</th>
         </tr>
       </thead>
@@ -64,8 +36,8 @@ function Payments({
         {rows.map(([name, base]) => (
           <tr key={name}>
             <th scope="row">{name}</th>
-            <td>{paid.other(base)}</td>
-            <td>{paid.east(base)}</td>
+            <td>{worthOf(base, 'south').toLocaleString('en')}</td>
+            <td>{worthOf(base, 'east').toLocaleString('en')}</td>
           </tr>
         ))}
       </tbody>
@@ -73,7 +45,7 @@ function Payments({
   );
 }
 
-/** Counting fu, and what fu and han pay. */
+/** Counting fu, what fu and han make a hand worth, then who pays it. */
 export function FuGuide() {
   const counted = [30, 40].flatMap((fu) =>
     [1, 2, 3, 4].map((han): [string, number] => [
@@ -103,19 +75,14 @@ export function FuGuide() {
       </section>
       <section>
         <h3>Points</h3>
-        <p>Double the fu twice, then once per han, up to 2000.</p>
-        {(
-          [
-            ['Self-draw', SELF_DRAW],
-            ['Ron', RON],
-          ] as const
-        ).map(([won, paid]) => (
-          <section key={won}>
-            <h4>{won}</h4>
-            <Payments label="Hand" rows={counted} paid={paid} />
-            <Payments label="Limit" rows={limits} paid={paid} />
-          </section>
-        ))}
+        <p>
+          Up to 4 han, double the fu twice, then once per han, up to 2,000. The hand is worth 4 times that, or
+          6 times as East, rounded up to the next 100.
+        </p>
+        <Worth label="Hand" rows={counted} />
+        <p>From 5 han, ignore the fu:</p>
+        <Worth label="Limit" rows={limits} />
+        <PayRules />
       </section>
     </>
   );

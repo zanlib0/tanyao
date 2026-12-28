@@ -221,7 +221,8 @@ export const windAfterPass = (seat: Wind): Wind =>
 export const RIICHI_TILES_LEFT = SEATS.length;
 
 const MANGAN_HAN = 5;
+export const MANGAN_BASE = basePoints(0, MANGAN_HAN, 0).points;
 
 /** What a wrong win costs the player in `seat`: a mangan by self-draw, the other way about. */
 export const wrongWinPayment = (seat: Wind): Payment =>
-  paymentFor(basePoints(0, MANGAN_HAN, 0).points, seat);
+  paymentFor(MANGAN_BASE, seat);

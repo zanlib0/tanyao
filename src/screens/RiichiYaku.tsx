@@ -7,12 +7,11 @@ import {
   formatTiles,
   getLevel,
   parseTiles,
-  paymentFor,
   PINFU_EXAMPLE,
-  ronPaymentFor,
   shapeHelp,
   THIRTEEN_ORPHANS_EXAMPLE,
   usefulKinds,
+  worthOf,
   YAKU_RULES,
   type YakuId,
 } from '../rules';
@@ -28,8 +27,7 @@ const PINFU_WAITS = formatTiles(
 
 /** One yakuman, which fu and han play no part in. */
 const BASE = basePoints(0, 0, 1).points;
-const TSUMO = paymentFor(BASE, 'south');
-const points = (paid: number) => paid.toLocaleString('en');
+const points = (worth: number) => worth.toLocaleString('en');
 
 /** What the one-line explanations leave out at a table. */
 const NOTES: Partial<Record<YakuId, string>> = {
@@ -83,14 +81,10 @@ export function RiichiYaku({ next, onLeave }: PageProps) {
 
       <Section title="Yakuman">
         <p>
-          In Riichi a yakuman has no han. It pays {points(ronPaymentFor(BASE, 'south').total)} points, or{' '}
-          {points(ronPaymentFor(BASE, 'east').total)} to East. By Ron the discarder pays it all.
+          In Riichi a yakuman has no han. It is worth {points(worthOf(BASE, 'south'))} points, or{' '}
+          {points(worthOf(BASE, 'east'))} as East.
         </p>
-        <p>
-          By Tsumo the other three share it: East pays {points(TSUMO.fromEast!)} and the others{' '}
-          {points(TSUMO.each)}, or each pays {points(paymentFor(BASE, 'east').each)} when you are East.
-        </p>
-        <p>Yaku and dora still add nothing. Two yakuman in one hand pay double.</p>
+        <p>Yaku and dora still add nothing. Two yakuman in one hand are worth double.</p>
         <YakuList level={riichi} ids={YAKUMAN} notes={NOTES} open />
       </Section>
 

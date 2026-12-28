@@ -611,6 +611,8 @@ const FU_HAND: FixedDeal = {
 
 const showFu = (page: Page) => page.getByRole('button', { name: 'Show fu', exact: true });
 const working = (page: Page) => page.getByRole('region', { name: 'Fu and points' });
+/** What the hand is worth, and who pays it. */
+const paid = (page: Page) => working(page).locator('.points-paid > p');
 
 /** Everything on the page, shown or only read out. */
 const said = (page: Page) =>
@@ -655,24 +657,27 @@ test.describe('fu in Riichi', () => {
     await expect(fu.getByRole('row', { name: /^Concealed triplet of 9s 8 fu$/ })).toBeVisible();
     await expect(fu.getByRole('row', { name: /^Seat wind pair 2 fu$/ })).toBeVisible();
     await expect(fu.getByRole('row', { name: /^32, rounded up 40 fu$/ })).toBeVisible();
-    // Menzen Tsumo, Riichi and Ippatsu at 40 fu: 1280 base.
+    // Menzen Tsumo, Riichi and Ippatsu at 40 fu: 1280 four times.
     const steps = page.getByRole('list', { name: 'From fu and han to points' });
-    await expect(steps).toContainText('40 fu doubled 5 times');
-    await expect(steps).toContainText('East pays double: 2560, rounded up to 2600');
-    await expect(page.getByText('5200 total')).toBeVisible();
+    await expect(steps).toHaveText('40 fu doubled 5 times: 1,2804 times that: 5,120, rounded up to 5,200');
+    await expect(paid(page)).toHaveText(['5,200 points', 'By Tsumo: East pays 2,600, the others 1,300 each']);
+    // The worth leads, above how it came about.
+    expect((await paid(page).last().boundingBox())!.y).toBeLessThan((await fu.boundingBox())!.y);
     await fits(page);
   });
 
-  const HANDS: [what: string, fixed: FixedDeal, turns: number, paid: string][] = [
-    ['below 5 han', FU_HAND, 2, '1500 total'],
+  const HANDS: [what: string, fixed: FixedDeal, turns: number, worth: string, pays: string][] = [
+    // Worth 1,300, though the payments come to 1,500.
+    ['below 5 han', FU_HAND, 2, '1,300', 'East pays 700, the others 400 each'],
     // Chinitsu, Ittsu and Menzen Tsumo.
-    ['at 5 han or more', { seat: 'south', hand: '1234567899m55m7m', draws: '1z8m' }, 1, '16000 total'],
-    ['a yakuman', { seat: 'south', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '32000 total'],
+    ['at 5 han or more', { seat: 'south', hand: '1234567899m55m7m', draws: '1z8m' }, 1, '16,000', 'East pays 8,000, the others 4,000 each'],
+    ['a yakuman', { seat: 'south', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '32,000', 'East pays 16,000, the others 8,000 each'],
+    ['a yakuman as East', { seat: 'east', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '48,000', 'the other three pay 16,000 each'],
   ];
 
   test('the button is the same on every win, and nothing gives the answer away', async ({ page }) => {
     const looks: string[] = [];
-    for (const [what, fixed, turns, paid] of HANDS) {
+    for (const [what, fixed, turns, worth, pays] of HANDS) {
       await test.step(what, async () => {
         await dealWith(page, 'riichi', fixed);
         for (let turn = 0; turn < turns; turn++) await drawn(page).click();
@@ -689,7 +694,9 @@ test.describe('fu in Riichi', () => {
           /\bfu\b|points|pays?\b|each|mangan|haneman|baiman|\d+ total|\d{3,}(?!%)/i,
         );
         await showFu(page).click();
-        await expect(working(page)).toContainText(paid);
+        await expect(paid(page)).toHaveText([`${worth} points`, `By Tsumo: ${pays}`]);
+        // No base points or total beside them.
+        if (what.startsWith('a yakuman')) await expect(working(page)).not.toContainText(/8000|total/);
       });
     }
     expect(new Set(looks).size).toBe(1);
@@ -744,7 +751,31 @@ test.describe('fu in Riichi', () => {
     await page.getByRole('button', { name: 'Guide' }).click();
     const guide = page.getByRole('dialog', { name: 'Riichi guide' });
     await expect(guide.getByRole('heading', { name: 'Fu', exact: true })).toBeVisible();
-    await expect(guide.getByRole('row', { name: '30 fu, 2 han 1000 / 500 1000' })).toBeVisible();
+    await expect(guide.getByRole('row', { name: '30 fu, 2 han 2,000 2,900' })).toBeVisible();
+    // Each rule is above the table it holds for, and gives the amounts in it.
+    const table = (label: string) => guide.getByRole('table').filter({ has: page.getByRole('columnheader', { name: label, exact: true }) });
+    const above = (label: string) => table(label).locator('xpath=preceding-sibling::p[1]');
+    await expect(above('Hand')).toHaveText(
+      'Up to 4 han, double the fu twice, then once per han, up to 2,000. The hand is worth 4 times that, or 6 times as East, rounded up to the next 100.',
+    );
+    const rows = await table('Hand').locator('tbody tr').allInnerTexts();
+    expect(rows).toHaveLength(8);
+    for (const row of rows) {
+      const [fu, han, worth, asEast] = row.replaceAll(',', '').match(/\d+/g)!.map(Number);
+      const sum = Math.min(fu! * 2 ** (2 + han!), 2000);
+      expect([worth, asEast], row).toEqual([4, 6].map((times) => Math.ceil((times * sum) / 100) * 100));
+    }
+    await expect(above('Limit')).toHaveText('From 5 han, ignore the fu:');
+    await expect(table('Limit').locator('tbody tr')).toHaveText([
+      'Mangan, 5 han8,00012,000',
+      'Haneman, 6–7 han12,00018,000',
+      'Baiman, 8–10 han16,00024,000',
+      'Sanbaiman, 11–12 han24,00036,000',
+      'Yakuman, 13+ han32,00048,000',
+    ]);
+    for (const rule of ['Ron: the discarder pays it all.', 'East pays half and the others a quarter each.', 'a 3,900 hand collects 4,000']) {
+      await expect(guide.getByText(rule)).toHaveCount(1);
+    }
     await fits(page);
   });
 
@@ -823,7 +854,7 @@ test.describe('small screens', () => {
     await drawn(page).click();
     await win(page).click();
     await showFu(page).click();
-    await expect(page.locator('.working .points-paid')).toBeInViewport({ timeout: 10_000 });
+    await expect(page.locator('.working__steps li').last()).toBeInViewport({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Review' })).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
     // Left alone to its end, the working has nothing left to skip.
@@ -833,7 +864,43 @@ test.describe('small screens', () => {
         Promise.allSettled(node.getAnimations({ subtree: true }).map((one) => one.finished)),
       );
     await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+    await expect(page.locator('.working .points-paid')).toBeInViewport({ ratio: 1 });
   });
+
+  /** So much fu that its working is longer than any of the screens. */
+  const LONG_FU: FixedDeal = {
+    seat: 'south',
+    hand: '111m999p222s55z57s',
+    draws: '1z6s',
+    doraIndicators: '5m',
+    uraIndicators: '5m',
+  };
+
+  for (const size of [{ width: 1280, height: 800 }, phone, onItsSide, { width: 568, height: 320 }]) {
+    for (const [what, fixed, turns] of [['a long', LONG_FU, 1], ['an ordinary', FU_HAND, 2]] as const) {
+      test(`the points of ${what} working stay in view at ${size.width}x${size.height}`, async ({ page }) => {
+        await page.setViewportSize(size);
+        for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+          await page.emulateMedia({ reducedMotion });
+          await dealWith(page, 'riichi', fixed);
+          for (let turn = 0; turn < turns; turn++) await drawn(page).click();
+          await win(page).click();
+          await showFu(page).click();
+          await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0, { timeout: 10_000 });
+          // A smooth scroll can outlast the last line.
+          await page.evaluate(async () => {
+            for (let at = -1; at !== window.scrollY; ) {
+              at = window.scrollY;
+              await new Promise((done) => setTimeout(done, 150));
+            }
+          });
+          const points = (await page.locator('.working .points-paid').boundingBox())!;
+          expect(points.y, reducedMotion).toBeGreaterThanOrEqual(0);
+          expect(points.y + points.height, reducedMotion).toBeLessThanOrEqual(size.height);
+        }
+      });
+    }
+  }
 });
 
 test('a double press on "Play again" discards nothing from the new hand', async ({ page }) => {

@@ -1,6 +1,6 @@
 /** Fu, section 5 of issue #1. Expected values are worked from the requirements. */
 import { describe, expect, test } from 'vitest';
-import { basePoints, explainPayment, paymentFor } from './fu';
+import { basePoints, explainPayment, explainWorth, paymentFor, roundUp, worthOf } from './fu';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { scoreHand, YAKU_RULES, type WinContext, type YakuTable } from './scoring';
@@ -226,5 +226,50 @@ describe('the payment in words', () => {
       'Baiman, 8 han',
     );
     expect(words('south', '111z222z333z444z99p', '9p')).toContain('2 yakuman');
+  });
+});
+
+describe('what a hand is worth', () => {
+  const steps = (seat: Wind, ...[hand, tile, context]: Parameters<typeof score>) =>
+    explainWorth(score(hand, tile, { ...context, seat }), seat);
+
+  test('is the Ron amount, by self-draw too', () => {
+    const mangan = ['234m567m111s444p88s', '2m', { doraIndicators: ['3p'] }] as const;
+    expect(score(mangan[0], mangan[1], { ...mangan[2], seat: 'south' }).worth).toBe(8000);
+    expect(score(mangan[0], mangan[1], { ...mangan[2], seat: 'east' }).worth).toBe(12000);
+    expect(score(THIRTY, '2m', { seat: 'south' })).toMatchObject({ worth: 2000, payment: { total: 2000 } });
+    expect(score(THIRTY, '2m', { seat: 'south', selfDrawn: false }).worth).toBe(
+      score(THIRTY, '2m', { seat: 'south', selfDrawn: false }).payment.total,
+    );
+  });
+
+  test('is what a self-draw splits: half and two quarters, or thirds for East, each rounded up', () => {
+    for (const fu of [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110]) {
+      for (let han = 1; han <= 13; han++) {
+        const base = basePoints(fu, han, 0).points;
+        const worth = worthOf(base, 'south');
+        expect(paymentFor(base, 'south')).toMatchObject({ fromEast: roundUp(worth / 2), each: roundUp(worth / 4) });
+        expect(paymentFor(base, 'east').each).toBe(roundUp(worthOf(base, 'east') / 3));
+      }
+    }
+  });
+
+  test('in words: the worth, then only the shares that are rounded up', () => {
+    expect(steps('south', THIRTY, '2m')).toEqual(['30 fu doubled 4 times: 480', '4 times that: 1,920, rounded up to 2,000']);
+    expect(steps('east', THIRTY, '2m')).toEqual([
+      '30 fu doubled 4 times: 480',
+      '6 times that, as East: 2,880, rounded up to 2,900',
+      'Each pays a third, rounded up to 1,000',
+    ]);
+    // One dora more: 3,900, of which 4,000 is collected.
+    expect(steps('south', THIRTY, '2m', { doraIndicators: ['1m'] }).slice(2)).toEqual([
+      'East pays half: 1,950, rounded up to 2,000',
+      'Others pay a quarter: 975, rounded up to 1,000',
+    ]);
+  });
+
+  test('in words: a limit and a yakuman are the worth at once', () => {
+    expect(steps('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] })).toEqual(['Baiman, 8 han: 16,000']);
+    expect(steps('east', '111z222z333z444z99p', '9p')).toEqual(['2 yakuman, as East: 96,000']);
   });
 });

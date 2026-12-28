@@ -51,8 +51,8 @@ test('the result names the seat, marks the tile and works out the fu', async ({ 
   await page.getByRole('button', { name: 'Show fu', exact: true }).click();
   await expect(page.getByRole('table', { name: 'Fu' }).getByRole('row', { name: 'Pinfu by Ron 30 fu' })).toBeVisible();
   const working = page.getByRole('region', { name: 'Fu and points' });
-  await expect(working).toContainText('Discarder pays 4 times: 1920, rounded up to 2000');
-  await expect(working.locator('.points-paid')).toHaveText('2000from North');
+  await expect(working).toContainText('4 times that: 1,920, rounded up to 2,000');
+  await expect(working.locator('.points-paid > p')).toHaveText(['2,000 points', 'By Ron: North pays it all']);
   await fits(page);
 });
 
@@ -271,7 +271,7 @@ test('the guide explains Ron and furiten, where there are opponents', async ({ p
   await expect(guide.getByRole('heading', { name: 'Ron', exact: true }).first()).toBeVisible();
   await expect(guide.getByText('needs a yaku')).toBeVisible();
   await expect(guide.getByRole('heading', { name: 'Furiten' })).toBeVisible();
-  await expect(guide.getByRole('row', { name: '30 fu, 2 han 2000 2900' })).toBeVisible();
+  await expect(guide.getByRole('row', { name: '30 fu, 2 han 2,000 2,900' })).toBeVisible();
   await fits(page);
 
   await page.goto('./?level=junior&seed=1');
