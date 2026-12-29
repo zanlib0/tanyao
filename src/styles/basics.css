@@ -774,3 +774,17 @@
   align-items: center;
   gap: var(--space-4);
 }
+
+/* The example hand in one row: fourteen tiles, the gaps between its groups and the 1px within them. */
+.scoring .reveal {
+  --tile-width: min(2.3rem, (var(--column) - 10px) / 15.8);
+}
+
+.scoring .yaku {
+  justify-self: center;
+}
+
+/* Read, not revealed. */
+.scoring .yaku :is(th, td) {
+  animation: none;
+}

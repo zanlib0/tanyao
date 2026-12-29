@@ -73,7 +73,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await look('memory drill done');
   await button(page, 'Levels').click();
 
-  for (const name of ['Counting fu', 'From fu to points']) {
+  for (const name of ['Scoring a hand', 'Counting fu', 'From fu to points']) {
     await button(page, name).click();
     await look(name);
     await button(page, 'Levels').click();

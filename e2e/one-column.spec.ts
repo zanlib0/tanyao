@@ -14,6 +14,7 @@ const PAGES: readonly { path: string; runs: readonly (readonly [string, number])
   { path: 'tiles', runs: [['.drill__tiles > li', 9]] },
   { path: 'tiles/dragons', runs: [['.drill__tiles > li', 3]] },
   { path: 'tiles/winds', runs: [['.drill__tiles > li', 4]] },
+  { path: 'scoring', runs: [['.basics > section', 5]] },
   { path: 'fu', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
   { path: 'fu/hands', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
   { path: 'fu/points', runs: [['.fu-guide > li', 5], ['.points-guide__charts > table', 2]] },
@@ -68,7 +69,9 @@ for (const [width, height] of SIZES) {
           );
         });
         const broken = [...document.querySelectorAll('main .group')].filter(
-          (group) => new Set([...group.querySelectorAll('.tile')].map((tile) => tile.getBoundingClientRect().top)).size > 1,
+          // The winning tile of a hand in its groups stands proud.
+          (group) =>
+            new Set([...group.querySelectorAll('.tile:not(.reveal .tile--winning)')].map((tile) => tile.getBoundingClientRect().top)).size > 1,
         );
         return {
           scrolls: document.documentElement.scrollWidth > inner,

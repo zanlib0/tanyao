@@ -17,6 +17,7 @@ import { RiichiGame } from './RiichiGame';
 import { RiichiKan } from './RiichiKan';
 import { RiichiTable } from './RiichiTable';
 import { RiichiYaku } from './RiichiYaku';
+import { ScoringHand } from './ScoringHand';
 import { Strategy } from './Strategy';
 
 /** What a guide page is given by the app. */
@@ -122,6 +123,7 @@ const SCORING: Part = {
   name: 'Hand scoring',
   summary: 'Score a hand yourself, without a phone app.',
   chapters: [
+    { id: 'scoring-hand', name: 'Scoring a hand', paths: ['/scoring'], Page: ScoringHand },
     { id: 'fu', name: 'Counting fu', paths: ['/fu', '/fu/hands'], Page: CountingFu },
     { id: 'fu-pieces-drill', name: 'Fu drill', topic: 'pieces', paths: ['/fu/pieces/drill'], drill: tiles('999s'), Page: FuPiecesDrill },
     { id: 'fu-hands-drill', name: 'Fu drill', topic: 'hands', paths: ['/fu/hands/drill'], drill: tiles('234m 55p'), Page: FuHandsDrill },

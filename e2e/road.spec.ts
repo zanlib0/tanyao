@@ -19,7 +19,7 @@ const PARTS = {
   Junior: ['Tiles: dragons', 'Memory drill: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Hand builder: Junior'],
   Family: ['Playing Family', 'Family yaku', 'Hand builder: Family'],
   Riichi: ['Tiles: winds', 'Memory drill: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
-  'Hand scoring': ['Counting fu', 'Fu drill: pieces', 'Fu drill: hands', 'From fu to points', 'Points drill'],
+  'Hand scoring': ['Scoring a hand', 'Counting fu', 'Fu drill: pieces', 'Fu drill: hands', 'From fu to points', 'Points drill'],
 };
 const ALL = Object.values(PARTS).flat();
 

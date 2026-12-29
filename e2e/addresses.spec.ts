@@ -28,6 +28,7 @@ const PAGES = [
   { path: '/riichi/yaku', title: 'Riichi yaku', opener: 'Riichi yaku' },
   { path: '/riichi/game', title: 'A whole game', opener: 'A whole game' },
   { path: '/strategy', title: 'Strategy', opener: 'Strategy: optional' },
+  { path: '/scoring', title: 'Scoring a hand', opener: 'Scoring a hand' },
   { path: '/fu', title: 'Counting fu', opener: 'Counting fu' },
   { path: '/fu/pieces/drill', title: 'Fu drill', opener: 'Fu drill: pieces' },
   { path: '/fu/hands/drill', title: 'Fu drill', opener: 'Fu drill: hands' },

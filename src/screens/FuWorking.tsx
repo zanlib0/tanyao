@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { reducedMotion } from '../motion/travel';
-import { explainWorth, type FuLine, type Score, type Wind } from '../rules';
+import { explainWorth, type Fu, type FuLine, type Score, type Wind } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { PointsPaid } from './PointsPaid';
 
@@ -20,6 +20,31 @@ function LineTiles({ tiles }: { tiles: NonNullable<FuLine['tiles']> }) {
         );
       })}
     </span>
+  );
+}
+
+/** Each fu with its reason and tiles, then the total, a line at a time where the lines are built up. */
+export function FuTable({ fu }: { fu: Fu }) {
+  return (
+    <table className="yaku fu" aria-label="Fu">
+      <tbody>
+        {fu.lines.map((line, index) => (
+          <tr key={index} style={at(1 + index)}>
+            <th scope="row">
+              {line.reason}
+              {line.tiles && <LineTiles tiles={line.tiles} />}
+            </th>
+            <td>{line.fu} fu</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr style={at(1 + fu.lines.length)}>
+          <th scope="row">{fu.total === fu.sum ? 'Total' : `${fu.sum}, rounded up`}</th>
+          <td>{fu.total} fu</td>
+        </tr>
+      </tfoot>
+    </table>
   );
 }
 
@@ -95,29 +120,7 @@ function FuWorking({ score, seat, from }: Answer) {
         Skip
       </button>
       <PointsPaid score={score} from={from} style={at(0)} />
-      {fu && (
-        <table className="yaku fu" aria-label="Fu">
-          <tbody>
-            {fu.lines.map((line, index) => (
-              <tr key={index} style={at(1 + index)}>
-                <th scope="row">
-                  {line.reason}
-                  {line.tiles && <LineTiles tiles={line.tiles} />}
-                </th>
-                <td>{line.fu} fu</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr style={at(1 + fu.lines.length)}>
-              <th scope="row">
-                {fu.total === fu.sum ? 'Total' : `${fu.sum}, rounded up`}
-              </th>
-              <td>{fu.total} fu</td>
-            </tr>
-          </tfoot>
-        </table>
-      )}
+      {fu && <FuTable fu={fu} />}
       <ol className="working__steps" aria-label="From fu and han to points">
         {steps.map((step, index) => (
           <li

@@ -22,6 +22,7 @@ export * from './reference';
 export * from './review';
 export * from './round';
 export * from './scoring';
+export * from './scoringExample';
 export * from './strategy';
 export * from './tablePlay';
 export * from './tiles';
