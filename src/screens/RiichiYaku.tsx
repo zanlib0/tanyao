@@ -34,7 +34,6 @@ const NOTES: Partial<Record<YakuId, string>> = {
   'yakuhai-seat-wind': 'This one is South’s. For East, an East triplet is both winds: 2 han.',
   'yakuhai-round-wind': 'This one is for an East round.',
   sankantsu: 'Each Kan counts as one of your four groups.',
-  chiihou: 'By Tsumo only. Any Pon, Chii or Kan before it, by anyone, rules it out.',
   'kokushi-musou': 'By Tsumo or Ron, on any of its tiles.',
   shousuushii: 'With a fourth group of any kind.',
   daisuushii: 'With any pair. Replaces Four Little Winds.',

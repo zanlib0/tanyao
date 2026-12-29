@@ -154,6 +154,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
   },
   chiihou: {
     explanation: 'Win on the first draw, not as East.',
+    noWinds: 'Win on your first draw, not as dealer.',
     example: '123m 456m 789p 555s 44m',
   },
   'kokushi-musou': {
@@ -177,6 +178,9 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '2222m 3333p 4444s 1111z 99p',
   },
 };
+
+/** Yaku that depend on when the win comes, not on what is in the hand. Shown apart from the rest. */
+export const LUCK_YAKU: readonly YakuId[] = ['haitei', 'tenhou', 'chiihou'];
 
 /** An example as a hand: a group of four identical tiles is a closed Kan. */
 export function exampleHand(notation: string): { concealed: TileKind[]; kans: TileKind[] } {

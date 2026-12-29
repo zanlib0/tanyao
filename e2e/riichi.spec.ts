@@ -455,7 +455,6 @@ test('a yaku stop lists what Riichi adds, Pinfu in full and Thirteen Orphans as 
       ['Three Kans 2 han', 'Same when open'],
     ],
     Yakuman: [
-      ['Blessing of Earth', 'Closed only'],
       ['Thirteen Orphans', 'Closed only'],
       ['Four Little Winds', 'Same when open'],
       ['Four Big Winds', 'Same when open'],
@@ -469,6 +468,8 @@ test('a yaku stop lists what Riichi adds, Pinfu in full and Thirteen Orphans as 
       await expect(section(page, part).getByRole('listitem').nth(at)).toContainText(open!);
     }
   }
+  await expect(page.getByRole('main')).toContainText('Riichi adds 4 more, and 5 yakuman.');
+  await expect(page.getByRole('main')).not.toContainText(/Blessing|Luck yaku/);
   const yakuman = section(page, 'Yakuman');
   await expect(yakuman).not.toContainText('14 han');
   await expect(yakuman).toContainText('worth 32,000 points, or 48,000 as East');

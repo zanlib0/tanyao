@@ -67,6 +67,12 @@
   gap: var(--space-2);
 }
 
+.yaku-guide h5 span {
+  margin-left: var(--space-2);
+  color: var(--mist);
+  font-weight: normal;
+}
+
 .yaku-guide + .yaku-guide {
   margin-top: var(--space-4);
 }

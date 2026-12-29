@@ -167,7 +167,6 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
   const expected = {
     Yaku: [
       ['Ippatsu 1 han', 'Closed only'],
-      ['Under the Sea 1 han', 'Same when open'],
       ['After a Kan 1 han', 'Same when open'],
       ['Pure Double Sequence 1 han', 'Closed only'],
       ['Double Riichi 2 han', 'Closed only'],
@@ -179,12 +178,17 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
       ['Twice Pure Double Sequence 3 han', 'Closed only'],
     ],
     Yakuman: [
-      ['Blessing of Heaven 14 han', 'Closed only'],
       ['Four Concealed Triplets 14 han', 'Closed only'],
       ['Big Three Dragons 14 han', 'Same when open'],
       ['All Terminals 14 han', 'Same when open'],
       ['All Green 14 han', 'Same when open'],
       ['Nine Gates 14 han', 'Closed only'],
+    ],
+    'Luck yaku': [
+      ['Under the Sea 1 han', 'Same when open'],
+      ['Under the River 1 han', 'Same when open'],
+      ['Blessing of Heaven 14 han', 'Closed only'],
+      ['Blessing of Earth 14 han', 'Closed only'],
     ],
   };
   for (const [part, list] of Object.entries(expected)) {
@@ -195,11 +199,46 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
   }
   const item = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
   await expect(item('Ippatsu 1 han')).toContainText('Any call breaks it: Pon, Chii or Kan');
-  await expect(item('Under the Sea 1 han')).toContainText('Ron on the last discard is Houtei: also 1 han');
+  await expect(item('Under the River 1 han')).toContainText('Ron on the last discard. The app does not score it.');
+  await expect(item('Blessing of Earth 14 han')).toContainText('not as dealer');
+  await expect(item('Blessing of Earth 14 han')).toContainText('you are always the dealer');
+  const luck = section(page, 'Luck yaku');
+  await expect(luck).toContainText('any winning hand will do');
+  await expect(luck.locator('.tile')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Yaku', 'Yakuman', 'Luck yaku']);
+  await expect(page.getByRole('main')).toContainText('Family adds 10 more, 5 yakuman and the luck yaku.');
+  await expect(page.getByRole('main')).not.toContainText(/houtei/i);
   await expect(item('After a Kan 1 han').getByRole('img', down)).toHaveCount(2);
   await expect(section(page, 'Yakuman')).toContainText('14 han, worth 24,000 points.');
   await expect(section(page, 'Yakuman')).not.toContainText(/discarder|each player/i);
 });
+
+const GUIDES = [
+  ['family', 'Family', ['Under the Sea 1 han', 'Blessing of Heaven Yakuman, 14 han', 'Blessing of Earth Yakuman, 14 han']],
+  ['riichi', 'Riichi', ['Under the Sea 1 han', 'Blessing of Heaven Yakuman', 'Blessing of Earth Yakuman']],
+] as const;
+
+for (const [level, name, luck] of GUIDES) {
+  test(`the ${name} in-game guide groups the luck yaku last, under no han heading`, async ({ page, hasTouch }) => {
+    await page.goto(`/?level=${level}&seed=1`);
+    const open = button(page, 'Guide');
+    await (hasTouch ? open.tap() : open.click());
+    const guide = page.getByRole('dialog', { name: `${name} guide` });
+    const groups = guide.locator('.yaku-guide');
+    await expect(groups.locator('h4').last()).toHaveText('Luck yaku');
+    const group = groups.last();
+    await expect(group.getByRole('heading', { level: 5 })).toHaveText([...luck]);
+    await expect(group).toContainText('Any winning hand will do.');
+    await expect(group.locator('.tile')).toHaveCount(0);
+    await expect(guide).not.toContainText(/under the river|houtei/i);
+    for (const title of ['Under the Sea', 'Blessing of Heaven', 'Blessing of Earth']) {
+      await expect(guide.getByRole('heading', { name: title })).toHaveCount(1);
+    }
+    await group.scrollIntoViewIfNeeded();
+    const width = page.viewportSize()!.width;
+    expect(await guide.evaluate((one) => one.scrollWidth - one.clientWidth), `at ${width}`).toBeLessThanOrEqual(0);
+  });
+}
 
 test('nothing in the chapter speaks of what Family does not have', async ({ page }) => {
   for (const path of PATHS) {

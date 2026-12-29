@@ -39,8 +39,8 @@ test('each level keeps the yaku of the one before and lists none twice', () => {
     expect(new Set(level.yaku).size).toBe(level.yaku.length);
     for (const yaku of LEVELS[i - 1]?.yaku ?? []) expect(level.yaku).toContain(yaku);
   });
-  // Section 4: 3 in Baby; 8 more in Junior; 11 and 6 yakuman more in Family; 10 more with winds.
-  expect(LEVELS.map((level) => level.yaku.length)).toEqual([3, 11, 28, 38]);
+  // Section 4: 3 in Baby; 8 more in Junior; 11 and 7 yakuman more in Family; 9 more with winds.
+  expect(LEVELS.map((level) => level.yaku.length)).toEqual([3, 11, 29, 38]);
 });
 
 test('the dead wall', () => {
