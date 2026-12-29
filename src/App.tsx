@@ -122,9 +122,6 @@ export function App() {
     return (
       <Page
         key={chapter.id}
-        path={path}
-        // Another address of the page takes this one's place, so Back is still the road.
-        onPath={(to) => navigate(to, { replace: true, state: window.history.state })}
         next={next && <NextStop name={stopName(next)} onNext={() => goOn(next)} />}
         onLeave={backToRoad}
       />

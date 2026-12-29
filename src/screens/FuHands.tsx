@@ -95,10 +95,10 @@ function Working({ hand }: { hand: FuHand }) {
 }
 
 /** A round of whole hands, whose total is typed. */
-export function FuHands({ onDone, onLeave }: { onDone: () => void; onLeave: () => void }) {
+export function FuHands({ title, onDone, onLeave }: { title: string; onDone: () => void; onLeave: () => void }) {
   return (
     <TypedRound
-      title="Fu"
+      title={title}
       deal={dealFuHands}
       digits={3}
       answersTo={(hand) => [{ label: 'Total fu', value: countFuHand(hand)!.total }]}

@@ -24,8 +24,7 @@ const amounts = (hand: FuPoints) => paidFor(hand).map(({ points }) => points);
 
 async function openPoints(page: Page) {
   await page.goto('./');
-  await button(page, 'Fu').click();
-  await button(page, 'Points').click();
+  await button(page, 'Points drill').click();
 }
 
 async function type(page: Page, points: readonly number[]) {
@@ -55,8 +54,8 @@ test.beforeEach(({ page }) => {
 });
 
 test('the guide teaches the chart and every rule', async ({ page }) => {
-  await openPoints(page);
-  await expect(button(page, 'Points')).toHaveAttribute('aria-pressed', 'true');
+  await page.goto('./');
+  await button(page, 'From fu to points').click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     '1. Memorise the top row',
     '2. Halving the fu costs one han',
@@ -92,7 +91,6 @@ test('the guide teaches the chart and every rule', async ({ page }) => {
 
 test('every missed question shows its place in the chart and the calculation, and comes back', async ({ page }) => {
   await openPoints(page);
-  await button(page, 'Start').click();
   const missed = new Set<string>();
   for (let remaining = 10; remaining > 0; ) {
     await expect(left(page)).toHaveText(`${remaining} left`);
@@ -128,19 +126,15 @@ test('every missed question shows its place in the chart and the calculation, an
     await page.keyboard.press('Enter');
   }
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
-  await expect(button(page, 'Points')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('10 left');
-  // One step back is the guide and the next is the road, past the finished round.
-  await page.goBack();
-  await expect(button(page, 'Start')).toBeVisible();
+  // Neither round is a step back: the road is.
   await page.goBack();
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
 });
 
 test('only the amount that was wrong is corrected', async ({ page }) => {
   await openPoints(page);
-  await button(page, 'Start').click();
   const [east, others] = amounts(await until(page, split));
   await type(page, [east!, 99]);
   await expect(page.locator('.typed__correct p')).toHaveText([`East ${east}`, `Others ${others}, not 99`]);
@@ -148,7 +142,6 @@ test('only the amount that was wrong is corrected', async ({ page }) => {
 
 test('two amounts by keyboard: moving between them, and correcting one', async ({ page }) => {
   await openPoints(page);
-  await button(page, 'Start').click();
   // Every round has these. From 5 han, an amount can fill the field and leave no room for one digit more.
   const right = amounts(await until(page, (hand) => split(hand) && hand.han < 5));
   const [east, others] = [entry(page, 'East pays'), entry(page, 'Others each')];
@@ -182,7 +175,6 @@ test('two amounts by keyboard: moving between them, and correcting one', async (
 
 test('two amounts with the keys on the screen', async ({ page }) => {
   await openPoints(page);
-  await button(page, 'Start').click();
   await until(page, split);
   const [east, others] = [entry(page, 'East pays'), entry(page, 'Others each')];
   await button(page, '4').click();
@@ -202,7 +194,6 @@ test('two amounts with the keys on the screen', async ({ page }) => {
 
 test('a held Enter does not pass over the second amount or the correction', async ({ page }) => {
   await openPoints(page);
-  await button(page, 'Start').click();
   await until(page, split);
   await page.keyboard.type('4');
   await page.keyboard.down('Enter');
@@ -218,7 +209,6 @@ test('a held Enter does not pass over the second amount or the correction', asyn
 
 test('nothing gives the answer away while a question is open', async ({ page }) => {
   await openPoints(page);
-  await button(page, 'Start').click();
   for (let remaining = 10; remaining > 0; remaining--) {
     await expect(left(page)).toHaveText(`${remaining} left`);
     const right = amounts(await read(page));
@@ -264,7 +254,6 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
     const size = `${width}x${height}`;
     await page.setViewportSize({ width, height });
     expect(await page.evaluate(() => document.documentElement.scrollWidth), size).toBeLessThanOrEqual(width);
-    await button(page, 'Start').click();
     const row = (await entries(page).first().boundingBox())!.y;
     const keys = await button(page, 'OK').boundingBox();
     const missed = new Set<string>();
@@ -329,6 +318,11 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
     }
     await expect(page.getByRole('heading', { name: 'All counted' })).toBeVisible();
     await page.reload();
-    await button(page, 'Points').click();
   }
+});
+
+test('the title of the points guide is not cut from the bar of a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('./fu/points');
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Fu to points')).toBeInViewport({ ratio: 1 });
 });

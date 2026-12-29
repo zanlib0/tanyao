@@ -931,8 +931,7 @@ test('text is set in BIZ UDPGothic, served with the app', async ({ page }) => {
 // Its en dash is so thin that hinting can round it away to a gap: "6 7 han".
 test('a dash in a range of han is drawn', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Fu', exact: true }).click();
-  await page.getByRole('button', { name: 'Points', exact: true }).click();
+  await page.getByRole('button', { name: 'From fu to points', exact: true }).click();
   const cell = page.getByRole('rowheader', { name: '6–7 han' }).first();
   await cell.scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);

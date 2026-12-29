@@ -4,46 +4,6 @@ import { TopBar } from '../components/TopBar';
 import { newSeed } from '../game/session';
 import { askAgain, createRandom, type Random } from '../rules';
 
-/** Something to look over, before a round and again after one. */
-export function DrillIntro({
-  title,
-  done,
-  next,
-  onStart,
-  onLeave,
-  children,
-}: {
-  title: string;
-  /** A round has just been finished. */
-  done: boolean;
-  /** The way on: at the end, or first once a round is done. */
-  next: ReactNode;
-  onStart: () => void;
-  onLeave: () => void;
-  children: ReactNode;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    heading.current!.focus({ preventScroll: true });
-  }, []);
-
-  return (
-    <>
-      <TopBar pinned title={title} titleRef={heading} onBack={onLeave}>
-        <button type="button" className="button button--primary" onClick={onStart}>
-          {done ? 'Again' : 'Start'}
-        </button>
-      </TopBar>
-      <main className="drill drill--intro">
-        {done && next}
-        {children}
-        {!done && next}
-      </main>
-    </>
-  );
-}
-
 /**
  * A drill with a stop of its own: a round at once, and a short screen once it is over.
  * Neither adds to the browser's history, so Back leaves the drill.
@@ -160,19 +120,15 @@ export function useQuestions<T>(
 export function RoundHead({
   title,
   count,
-  back = 'Back',
   onLeave,
 }: {
   title: string;
   count: number;
-  /** The name of the arrow. */
-  back?: string;
   onLeave: () => void;
 }) {
   return (
     <TopBar
       pinned
-      back={back}
       title={title}
       onBack={onLeave}
       status={
@@ -190,7 +146,6 @@ export function RoundHead({
  */
 export function DrillRound<T>({
   title,
-  back,
   prompt,
   deal,
   answers,
@@ -201,8 +156,6 @@ export function DrillRound<T>({
   onLeave,
 }: {
   title: string;
-  /** The name of the arrow, where it does not lead back to the guide. */
-  back?: string;
   prompt: string;
   deal: (random: Random) => readonly T[];
   answers: readonly DrillAnswer[];
@@ -248,7 +201,7 @@ export function DrillRound<T>({
 
   return (
     <>
-      <RoundHead title={title} back={back} count={count} onLeave={onLeave} />
+      <RoundHead title={title} count={count} onLeave={onLeave} />
       <main className="drill drill--round">
         <div className="drill__question">
           <div className="drill__asked">{show(asked, missed)}</div>

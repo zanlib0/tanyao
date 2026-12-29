@@ -73,16 +73,14 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await look('memory drill done');
   await button(page, 'Levels').click();
 
-  await button(page, 'Fu').click();
-  for (const set of ['Pieces', 'Hands', 'Points']) {
-    if (set !== 'Pieces') {
-      await button(page, 'Fu').click();
-      await button(page, set).click();
-    }
-    await look(`fu drill, ${set}`);
-    await button(page, 'Start').click();
-    await look(`fu drill round, ${set}`);
-    await button(page, 'Back').click();
+  for (const name of ['Counting fu', 'From fu to points']) {
+    await button(page, name).click();
+    await look(name);
+    await button(page, 'Levels').click();
+  }
+  for (const name of ['Fu drill: pieces', 'Fu drill: hands', 'Points drill']) {
+    await button(page, name).click();
+    await look(`${name} round`);
     await button(page, 'Levels').click();
   }
 
@@ -122,7 +120,7 @@ test('the arrow stays put in Riichi too, and nothing overlaps with four Kans', a
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     await page.goto('./');
-    await button(page, 'Fu').click();
+    await button(page, 'Counting fu').click();
     const { arrow } = await bar(page);
     await page.goto('./?level=riichi&seed=1');
     await expect(button(page, 'Levels')).toBeVisible();
@@ -158,7 +156,7 @@ test('the bar stays in view while the basics, the drills and the review scroll',
     await expect(button(page, scroller ? 'Back' : 'Levels')).toBeInViewport({ ratio: 1 });
   };
   await page.goto('./');
-  for (const name of ['Basics', 'Tiles: characters', 'Fu']) {
+  for (const name of ['Basics', 'Tiles: characters', 'Counting fu']) {
     await button(page, name).click();
     await stays(null, name);
     await button(page, 'Levels').click();
@@ -235,13 +233,13 @@ test('a drill round by keyboard: nothing goes under the bar, and the arrow leave
   await expect(road(page)).toBeVisible();
 });
 
-test('going back up a drill guide by keyboard, what is reached comes out from under the bar', async ({ page }) => {
+test('going back up a guide by keyboard, what is reached comes out from under the bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 360 });
   await page.goto('./');
-  for (const [name, stops] of [['Tiles: characters', 0], ['Fu', 4]] as const) {
+  for (const [name, stops] of [['Tiles: characters', 0], ['Counting fu', 8]] as const) {
     await button(page, name).click();
     const { seen, hidden } = await backwards(page);
-    // Start in the bar, and the sets of the fu drill. The guide to tiles has only its way on, at the end.
+    // The steps of the fu chart. The guide to tiles has only its way on, at the end.
     expect(seen.length, name).toBeGreaterThanOrEqual(stops);
     expect(hidden, name).toEqual([]);
     await page.keyboard.press('Enter');

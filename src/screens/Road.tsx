@@ -159,27 +159,36 @@ export function Road({
         )}
       </header>
       <ol className="road" aria-label="Levels">
-        {ROAD.map(({ level, chapters, extras }, step) => (
-          <li key={level.id} className="part">
+        {ROAD.map(({ id, name, summary, level, chapters, extras }, step) => (
+          <li key={id} className="part">
             <h2>
-              <span className="part__number">{level.number}</span> {level.name}
-            </h2>
-            <p id={`level-${level.id}`}>{level.summary}</p>
-            <ol className="part__stops" aria-label={level.name}>
-              {chapters.map(chapterStop)}
-              {stop(
-                level.id,
-                stopName(level.id),
-                'level',
-                () => onPlay(level.id),
+              {level ? (
                 <>
-                  <span className="level__name">
-                    <LevelName id={level.id} />
-                  </span>
-                  <Layout id={level.id} step={step} />
-                </>,
-                { 'aria-describedby': `level-${level.id}`, 'aria-current': level.id === last || undefined },
+                  <span className="part__number">{level.number}</span> {name}
+                </>
+              ) : (
+                <>
+                  {name} <span className="part__optional">optional</span>
+                </>
               )}
+            </h2>
+            <p id={`part-${id}`}>{summary}</p>
+            <ol className="part__stops" aria-label={name}>
+              {chapters.map(chapterStop)}
+              {level &&
+                stop(
+                  level.id,
+                  stopName(level.id),
+                  'level',
+                  () => onPlay(level.id),
+                  <>
+                    <span className="level__name">
+                      <LevelName id={level.id} />
+                    </span>
+                    <Layout id={level.id} step={step} />
+                  </>,
+                  { 'aria-describedby': `part-${level.id}`, 'aria-current': level.id === last || undefined },
+                )}
               {extras.map(chapterStop)}
             </ol>
           </li>

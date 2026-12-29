@@ -1,4 +1,4 @@
-/** The flowchart before the Pieces and Hands of the fu drill, and what its steps explain. */
+/** The flowchart of Counting fu, before the fu drills, and what its steps explain. */
 import { expect, test, type Page } from '@playwright/test';
 
 const STEPS = ['Triplets and Kans', 'A valued pair', 'An awkward wait', 'Pinfu', 'Open hand', 'Self-draw', 'Ron', '+10'];
@@ -31,7 +31,7 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('Pieces and Hands open on the chart, which has every amount with nothing open', async ({ page }) => {
+test('both addresses of Counting fu have the chart, which has every amount with nothing open', async ({ page }) => {
   for (const path of ['./fu', './fu/hands']) {
     await page.goto(path);
     await closed(page);
@@ -200,10 +200,9 @@ test.describe('by touch', () => {
     for (let again = 0; again < 5; again++) {
       await step(page, 'Pinfu').tap();
       await says(page, '“no fu”');
-      await page.getByRole('button', { name: 'Start' }).tap();
+      await page.getByRole('button', { name: 'Next Fu drill: pieces' }).tap();
       await expect(page.getByRole('status')).toHaveText('20 left');
-      await page.getByRole('button', { name: 'Back' }).tap();
-      await expect(step(page, 'Pinfu')).toBeVisible();
+      await page.goto('./fu');
     }
   });
 });

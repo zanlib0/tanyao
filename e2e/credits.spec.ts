@@ -64,7 +64,7 @@ test('the link leads there, and ← and Back return to it, also after a reload',
 
 test('by keyboard: the last thing on the road, and on to the sources', async ({ page }) => {
   await page.goto('./');
-  await button(page, 'Strategy: optional').focus();
+  await button(page, 'Points drill').focus();
   await page.keyboard.press('Tab');
   await expect(link(page)).toBeFocused();
   await page.keyboard.press('Enter');
@@ -87,7 +87,7 @@ for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto('./');
     const place = (await link(page).boundingBox())!;
-    const last = (await button(page, 'Strategy: optional').boundingBox())!;
+    const last = (await button(page, 'Points drill').boundingBox())!;
     expect(place.y).toBeGreaterThanOrEqual(last.y + last.height);
     expect(place.x + place.width).toBeCloseTo(last.x + last.width, 0);
     // Small to see, but not to press.

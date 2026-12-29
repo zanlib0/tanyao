@@ -41,7 +41,10 @@ Every page has an address of its own:
 | `/credits` | the sources Tanyao is based on, linked from the foot of the home screen |
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tiles with their mnemonics: the characters, the dragons, the winds |
 | `/tiles/drill`, `/tiles/dragons/drill`, `/tiles/winds/drill` | the memory drill for each |
-| `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
+| `/fu` (or `/fu/hands`) | counting fu |
+| `/fu/pieces/drill`, `/fu/hands/drill` | the fu of one piece, and of a whole hand |
+| `/fu/points` | from fu and han to points |
+| `/fu/points/drill` | the points drill |
 
 The level is `baby`, `junior`, `family` or `riichi`. Any other address shows the
 road.
@@ -84,8 +87,9 @@ requests and on master. The whole `check` runs when a
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`), the credits page it links to (`Credits`), the chapters along it as data
   (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
-  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame` and `Strategy`, built on `components/GuidePage`), the memory drill (in `Drill`, with the guide to the tiles) and the fu drill (which share
-  `DrillParts`; `TypedRound` is a round answered with a number or two), and the
+  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame` and `Strategy`, built on `components/GuidePage`), the memory drill (in `Drill`, with the guide to the tiles) and the guides and drills of
+  Hand scoring (in `FuDrill`; the drills share `DrillParts`, and `TypedRound` is a
+  round answered with a number or two), and the
   table with its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
   the art and the shapes the memory drill and its guide trace over it (`Tracing`).
@@ -93,8 +97,8 @@ requests and on master. The whole `check` runs when a
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
   their hand in (`order`), the URL, what the browser remembers and test walls
   (`session`), what is shown after a discard that was not the best
-  (`useFeedback`), the history entries of the review (`useReviewHistory`)
-  and of a fu drill's round (`useDrillStage`), and the hand kept through a reload
+  (`useFeedback`), the history entries of the review (`useReviewHistory`),
+  and the hand kept through a reload
   (`restore`, written by `address`).
 - `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
   stylesheet takes them from there.
@@ -112,7 +116,8 @@ requests and on master. The whole `check` runs when a
 
 Add an entry to `src/screens/chapters.tsx`, before the level that needs it: its
 id, name, address and page. The road, the address and the way on from the page
-before it all follow. The page is given `next`, the way on to the stop after it,
+before it all follow. The optional Hand scoring part, which has no level, is
+`SCORING` there. The page is given `next`, the way on to the stop after it,
 to put at its end. An optional chapter goes in `EXTRAS` there, after the level:
 nothing leads on to it or from it.
 

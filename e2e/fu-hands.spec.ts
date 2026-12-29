@@ -69,8 +69,7 @@ async function count(page: Page): Promise<FuHandCount & { kans: number; calls: n
 
 async function openHands(page: Page) {
   await page.goto('./');
-  await button(page, 'Fu').click();
-  await button(page, 'Hands').click();
+  await button(page, 'Fu drill: hands').click();
 }
 
 async function press(page: Page, total: number) {
@@ -87,20 +86,15 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('Hands opens without playing Pieces, and says what is asked', async ({ page }) => {
+test('the drill opens on its first hand, from the road', async ({ page }) => {
   await openHands(page);
-  await expect(button(page, 'Hands')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('The total of a winning hand, open or closed.')).toBeVisible();
-  await expect(page.getByText(/with Riichi/)).toHaveCount(0);
-  await expect(page.locator('.fu-chart')).toBeVisible();
-  await button(page, 'Start').click();
   await expect(left(page)).toHaveText('10 left');
   await expect(hand(page)).toBeVisible();
+  await expect(page.locator('.fu-chart')).toHaveCount(0);
 });
 
 test('a missed hand is shown in its groups with every line, and comes back', async ({ page }) => {
   await openHands(page);
-  await button(page, 'Start').click();
   const first = await hand(page).innerHTML();
   const { total, sum, lines, groups } = await count(page);
   await press(page, WRONG);
@@ -129,14 +123,12 @@ test('a missed hand is shown in its groups with every line, and comes back', asy
   }
   expect(returned).toBe(true);
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
-  await expect(button(page, 'Hands')).toHaveAttribute('aria-pressed', 'true');
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('10 left');
 });
 
 test('open hands lie with their groups apart, and every line is shown after a miss', async ({ page }) => {
   await openHands(page);
-  await button(page, 'Start').click();
   const seen = new Set<string>();
   let open = 0;
   for (let remaining = 10; remaining > 0; ) {
@@ -176,7 +168,6 @@ test('open hands lie with their groups apart, and every line is shown after a mi
 
 test('the arrow keys walk the whole of an open hand, called groups too', async ({ page }) => {
   await openHands(page);
-  await button(page, 'Start').click();
   while ((await count(page)).calls === 0) await press(page, (await count(page)).total);
   // The face-down tiles of a closed Kan have nothing to say.
   const tiles = hand(page).locator('.tile[tabindex]');
@@ -189,14 +180,7 @@ test('the arrow keys walk the whole of an open hand, called groups too', async (
 
 test('a round by keyboard', async ({ page }) => {
   await page.goto('./');
-  await button(page, 'Fu').focus();
-  await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab'); // Start
-  await page.keyboard.press('Tab'); // Pieces
-  await page.keyboard.press('Tab');
-  await expect(button(page, 'Hands')).toBeFocused();
-  await page.keyboard.press('Enter');
-  await button(page, 'Start').focus();
+  await button(page, 'Fu drill: hands').focus();
   await page.keyboard.press('Enter');
 
   await expect(entry(page)).toBeFocused();
@@ -222,7 +206,6 @@ test('a round by keyboard', async ({ page }) => {
 
 test('typing works from anywhere, and beside the keys on the screen', async ({ page }) => {
   await openHands(page);
-  await button(page, 'Start').click();
   // The page has the focus, as after a press on the cloth.
   await entry(page).evaluate((element) => element.blur());
   await page.keyboard.type('12');
@@ -237,7 +220,6 @@ test('typing works from anywhere, and beside the keys on the screen', async ({ p
 
 test('a double press on OK neither skips the correction nor takes the focus from Continue', async ({ page }) => {
   await openHands(page);
-  await button(page, 'Start').click();
   await button(page, '1').click();
   const first = await hand(page).innerHTML();
   await button(page, 'OK').dblclick();
@@ -250,7 +232,6 @@ test('a double press on OK neither skips the correction nor takes the focus from
 
 test('nothing gives the answer away while a question is open', async ({ page }) => {
   await openHands(page);
-  await button(page, 'Start').click();
   for (let remaining = 10; remaining > 0; remaining--) {
     await expect(left(page)).toHaveText(`${remaining} left`);
     const { total, kans, calls } = await count(page);
@@ -311,7 +292,6 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
   for (const [width, height] of SIZES) {
     const size = `${width}x${height}`;
     await page.setViewportSize({ width, height });
-    await button(page, 'Start').click();
     const place = await entry(page).boundingBox();
     const keys = await button(page, 'OK').boundingBox();
     // Every hand is missed when first asked, then answered.
@@ -383,6 +363,5 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
     expect(kans).toContain(3);
     expect(apart).toContain(3);
     await page.reload();
-    await button(page, 'Hands').click();
   }
 });

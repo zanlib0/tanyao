@@ -16,8 +16,8 @@ test('a reload of the road keeps where it was scrolled to', async ({ page }) => 
   await page.goto('./');
   await reload();
   // Also after coming back from a page.
-  await page.getByRole('button', { name: 'Fu', exact: true }).click();
+  await page.getByRole('button', { name: 'Counting fu', exact: true }).click();
   await page.getByRole('button', { name: 'Levels', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Fu', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Counting fu', exact: true })).toBeInViewport({ ratio: 1 });
   await reload();
 });

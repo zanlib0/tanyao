@@ -1,12 +1,7 @@
 /*
- * The fu drill: its guide, the piece being asked, and the whole hand. The rest is
+ * Fu: the guides, the piece being asked, and the whole hand. The rest is
  * the tile drill's and the typed round's.
  */
-.fu-sets {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .fu-piece {
   display: inline-flex;
   gap: calc(var(--tile-width) * 0.3);

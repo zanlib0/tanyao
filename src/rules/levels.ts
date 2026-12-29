@@ -147,7 +147,7 @@ const riichi: LevelConfig = {
   id: 'riichi',
   number: 4,
   name: 'Riichi',
-  summary: 'Winds, fu, Thirteen Orphans and Kan dora.',
+  summary: 'Winds, Thirteen Orphans and Kan dora.',
   kinds: [...SUITED_KINDS, ...WIND_KINDS, ...DRAGON_KINDS],
   thirteenOrphans: true,
   seats: EVERY_SEAT,

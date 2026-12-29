@@ -9,11 +9,14 @@ export function GuidePage({
   title,
   next,
   onLeave,
+  className = 'basics',
   children,
 }: {
   title: string;
   next: ReactNode;
   onLeave: () => void;
+  /** For a page with a layout of its own, without the basics' styles for lists and tiles. */
+  className?: string;
   children: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -25,7 +28,7 @@ export function GuidePage({
   return (
     <>
       <TopBar pinned title={title} titleRef={heading} onBack={onLeave} />
-      <main className="basics">
+      <main className={className}>
         {children}
         {next}
       </main>

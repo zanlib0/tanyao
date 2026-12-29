@@ -34,10 +34,12 @@ async function worth(page: Page): Promise<number> {
   return twoSided ? 0 : 2;
 }
 
+const question = (page: Page) => page.getByRole('heading', { name: 'How much fu?' });
+
 async function openDrill(page: Page) {
   await page.goto('./');
-  await button(page, 'Fu').click();
-  await expect(page.getByRole('heading', { name: 'Fu', level: 1 })).toBeFocused();
+  await button(page, 'Fu drill: pieces').click();
+  await expect(question(page)).toBeFocused();
 }
 
 test.beforeEach(({ page }) => {
@@ -48,7 +50,6 @@ test.beforeEach(({ page }) => {
 
 test('a missed piece is explained, comes back, and the round ends when all are right', async ({ page }) => {
   await openDrill(page);
-  await button(page, 'Start').click();
   await expect(answers(page)).toHaveText(['0', '2', '4', '8', '16', '32']);
   await expect(left(page)).toHaveText('20 left');
 
@@ -77,7 +78,6 @@ test('a missed piece is explained, comes back, and the round ends when all are r
 
 test('a missed triplet completed by Ron is said not to be concealed', async ({ page }) => {
   await openDrill(page);
-  await button(page, 'Start').click();
   for (let count = 20; !(await asked(page).innerText()).includes('Completed by Ron'); count--) {
     await button(page, String(await worth(page))).click();
     await expect(left(page)).toHaveText(`${count - 1} left`);
@@ -88,11 +88,9 @@ test('a missed triplet completed by Ron is said not to be concealed', async ({ p
 
 test('a round by keyboard, typing each amount', async ({ page }) => {
   await page.goto('./');
-  await button(page, 'Fu').focus();
+  await button(page, 'Fu drill: pieces').focus();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Tab');
-  await expect(button(page, 'Start')).toBeFocused();
-  await page.keyboard.press('Enter');
+  await expect(question(page)).toBeFocused();
 
   // No answer begins with these.
   await page.keyboard.type('579');
@@ -115,7 +113,6 @@ test('a round by keyboard, typing each amount', async ({ page }) => {
 
 test('nothing gives the answer away while a question is open', async ({ page }) => {
   await openDrill(page);
-  await button(page, 'Start').click();
   const main = page.getByRole('main');
   for (let count = 20; count > 0; count--) {
     await expect(left(page)).toHaveText(`${count} left`);
@@ -126,24 +123,6 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
   }
 });
 
-test('the player can go back at any point, and Back and reload keep to the drill', async ({ page }) => {
-  await openDrill(page);
-  await button(page, 'Levels').click();
-  await expect(button(page, 'Fu')).toBeFocused();
-
-  await button(page, 'Fu').click();
-  await button(page, 'Start').click();
-  await button(page, 'Back').click();
-  await button(page, 'Levels').click();
-  await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
-
-  await page.goForward();
-  await page.reload();
-  await expect(button(page, 'Start')).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
-});
-
 test('everything fits, and the answers stay put', async ({ page }) => {
   await page.goto('./');
   for (const [width, height] of [[360, 640], [740, 360], [1280, 720]] as const) {
@@ -151,11 +130,8 @@ test('everything fits, and the answers stay put', async ({ page }) => {
     const fits = async () =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await fits();
-    await button(page, 'Fu').click();
+    await button(page, 'Fu drill: pieces').click();
     await fits();
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await expect(button(page, 'Start')).toBeInViewport({ ratio: 1 });
-    await button(page, 'Start').click();
 
     // Pieces of every sort, with a miss before each right answer.
     const place = await answers(page).first().boundingBox();
@@ -175,14 +151,12 @@ test('everything fits, and the answers stay put', async ({ page }) => {
 });
 
 test('a missed piece and its correction fit side by side on a phone on its side', async ({ page }) => {
-  await page.goto('./');
-  await button(page, 'Fu').click();
+  await page.goto('./fu/pieces/drill');
   const pieceTiles = page.locator('.fu-piece .tile');
   const correction = page.locator('#drill-answer');
   // The narrowest has the least room beside a Kan, the lowest the least under the header.
   for (const [width, height] of [[576, 352], [740, 280], [667, 320]] as const) {
     await page.setViewportSize({ width, height });
-    await button(page, 'Start').click();
     const place = (await answers(page).first().boundingBox())!;
     // Every piece is missed when first asked, the Kans among them, then answered.
     const missed = new Set<string>();
@@ -218,7 +192,6 @@ test('a missed piece and its correction fit side by side on a phone on its side'
 
 test('called triplets and open Kans are asked as they lie, and explained after a miss', async ({ page }) => {
   await openDrill(page);
-  await button(page, 'Start').click();
   const met = new Map<string, string>();
   // A miss comes back later, so each called piece is missed once and then answered.
   for (let remaining = 20; remaining > 0; ) {

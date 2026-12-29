@@ -46,6 +46,11 @@ export function RiichiGame({ next, onLeave }: PageProps) {
     <GuidePage title="A whole game" next={next} onLeave={onLeave}>
       <p>At a table, one hand leads to the next, and the points carry over.</p>
       <p>The app scores each hand on its own: no running score, counters or Riichi sticks.</p>
+      <p>
+        Each hand also has fu, a second number beside its han for how it was built and won, such as 30. Below 5
+        han, the two together set what it is worth.
+      </p>
+      <p>A phone app can count fu for you. To learn it, see Hand scoring at the end of the road.</p>
 
       <Section title="Points">
         <p>Everyone starts with {points(STARTING_POINTS)}.</p>

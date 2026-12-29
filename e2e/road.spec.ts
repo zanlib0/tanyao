@@ -1,6 +1,6 @@
 /** The home screen: a road through the chapters and the levels. */
 import { expect, test, type Page } from '@playwright/test';
-import { answerDrill } from './answerDrill';
+import { answerDrill, answerTyped } from './answerDrill';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const road = (page: Page) => page.getByRole('list', { name: 'Levels' });
@@ -18,7 +18,8 @@ const PARTS = {
   Baby: ['Basics', 'Tiles: characters', 'Memory drill: characters', 'Playing Baby', 'Tile efficiency', 'Hand builder: Baby'],
   Junior: ['Tiles: dragons', 'Memory drill: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Hand builder: Junior'],
   Family: ['Playing Family', 'Family yaku', 'Hand builder: Family'],
-  Riichi: ['Tiles: winds', 'Memory drill: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
+  Riichi: ['Tiles: winds', 'Memory drill: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
+  'Hand scoring': ['Counting fu', 'Fu drill: pieces', 'Fu drill: hands', 'From fu to points', 'Points drill'],
 };
 const ALL = Object.values(PARTS).flat();
 
@@ -28,9 +29,11 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('one road in four parts, each with its stops in order and its level last', async ({ page }) => {
+test('one road in four parts, each with its stops in order and its level last, then Hand scoring', async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['1 Baby', '2 Junior', '3 Family', '4 Riichi']);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['1 Baby', '2 Junior', '3 Family', '4 Riichi', 'Hand scoring optional']);
+  await expect(page.getByText('Score a hand yourself, without a phone app.')).toBeVisible();
+  await expect(stop(page, 'Hand builder: Riichi')).toHaveAccessibleDescription('Winds, Thirteen Orphans and Kan dora.');
   for (const [part, expected] of Object.entries(PARTS)) {
     const found = page.getByRole('list', { name: part, exact: true }).getByRole('button');
     await expect(found).toHaveCount(expected.length);
@@ -86,6 +89,11 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
       // Lighter than a level.
       expect(drill.height).toBeLessThan((await look('Hand builder: Baby')).height / 1.5);
     }
+    for (const name of ['Fu drill: pieces', 'Fu drill: hands', 'Points drill']) {
+      const drill = await look(name);
+      expect(drill).toMatchObject({ border: 'dashed', arrows: 0, words: 1 });
+      expect(drill.height).toBeLessThan((await look('Hand builder: Baby')).height / 1.5);
+    }
   });
 }
 
@@ -112,7 +120,7 @@ test('a click on a checkbox ticks or unticks it, opens nothing, and survives a r
   await page.reload();
   expect(await names(page)).toEqual(rest);
   // Opening a ticked stop leaves it ticked.
-  await stop(page, 'Fu').click();
+  await stop(page, 'Counting fu').click();
   await button(page, 'Levels').click();
   expect(await names(page)).toEqual(rest);
 });
@@ -120,9 +128,9 @@ test('a click on a checkbox ticks or unticks it, opens nothing, and survives a r
 test('a ticked stop is marked by a tick, not by colour alone', async ({ page }) => {
   await page.goto('./');
   const tick = (name: string) => box(page, name).locator('~ .stop__marker path');
-  await expect(tick('Fu')).toBeHidden();
-  await box(page, 'Fu').click();
-  await expect(tick('Fu')).toBeVisible();
+  await expect(tick('Counting fu')).toBeHidden();
+  await box(page, 'Counting fu').click();
+  await expect(tick('Counting fu')).toBeVisible();
   await expect(tick('Basics')).toBeHidden();
 });
 
@@ -177,7 +185,7 @@ test('at 360px each checkbox has room of its own to be pressed', async ({ page }
   }
 });
 
-test('each page leads on to the next stop, down to every level', async ({ page }) => {
+test('each page leads on to the next stop, down to every level and through Hand scoring', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('./');
   for (const part of Object.values(PARTS)) {
@@ -189,9 +197,15 @@ test('each page leads on to the next stop, down to every level', async ({ page }
       await expect(button(page, `Next ${next}`)).toHaveCount(0);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       // A drill has its way on once it is done.
-      if (next.startsWith('Memory drill')) await answerDrill(page);
+      if (next.startsWith('Memory drill') || next === 'Fu drill: pieces') await answerDrill(page);
+      if (next === 'Fu drill: hands' || next === 'Points drill') await answerTyped(page);
     }
-    await expect(hand(page)).toBeVisible();
+    if (names.at(-1)!.startsWith('Hand builder')) await expect(hand(page)).toBeVisible();
+    // The optional part has no level, and nothing after its last drill.
+    else {
+      await expect(page.getByRole('heading', { name: 'All counted' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Next / })).toHaveCount(0);
+    }
     // The pages before it are not steps back: the road is, at the stop just left.
     await page.goBack();
     await expect(stop(page, names.at(-1)!)).toBeFocused();
@@ -202,12 +216,11 @@ test('each page leads on to the next stop, down to every level', async ({ page }
 test('part of the way along, ← and Back return to the page just left, not the one opened', async ({ page }) => {
   await page.goto('./');
   for (const back of [() => button(page, 'Levels').click(), () => page.goBack()]) {
-    await stop(page, 'Riichi yaku').click();
-    await button(page, 'Next Fu').click();
-    await button(page, 'Points').click();
+    await stop(page, 'Counting fu').click();
+    await button(page, 'Next Fu drill: pieces').click();
     await back();
-    await expect(stop(page, 'Fu')).toBeFocused();
-    await expect(stop(page, 'Fu')).toBeInViewport({ ratio: 1 });
+    await expect(stop(page, 'Fu drill: pieces')).toBeFocused();
+    await expect(stop(page, 'Fu drill: pieces')).toBeInViewport({ ratio: 1 });
   }
 });
 
@@ -259,6 +272,13 @@ test('a returning player has their last level at the top', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(hand(page)).toBeVisible();
   expect(page.url()).toMatch(/level=riichi&seed=\d+/);
+});
+
+test('a tick put on Fu before it was split stays on Counting fu', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('tanyao.ticked', 'fu'));
+  await page.reload();
+  expect(await names(page)).toEqual(['Counting fu']);
 });
 
 test('what was opened before there were checkboxes is not ticked', async ({ page }) => {
@@ -320,10 +340,10 @@ test('with storage full, ticks, unticks and the last level hold until it can be 
   await current('Hand builder: Baby');
 
   await writable(page);
-  await box(page, 'Fu').click();
+  await box(page, 'Counting fu').click();
   await visit('Hand builder: Family');
   await page.reload();
-  expect(await names(page)).toEqual(['Dora', 'Fu']);
+  expect(await names(page)).toEqual(['Dora', 'Counting fu']);
   await current('Hand builder: Family');
 });
 
@@ -334,12 +354,12 @@ test('two tabs keep each other’s ticks, even while one cannot write', async ({
   await box(page, 'Basics').click();
   await box(other, 'Dora').click();
   await full(page);
-  await box(page, 'Fu').click();
+  await box(page, 'Counting fu').click();
   await box(other, 'Kan').click();
   await writable(page);
   await box(page, 'A whole game').click();
   await other.reload();
-  expect(await names(other)).toEqual(['Basics', 'Dora', 'Kan', 'Fu', 'A whole game']);
+  expect(await names(other)).toEqual(['Basics', 'Dora', 'Kan', 'A whole game', 'Counting fu']);
 });
 
 test('by touch', async ({ page, hasTouch }) => {

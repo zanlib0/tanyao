@@ -35,7 +35,6 @@ export function MemoryDrill({ set, next, onLeave }: { set: DrillSet; next: React
       round={(onDone) => (
         <DrillRound
           title={title}
-          back="Levels"
           prompt="Which tile is this?"
           deal={(random) => shuffle(set.tiles, random)}
           answers={set.tiles.map(({ meaning }, index) => ({ name: meaning, keys: String(index + 1) }))}

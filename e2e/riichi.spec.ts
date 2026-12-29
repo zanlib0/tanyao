@@ -556,7 +556,7 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Next Fu')).toBeFocused();
+  await expect(button(page, 'Next A whole game')).toBeFocused();
 });
 
 test('by touch', async ({ page, hasTouch }) => {
@@ -847,8 +847,8 @@ test('who pays what: the points and the counters travel to the winner, unless mo
   expect((await travelling()).sort()).toEqual(['1,000', '1,000', '2,000', '200', '200', '200']);
 });
 
-test('by keyboard and touch from Fu to a whole game and on to play', async ({ page }) => {
-  await page.goto('/fu');
+test('by keyboard and touch from Riichi yaku to a whole game and on to play', async ({ page }) => {
+  await page.goto('/riichi/yaku');
   await button(page, 'Next A whole game').press('Enter');
   await expect(page.getByRole('heading', { name: 'A whole game', level: 1 })).toBeFocused();
   // The payments come first: three numbers, two pairs of buttons and the one that pays.
@@ -856,4 +856,19 @@ test('by keyboard and touch from Fu to a whole game and on to play', async ({ pa
   await expect(button(page, 'Next Hand builder: Riichi')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
+});
+
+test('A whole game says what fu is before using it, and points to Hand scoring in one line', async ({ page }) => {
+  await page.goto('/riichi/game');
+  const main = page.locator('main');
+  const what =
+    'Each hand also has fu, a second number beside its han for how it was built and won, such as 30. ' +
+    'Below 5 han, the two together set what it is worth.';
+  const pointer = 'A phone app can count fu for you. To learn it, see Hand scoring at the end of the road.';
+  await expect(main.getByText(what)).toBeVisible();
+  await expect(main.getByText(pointer)).toBeVisible();
+  const text = (await main.innerText()).replace(/\s+/g, ' ');
+  // The first fu on the page is the one being explained.
+  expect(text.search(/\bfu\b/i)).toBe(text.indexOf(what) + what.indexOf('fu'));
+  expect(text.match(/Hand scoring/g)).toHaveLength(1);
 });

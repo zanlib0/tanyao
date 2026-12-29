@@ -37,11 +37,11 @@ const uneven = (page: Page) =>
 
 /** Starts the round that this seed deals. */
 async function start(page: Page, path: string, seed: number) {
-  await page.goto(path);
-  await page.evaluate((random) => {
+  // Before the page, whose round is dealt as it opens. The last of these scripts wins.
+  await page.addInitScript((random) => {
     Math.random = () => random;
   }, (seed + 0.5) / 1_000_000);
-  await button(page, 'Start').click();
+  await page.goto(path);
 }
 
 /** What a round of whole hands has to show. */
@@ -93,7 +93,7 @@ test('every hand is level, asked and after a miss', async ({ page }) => {
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     for (const seed of seeds) {
-      await start(page, './fu/hands', seed);
+      await start(page, './fu/hands/drill', seed);
       // What each hand missed comes to.
       const totals = new Map<string, string>();
       for (let remaining = 10; remaining > 0; ) {
@@ -125,7 +125,7 @@ test('every piece is level, asked and after a miss', async ({ page }) => {
   for (const [width, height] of SIZES) {
     await page.setViewportSize({ width, height });
     for (const seed of seeds) {
-      await start(page, './fu', seed);
+      await start(page, './fu/pieces/drill', seed);
       // Each piece is missed, which shows the next; nothing has to be got right.
       for (let asked = 0; asked < 20; asked++) {
         expect.soft(await uneven(page), `${width}px, seed ${seed}, asked`).toEqual([]);

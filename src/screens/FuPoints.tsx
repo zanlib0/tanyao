@@ -157,10 +157,10 @@ function Working({ hand }: { hand: Hand }) {
 }
 
 /** A round of fu and han, whose payment is typed. */
-export function FuPoints({ onDone, onLeave }: { onDone: () => void; onLeave: () => void }) {
+export function FuPoints({ title, onDone, onLeave }: { title: string; onDone: () => void; onLeave: () => void }) {
   return (
     <TypedRound
-      title="Fu"
+      title={title}
       deal={dealFuPoints}
       digits={5}
       answersTo={(hand) => paidFor(hand).map(({ payer, points }) => ({ label: LABELS[payer], value: points }))}
