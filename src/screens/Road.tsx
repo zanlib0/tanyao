@@ -5,7 +5,7 @@ import { FROM_ROAD, rememberTick, tickedStops } from '../game/session';
 import { getLevel, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { CREDITS_PATH } from './Credits';
-import { ROAD, stopName, type Chapter } from './chapters';
+import { LEVEL_KIND, ROAD, stopName, type Chapter } from './chapters';
 
 /** What each level brings, laid out its own way. The winds sit round a table. */
 const LAYOUTS: Record<LevelId, readonly string[]> = {
@@ -40,6 +40,15 @@ function Layout({ id, step }: { id: LevelId; step: number }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** A level's name on two lines, to take less width. */
+function LevelName({ id }: { id: LevelId }) {
+  return (
+    <>
+      <span className="level__kind">{LEVEL_KIND}</span> {getLevel(id).name}
+    </>
   );
 }
 
@@ -138,8 +147,8 @@ export function Road({
         <h1>Tanyao</h1>
         {/* Straight to where a returning player was. */}
         {last && (
-          <button type="button" className="button button--primary" onClick={() => onPlay(last)}>
-            Play {getLevel(last).name}
+          <button type="button" className="button button--primary home__last" onClick={() => onPlay(last)}>
+            <LevelName id={last} />
           </button>
         )}
       </header>
@@ -158,7 +167,9 @@ export function Road({
                 'level',
                 () => onPlay(level.id),
                 <>
-                  <span className="level__name">{stopName(level.id)}</span>
+                  <span className="level__name">
+                    <LevelName id={level.id} />
+                  </span>
                   <Layout id={level.id} step={step} />
                 </>,
                 { 'aria-describedby': `level-${level.id}`, 'aria-current': level.id === last || undefined },

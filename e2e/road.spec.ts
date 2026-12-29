@@ -14,10 +14,10 @@ const names = (page: Page) =>
     .evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')!.replace('Done: ', '')));
 
 const PARTS = {
-  Baby: ['Basics', 'Tiles: characters', 'Playing Baby', 'Tile efficiency', 'Play Baby'],
-  Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
-  Family: ['Playing Family', 'Family yaku', 'Play Family'],
-  Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Play Riichi', 'Strategy: optional'],
+  Baby: ['Basics', 'Tiles: characters', 'Playing Baby', 'Tile efficiency', 'Hand builder: Baby'],
+  Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Hand builder: Junior'],
+  Family: ['Playing Family', 'Family yaku', 'Hand builder: Family'],
+  Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
 };
 const ALL = Object.values(PARTS).flat();
 
@@ -35,7 +35,7 @@ test('one road in four parts, each with its stops in order and its level last', 
     await expect(found).toHaveCount(expected.length);
     for (const [at, name] of expected.entries()) await expect(found.nth(at)).toHaveAccessibleName(name);
   }
-  await expect(stop(page, 'Play Junior')).toHaveAccessibleDescription(/^Dragons/);
+  await expect(stop(page, 'Hand builder: Junior')).toHaveAccessibleDescription(/^Dragons/);
 });
 
 for (const [width, height] of [[360, 740], [740, 360], [1280, 720]] as const) {
@@ -181,6 +181,39 @@ test('part of the way along, ← and Back return to the page just left, not the 
   }
 });
 
+for (const [width, height] of [[360, 740], [1280, 720]] as const) {
+  test(`each level's name and tiles stay within its sign, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    for (const sign of await road(page).locator('.level .stop__sign').all()) {
+      const spill = await sign.evaluate((element) => {
+        const outer = element.getBoundingClientRect();
+        const name = element.querySelector('.level__name')!.getBoundingClientRect();
+        const tiles = [...element.querySelectorAll('.level__tile')].map((tile) => tile.getBoundingClientRect());
+        return [name, ...tiles].filter(
+          (box) => box.left < outer.left || box.right > outer.right || box.top < outer.top || box.bottom > outer.bottom,
+        ).length + tiles.filter((tile) => tile.left < name.right).length;
+      });
+      expect(spill).toBe(0);
+    }
+  });
+}
+
+test('the way to the last level fits beside the title on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('./');
+  const header = page.locator('.home__head');
+  const bare = (await header.boundingBox())!.height;
+  for (const level of ['Baby', 'Junior', 'Family', 'Riichi']) {
+    await page.evaluate((id) => localStorage.setItem('tanyao.level', id), level.toLowerCase());
+    await page.reload();
+    const last = header.getByRole('button', { name: `Hand builder: ${level}`, exact: true });
+    await expect(last).toHaveText(`Hand builder: ${level}`);
+    expect((await last.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await header.boundingBox())!.height).toBe(bare);
+  }
+});
+
 test('a returning player has their last level at the top', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./');
@@ -188,8 +221,8 @@ test('a returning player has their last level at the top', async ({ page }) => {
   await page.goto('./?level=riichi&seed=123');
   await expect(hand(page)).toBeVisible();
   await page.goto('./');
-  await expect(stop(page, 'Play Riichi')).toHaveAttribute('aria-current', 'true');
-  const last = page.locator('.home__head').getByRole('button', { name: 'Play Riichi' });
+  await expect(stop(page, 'Hand builder: Riichi')).toHaveAttribute('aria-current', 'true');
+  const last = page.locator('.home__head').getByRole('button', { name: 'Hand builder: Riichi' });
   await expect(last).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
@@ -206,7 +239,7 @@ test('what was opened before there were checkboxes is not ticked', async ({ page
     localStorage.setItem('tanyao.level', 'junior');
   });
   await page.reload();
-  await expect(stop(page, 'Play Junior')).toHaveAttribute('aria-current', 'true');
+  await expect(stop(page, 'Hand builder: Junior')).toHaveAttribute('aria-current', 'true');
   expect(await names(page)).toEqual([]);
 });
 
@@ -220,11 +253,11 @@ test('with storage refused, the ticks last until the page is closed', async ({ p
   });
   await page.goto('./');
   await box(page, 'Basics').click();
-  await box(page, 'Play Baby').click();
-  await stop(page, 'Play Baby').click();
+  await box(page, 'Hand builder: Baby').click();
+  await stop(page, 'Hand builder: Baby').click();
   await expect(hand(page)).toBeVisible();
   await button(page, 'Levels').click();
-  expect(await names(page)).toEqual(['Basics', 'Play Baby']);
+  expect(await names(page)).toEqual(['Basics', 'Hand builder: Baby']);
 });
 
 /** Storage that is full: it can be read but not written, until `writable` is called. */
@@ -247,21 +280,21 @@ test('with storage full, ticks, unticks and the last level hold until it can be 
   };
   await page.goto('./');
   await box(page, 'Basics').click();
-  await visit('Play Junior');
+  await visit('Hand builder: Junior');
   await full(page);
 
   await box(page, 'Dora').click();
   await box(page, 'Basics').click();
-  await visit('Play Baby');
+  await visit('Hand builder: Baby');
   expect(await names(page)).toEqual(['Dora']);
-  await current('Play Baby');
+  await current('Hand builder: Baby');
 
   await writable(page);
   await box(page, 'Fu').click();
-  await visit('Play Family');
+  await visit('Hand builder: Family');
   await page.reload();
   expect(await names(page)).toEqual(['Dora', 'Fu']);
-  await current('Play Family');
+  await current('Hand builder: Family');
 });
 
 test('two tabs keep each other’s ticks, even while one cannot write', async ({ page, context }) => {
@@ -292,10 +325,10 @@ test('by touch', async ({ page, hasTouch }) => {
   // Not on through the others: taps in one place in quick succession are a double press.
   await button(page, 'Levels').tap();
   await stop(page, 'Junior yaku').tap();
-  await button(page, 'Next Play Junior').tap();
+  await button(page, 'Next Hand builder: Junior').tap();
   await expect(hand(page).getByRole('button')).toHaveCount(14);
   await button(page, 'Levels').tap();
-  await expect(stop(page, 'Play Junior')).toBeFocused();
+  await expect(stop(page, 'Hand builder: Junior')).toBeFocused();
 });
 
 test('a double press does nothing on the screen it opens', async ({ page }) => {
@@ -318,7 +351,7 @@ test('a double press does nothing on the screen it opens', async ({ page }) => {
         }),
       place,
     );
-  for (const [path, name] of [['/', 'Play Junior'], ['/efficiency', 'Next Play Baby']] as const) {
+  for (const [path, name] of [['/', 'Hand builder: Junior'], ['/efficiency', 'Next Hand builder: Baby']] as const) {
     await page.goto(path);
     await over(name);
     await page.mouse.dblclick(x, y);

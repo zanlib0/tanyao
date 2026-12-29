@@ -21,6 +21,11 @@
   min-height: 2.75rem;
 }
 
+/* Two lines within the height of one button, so that it stays beside the title on a phone. */
+.home__last {
+  line-height: 1.15;
+}
+
 .home h1 {
   font-size: var(--text-display);
   line-height: 1;
@@ -232,6 +237,15 @@ li:has(> .level) + li {
 .level__name {
   padding-block: calc(0.2rem + 3px) 0.2rem;
   border-bottom: 3px solid transparent;
+}
+
+.level__kind {
+  display: block;
+  font-size: var(--text-label);
+}
+
+.level .level__kind {
+  color: var(--mist);
 }
 
 .level[aria-current] .level__name {

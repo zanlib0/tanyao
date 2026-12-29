@@ -56,7 +56,7 @@ test('a hand of best discards, with a Riichi that could have been declared', asy
   await button(page, 'Win').click();
   await expect(summary(page)).toContainText('100% efficient');
   await expect(summary(page)).toContainText('2 of 2 best');
-  await expect(button(page, 'Play again')).toHaveClass(/button--primary/);
+  await expect(button(page, 'New hand')).toHaveClass(/button--primary/);
   await openReview(page);
   await expect(review(page)).toContainText('Riichi was open from turn 1');
   await expect(rows(page)).toHaveCount(2);
@@ -223,7 +223,7 @@ for (const [level, fixed] of WINS) {
     await button(page, 'Back').click();
 
     // Another hand, run out. The last deal is dealt again.
-    await button(page, 'Play again').click();
+    await button(page, 'New hand').click();
     await tsumogiri(page, 2);
     await expect(drawn(page)).toBeVisible();
     // The winning tile is kept rather than declared, then the rest thrown away.

@@ -82,17 +82,17 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
     await button(page, 'Levels').click();
   }
 
-  await button(page, 'Play Baby').click();
+  await button(page, 'Hand builder: Baby').click();
   await look('table');
   // One discard, so that there is something to review.
   await page.getByRole('button', { name: /just drawn$/ }).click();
   await button(page, 'Win').click();
-  await expect(button(page, 'Play again')).toBeVisible();
+  await expect(button(page, 'New hand')).toBeVisible();
   await look('result');
   await button(page, 'Review').click();
   await look('discard review');
   await button(page, 'Back').click();
-  await expect(button(page, 'Play again')).toBeVisible();
+  await expect(button(page, 'New hand')).toBeVisible();
 }
 
 for (const [width, height] of SIZES) {

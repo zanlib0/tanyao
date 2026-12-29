@@ -40,7 +40,7 @@ function Discards() {
 export function BabyTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Baby" next={next} onLeave={onLeave}>
-      <p>This is Baby with a real set and four players. In the app you play Baby alone, so there is no Ron.</p>
+      <p>This is Baby with a real set and four players. In the app’s hand builder you play alone, so there is no Ron.</p>
 
       <Section title="Setting up">
         <ol className="basics__steps">

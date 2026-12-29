@@ -795,7 +795,7 @@ for (const [what, picks] of [
     await page.goForward();
     await opensAgain();
     await pick();
-    await button(page, 'Next Play Riichi').click();
+    await button(page, 'Next Hand builder: Riichi').click();
     await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
     // Play took the page's place, so Back is the road.
     await page.goBack();
@@ -853,7 +853,7 @@ test('by keyboard and touch from Fu to a whole game and on to play', async ({ pa
   await expect(page.getByRole('heading', { name: 'A whole game', level: 1 })).toBeFocused();
   // The payments come first: three numbers, two pairs of buttons and the one that pays.
   for (let stop = 0; stop < 9; stop++) await page.keyboard.press('Tab');
-  await expect(button(page, 'Next Play Riichi')).toBeFocused();
+  await expect(button(page, 'Next Hand builder: Riichi')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

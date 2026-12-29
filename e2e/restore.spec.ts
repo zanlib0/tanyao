@@ -189,7 +189,7 @@ async function play(page: Page, count: number) {
     const frame = () => new Promise((done) => setTimeout(done, 0));
     for (let made = 0; made < wanted; ) {
       const drawn = document.querySelector<HTMLElement>('.hand__drawn button');
-      const again = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Play again');
+      const again = [...document.querySelectorAll('button')].find((b) => b.textContent === 'New hand');
       if (drawn) {
         drawn.click();
         made++;
@@ -237,7 +237,7 @@ for (const [how, returnBy] of Object.entries(RETURNS)) {
   test(`moves still waiting to be written survive ${how}`, async ({ page }) => {
     await countWrites(page);
     await page.goto('./');
-    await page.getByRole('button', { name: 'Play Junior' }).click();
+    await page.getByRole('button', { name: 'Hand builder: Junior' }).click();
     await expect(tiles(page).first()).toBeVisible();
     // Into a fourth hand, well past what may be written in the time.
     await play(page, 100);
@@ -314,9 +314,9 @@ test('Back leaves the table and never undoes a move; Forward resumes the hand', 
   await expect(road(page)).toBeVisible();
 });
 
-test('a chosen hand keeps its moves through the road and Play again', async ({ page }) => {
+test('a chosen hand keeps its moves through the road and New hand', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'Play Baby' }).click();
+  await page.getByRole('button', { name: 'Hand builder: Baby' }).click();
   await drawn(page).click();
   await reloadsTheSame(page);
   await page.goBack();
@@ -327,7 +327,7 @@ test('a chosen hand keeps its moves through the road and Play again', async ({ p
 
   while (await drawn(page).isVisible()) await drawn(page).click();
   const first = page.url();
-  await button(page, 'Play again').click();
+  await button(page, 'New hand').click();
   await expect(tiles(page).first()).toBeVisible();
   await expect.poll(() => page.url()).not.toBe(first);
   expect(moves(page)).toBeNull();

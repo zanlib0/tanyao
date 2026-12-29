@@ -112,9 +112,12 @@ export function stopAfter(chapter: Chapter): Chapter | LevelId | null {
   return part ? (part.chapters[part.chapters.indexOf(chapter) + 1] ?? part.level.id) : null;
 }
 
+/** What a level is called where it can be opened: it is practice, not a full game. */
+export const LEVEL_KIND = 'Hand builder:';
+
 export const stopName = (stop: Chapter | LevelId) =>
   typeof stop === 'string'
-    ? `Play ${getLevel(stop).name}`
+    ? `${LEVEL_KIND} ${getLevel(stop).name}`
     : stop.topic
       ? `${stop.name}: ${stop.topic}`
       : stop.name;

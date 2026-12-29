@@ -189,7 +189,7 @@ export function Result({
       <ReviewSummary review={review} button={reviewButton} onReview={open} />
       <div className="actions">
         <button type="button" className="button button--primary" onClick={onAgain}>
-          Play again
+          New hand
         </button>
       </div>
       {reviewing && (

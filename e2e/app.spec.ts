@@ -12,7 +12,7 @@ async function deal(page: Page, fixed: FixedDeal) {
 const hand = (page: Page) => page.getByRole('group', { name: 'Your hand' });
 /** The level's stop on the road, not the way to the last level above it. */
 const level = (page: Page, name: string) =>
-  page.getByRole('list', { name: 'Levels' }).getByRole('button', { name: `Play ${name}` });
+  page.getByRole('list', { name: 'Levels' }).getByRole('button', { name: `Hand builder: ${name}` });
 const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn$/ });
 const win = (page: Page) => page.getByRole('button', { name: 'Win', exact: true });
 const riichi = (page: Page) => page.getByRole('button', { name: 'Riichi', exact: true });
@@ -196,7 +196,7 @@ test('win', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Missed wins' })).toHaveCount(0);
   await fits(page);
 
-  await page.getByRole('button', { name: 'Play again' }).click();
+  await page.getByRole('button', { name: 'New hand' }).click();
   await expect(hand(page).getByRole('button')).toHaveCount(11);
 });
 
@@ -703,7 +703,7 @@ test.describe('fu in Riichi', () => {
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(working(page)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Play again' }).click();
+    await page.getByRole('button', { name: 'New hand' }).click();
     await drawn(page).click();
     await drawn(page).click();
     await win(page).click();
@@ -842,7 +842,7 @@ test.describe('small screens', () => {
     await showFu(page).click();
     await expect(page.locator('.working__steps li').last()).toBeInViewport({ timeout: 10_000 });
     await expect(page.getByRole('button', { name: 'Review' })).toBeInViewport();
-    await expect(page.getByRole('button', { name: 'Play again' })).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'New hand' })).toBeInViewport();
     // Left alone to its end, the working has nothing left to skip.
     await page
       .locator('.working')
@@ -889,12 +889,12 @@ test.describe('small screens', () => {
   }
 });
 
-test('a double press on "Play again" discards nothing from the new hand', async ({ page }) => {
+test('a double press on "New hand" discards nothing from the new hand', async ({ page }) => {
   await deal(page, { hand: '345p666s789s9p', draws: '9p' });
   // Where the drawn tile will be in the new hand.
   const spot = (await drawn(page).boundingBox())!;
   await win(page).click();
-  const again = page.getByRole('button', { name: 'Play again' });
+  const again = page.getByRole('button', { name: 'New hand' });
   await again.evaluate(
     (button, box) =>
       Object.assign(button.style, {

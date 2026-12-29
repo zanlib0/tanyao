@@ -61,7 +61,7 @@ export function Hand({
   /** Whether a press has begun on this hand, and not on the screen before it. */
   const pressedHere = useRef(false);
   const press = (event: MouseEvent) => {
-    // A double press on "Play again" must not throw a tile out of the new hand.
+    // A double press on "New hand" must not throw a tile out of the new hand.
     if (event.detail > 1 && !pressedHere.current) {
       event.stopPropagation();
       return;

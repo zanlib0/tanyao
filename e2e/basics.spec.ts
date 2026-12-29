@@ -53,7 +53,7 @@ test('the page and the level guide call a meld a group', async ({ page }) => {
   await expect(main).not.toContainText(/meld/i);
 
   await press(page, 'Levels');
-  await press(page, 'Play Family');
+  await press(page, 'Hand builder: Family');
   await press(page, 'Guide');
   const guide = page.getByRole('dialog', { name: 'Family guide' });
   await expect(guide).toContainText('Four groups and a pair');

@@ -41,7 +41,7 @@ test('Basics says a hand needs a yaku, and shows the three of Baby', async ({ pa
 test('the page on playing Baby has the whole game', async ({ page }) => {
   await page.goto('/baby');
   const main = page.getByRole('main');
-  await expect(main).toContainText('In the app you play Baby alone, so there is no Ron.');
+  await expect(main).toContainText('In the app’s hand builder you play alone, so there is no Ron.');
   for (const [title, ...says] of [
     ['Setting up', 'only the three suits', 'face down', 'takes 10 tiles', 'no wall', 'dealer draws first', 'to the right'],
     ['Discards', 'face up in front of you, in rows of six'],
@@ -241,7 +241,7 @@ test('by keyboard from the road to a first hand', async ({ page }) => {
   await button(page, 'Playing Baby').press('Enter');
   await button(page, 'Next Tile efficiency').press('Enter');
   await expect(page.getByRole('heading', { name: 'Tile efficiency', level: 1 })).toBeFocused();
-  await button(page, 'Next Play Baby').press('Enter');
+  await button(page, 'Next Hand builder: Baby').press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });
 
@@ -249,6 +249,6 @@ test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');
   await button(page, 'Tile efficiency').tap();
-  await button(page, 'Next Play Baby').tap();
+  await button(page, 'Next Hand builder: Baby').tap();
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

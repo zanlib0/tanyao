@@ -324,7 +324,7 @@ test('by keyboard from the dragons to a first hand, with no stop on a picture', 
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Junior yaku', level: 1 })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Next Play Junior')).toBeFocused();
+  await expect(button(page, 'Next Hand builder: Junior')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

@@ -281,7 +281,7 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
     await page.keyboard.press('Tab');
     await expect(row(page, name).getByRole('button').first()).toBeFocused();
   }
-  for (const [next, title] of [['Family yaku', 'Family yaku'], ['Play Family', null]] as const) {
+  for (const [next, title] of [['Family yaku', 'Family yaku'], ['Hand builder: Family', null]] as const) {
     await page.keyboard.press('Tab');
     await expect(button(page, `Next ${next}`)).toBeFocused();
     await page.keyboard.press('Enter');
@@ -294,6 +294,6 @@ test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');
   await button(page, 'Family yaku').tap();
-  await button(page, 'Next Play Family').tap();
+  await button(page, 'Next Hand builder: Family').tap();
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });
