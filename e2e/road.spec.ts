@@ -260,12 +260,15 @@ test('the way to the last level fits beside the title on a phone', async ({ page
 test('a returning player has their last level at the top', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto('./');
-  await expect(page.getByRole('banner').getByRole('button')).toHaveCount(0);
+  const header = page.locator('.home__head');
+  // The header is there to be looked in, with no way to a level yet.
+  await expect(header.getByRole('heading', { name: 'Tanyao' })).toBeVisible();
+  await expect(header.getByRole('button')).toHaveCount(0);
   await page.goto('./?level=riichi&seed=123');
   await expect(hand(page)).toBeVisible();
   await page.goto('./');
   await expect(stop(page, 'Hand builder: Riichi')).toHaveAttribute('aria-current', 'true');
-  const last = page.locator('.home__head').getByRole('button', { name: 'Hand builder: Riichi' });
+  const last = header.getByRole('button', { name: 'Hand builder: Riichi' });
   await expect(last).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
