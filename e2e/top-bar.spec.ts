@@ -1,5 +1,6 @@
 /** One top bar on every screen but the road: the same arrow, in the same place. */
 import { expect, test, type Page } from '@playwright/test';
+import { answerDrill } from './answerDrill';
 
 /** A phone upright, two on their sides, and a desktop. */
 const SIZES = [[360, 740], [640, 360], [844, 390], [1280, 720]] as const;
@@ -63,10 +64,13 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await button(page, 'Levels').click();
 
   await button(page, 'Tiles: characters').click();
-  await look('tile drill');
-  await button(page, 'Start').click();
-  await look('tile drill round');
-  await button(page, 'Back').click();
+  await look('tile guide');
+  await button(page, 'Levels').click();
+
+  await button(page, 'Memory drill: characters').click();
+  await look('memory drill round');
+  await answerDrill(page);
+  await look('memory drill done');
   await button(page, 'Levels').click();
 
   await button(page, 'Fu').click();
@@ -221,26 +225,23 @@ test('a drill round by keyboard: nothing goes under the bar, and the arrow leave
   // So short that the round scrolls its first answers under the bar.
   await page.setViewportSize({ width: 360, height: 260 });
   await page.goto('./');
-  await button(page, 'Tiles: characters').click();
-  await button(page, 'Start').press('Enter');
+  await button(page, 'Memory drill: characters').press('Enter');
   await expect(page.getByRole('status')).toHaveText('9 left');
   const { seen, hidden } = await backwards(page);
   expect(seen.length).toBeGreaterThanOrEqual(8);
   expect(hidden).toEqual([]);
-  await expect(button(page, 'Back')).toBeFocused();
+  await expect(button(page, 'Levels')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(button(page, 'Start')).toBeVisible();
-  await button(page, 'Levels').press('Enter');
   await expect(road(page)).toBeVisible();
 });
 
 test('going back up a drill guide by keyboard, what is reached comes out from under the bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 360 });
   await page.goto('./');
-  for (const [name, stops] of [['Tiles: characters', 1], ['Fu', 4]] as const) {
+  for (const [name, stops] of [['Tiles: characters', 0], ['Fu', 4]] as const) {
     await button(page, name).click();
     const { seen, hidden } = await backwards(page);
-    // Start in the bar, and the sets of the fu drill.
+    // Start in the bar, and the sets of the fu drill. The guide to tiles has only its way on, at the end.
     expect(seen.length, name).toBeGreaterThanOrEqual(stops);
     expect(hidden, name).toEqual([]);
     await page.keyboard.press('Enter');

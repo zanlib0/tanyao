@@ -39,7 +39,8 @@ Every page has an address of its own:
 | `/riichi/game` | a whole game: the deal, counters, draws, mistakes and manners |
 | `/strategy` | a strategy guide, optional, after playing Riichi |
 | `/credits` | the sources Tanyao is based on, linked from the foot of the home screen |
-| `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tile drill: the characters, the dragons, the winds |
+| `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tiles with their mnemonics: the characters, the dragons, the winds |
+| `/tiles/drill`, `/tiles/dragons/drill`, `/tiles/winds/drill` | the memory drill for each |
 | `/fu`, `/fu/hands`, `/fu/points` | the fu drill, one for each set |
 
 The level is `baby`, `junior`, `family` or `riichi`. Any other address shows the
@@ -83,17 +84,17 @@ requests and on master. The whole `check` runs when a
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`), the credits page it links to (`Credits`), the chapters along it as data
   (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
-  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame` and `Strategy`, built on `components/GuidePage`), the tile drill and the fu drill (which share
+  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame` and `Strategy`, built on `components/GuidePage`), the memory drill (in `Drill`, with the guide to the tiles) and the fu drill (which share
   `DrillParts`; `TypedRound` is a round answered with a number or two), and the
   table with its river, hand, result and the discard review that opens from it.
   `src/components/` holds the smaller parts, `src/tiles/` the `Tile` component,
-  the art and the shapes the tile drill traces over it (`Tracing`).
+  the art and the shapes the memory drill and its guide trace over it (`Tracing`).
   `src/App.tsx` chooses between the screens by the address, with wouter.
 - `src/game/`: the round in React state (`useRound`), the order the player keeps
   their hand in (`order`), the URL, what the browser remembers and test walls
   (`session`), what is shown after a discard that was not the best
   (`useFeedback`), the history entries of the review (`useReviewHistory`)
-  and of a drill's round (`useDrillStage`), and the hand kept through a reload
+  and of a fu drill's round (`useDrillStage`), and the hand kept through a reload
   (`restore`, written by `address`).
 - `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
   stylesheet takes them from there.

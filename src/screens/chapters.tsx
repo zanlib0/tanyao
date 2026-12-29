@@ -1,10 +1,11 @@
 /** The road from the first tile to full riichi, as data. A new chapter is a new entry. */
 import type { ComponentType, ReactNode } from 'react';
-import { DRILL_SETS, getLevel, LEVELS, type LevelId } from '../rules';
+import { DRILL_SETS, getLevel, LEVELS, type LevelId, type TileKind } from '../rules';
+import { Tile } from '../tiles/Tile';
 import { BabyTable } from './BabyTable';
 import { Basics } from './Basics';
 import { Dora } from './Dora';
-import { Drill } from './Drill';
+import { MemoryDrill, TileGuide } from './Drill';
 import { Efficiency } from './Efficiency';
 import { FamilyTable } from './FamilyTable';
 import { FamilyYaku } from './FamilyYaku';
@@ -36,31 +37,40 @@ export interface Chapter {
   topic?: string;
   /** Its addresses. The road leads to the first. */
   paths: readonly [string, ...string[]];
+  /** Makes the stop a drill: a small picture of what it asks about. */
+  drill?: ReactNode;
   Page: ComponentType<PageProps>;
+}
+
+/**
+ * The guide to a set of tiles and the memory drill after it. The guide keeps the set's
+ * id, which the ticks from when both were one stop are kept under.
+ */
+function tileStops(id: keyof typeof DRILL_SETS, path: string, picture: TileKind): readonly Chapter[] {
+  const set = DRILL_SETS[id];
+  return [
+    { id, name: 'Tiles', topic: id, paths: [path], Page: (props) => <TileGuide set={set} {...props} /> },
+    {
+      id: `${id}-drill`,
+      name: 'Memory drill',
+      topic: id,
+      paths: [`${path}/drill`],
+      drill: <Tile kind={picture} picture />,
+      Page: (props) => <MemoryDrill set={set} {...props} />,
+    },
+  ];
 }
 
 /** The chapters before a level: only what that level needs. */
 const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
   baby: [
     { id: 'basics', name: 'Basics', paths: ['/basics'], Page: Basics },
-    {
-      id: 'characters',
-      name: 'Tiles',
-      topic: 'characters',
-      paths: ['/tiles'],
-      Page: (props) => <Drill set={DRILL_SETS.characters} {...props} />,
-    },
+    ...tileStops('characters', '/tiles', '7m'),
     { id: 'playing-baby', name: 'Playing Baby', paths: ['/baby'], Page: BabyTable },
     { id: 'efficiency', name: 'Tile efficiency', paths: ['/efficiency'], Page: Efficiency },
   ],
   junior: [
-    {
-      id: 'dragons',
-      name: 'Tiles',
-      topic: 'dragons',
-      paths: ['/tiles/dragons'],
-      Page: (props) => <Drill set={DRILL_SETS.dragons} {...props} />,
-    },
+    ...tileStops('dragons', '/tiles/dragons', '7z'),
     { id: 'playing-junior', name: 'Playing Junior', paths: ['/junior'], Page: JuniorTable },
     { id: 'dora', name: 'Dora', paths: ['/dora'], Page: Dora },
     { id: 'junior-yaku', name: 'Junior yaku', paths: ['/junior/yaku'], Page: JuniorYaku },
@@ -70,13 +80,7 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
     { id: 'family-yaku', name: 'Family yaku', paths: ['/family/yaku'], Page: FamilyYaku },
   ],
   riichi: [
-    {
-      id: 'winds',
-      name: 'Tiles',
-      topic: 'winds',
-      paths: ['/tiles/winds'],
-      Page: (props) => <Drill set={DRILL_SETS.winds} {...props} />,
-    },
+    ...tileStops('winds', '/tiles/winds', '1z'),
     { id: 'playing-riichi', name: 'Playing Riichi', paths: ['/riichi'], Page: RiichiTable },
     { id: 'riichi-kan', name: 'Kan', paths: ['/riichi/kan'], Page: RiichiKan },
     { id: 'riichi-yaku', name: 'Riichi yaku', paths: ['/riichi/yaku'], Page: RiichiYaku },

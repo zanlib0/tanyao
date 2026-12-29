@@ -130,13 +130,19 @@ export function Road({
     stop(
       chapter.id,
       stopName(chapter),
-      'stop--chapter',
+      chapter.drill ? 'stop--drill' : 'stop--chapter',
       () => onOpen(chapter),
       <>
         <span>{chapter.name}</span> {chapter.topic && <span className="stop__topic">{chapter.topic}</span>}
-        <svg className="stop__arrow" viewBox="0 0 20 20" aria-hidden="true">
-          <path d="m7 4 6 6-6 6" />
-        </svg>
+        {chapter.drill ? (
+          <span className="stop__asks" aria-hidden="true">
+            {chapter.drill}
+          </span>
+        ) : (
+          <svg className="stop__arrow" viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m7 4 6 6-6 6" />
+          </svg>
+        )}
       </>,
       { 'aria-label': stopName(chapter) },
     );

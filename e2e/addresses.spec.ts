@@ -12,8 +12,11 @@ const address = (page: Page) => {
 const PAGES = [
   { path: '/basics', title: 'Basics', opener: 'Basics', set: null },
   { path: '/tiles', title: 'Characters', opener: 'Tiles: characters', set: null },
+  { path: '/tiles/drill', title: 'Memory drill', opener: 'Memory drill: characters', set: null },
   { path: '/tiles/dragons', title: 'Dragons', opener: 'Tiles: dragons', set: null },
+  { path: '/tiles/dragons/drill', title: 'Memory drill', opener: 'Memory drill: dragons', set: null },
   { path: '/tiles/winds', title: 'Winds', opener: 'Tiles: winds', set: null },
+  { path: '/tiles/winds/drill', title: 'Memory drill', opener: 'Memory drill: winds', set: null },
   { path: '/efficiency', title: 'Tile efficiency', opener: 'Tile efficiency', set: null },
   { path: '/baby', title: 'Playing Baby', opener: 'Playing Baby', set: null },
   { path: '/junior', title: 'Playing Junior', opener: 'Playing Junior', set: null },

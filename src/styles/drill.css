@@ -10,6 +10,18 @@
   padding: var(--space-4) var(--space-4) var(--space-6);
 }
 
+/* The short screen at the end of a drill. */
+.drill--done {
+  width: min(100%, 30rem + 2 * var(--space-4));
+  justify-items: center;
+  padding-top: var(--space-6);
+  text-align: center;
+}
+
+.drill--done h2 {
+  color: var(--accent);
+}
+
 /* As wide as the basics' column. */
 .drill--intro {
   width: min(100%, 30rem + 2 * var(--space-4));
@@ -30,12 +42,13 @@
   color: var(--accent);
 }
 
+/* In the guides, which are laid out as the basics are. */
 .drill__tiles {
-  display: grid;
+  --tile-width: 6.25rem;
+}
+
+.basics .drill__tiles {
   gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .drill__tiles li {

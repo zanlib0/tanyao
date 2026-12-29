@@ -1,4 +1,4 @@
-/** What the drills share: the page before a round, and the round itself. */
+/** What the drills share: the pages around a round, and the round itself. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TopBar } from '../components/TopBar';
 import { newSeed } from '../game/session';
@@ -39,6 +39,71 @@ export function DrillIntro({
         {done && next}
         {children}
         {!done && next}
+      </main>
+    </>
+  );
+}
+
+/**
+ * A drill with a stop of its own: a round at once, and a short screen once it is over.
+ * Neither adds to the browser's history, so Back leaves the drill.
+ */
+export function DrillPage({
+  title,
+  outcome,
+  next,
+  onLeave,
+  round,
+}: {
+  title: string;
+  /** What is said once a round is over. */
+  outcome: string;
+  /** The way on. */
+  next: ReactNode;
+  onLeave: () => void;
+  round: (onDone: () => void) => ReactNode;
+}) {
+  const [done, setDone] = useState(false);
+  if (!done) return round(() => setDone(true));
+  return <DrillDone title={title} outcome={outcome} next={next} onAgain={() => setDone(false)} onLeave={onLeave} />;
+}
+
+function DrillDone({
+  title,
+  outcome,
+  next,
+  onAgain,
+  onLeave,
+}: {
+  title: string;
+  outcome: string;
+  next: ReactNode;
+  onAgain: () => void;
+  onLeave: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    heading.current!.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <>
+      <TopBar pinned title={title} onBack={onLeave} />
+      <main
+        className="drill drill--done"
+        // The second half of a double press on the last answer is not a press here.
+        onClickCapture={(event) => {
+          if (event.detail > 1) event.stopPropagation();
+        }}
+      >
+        <h2 ref={heading} tabIndex={-1}>
+          {outcome}
+        </h2>
+        <button type="button" className="button button--primary" onClick={onAgain}>
+          Again
+        </button>
+        {next}
       </main>
     </>
   );
@@ -92,11 +157,22 @@ export function useQuestions<T>(
 }
 
 /** The top of a round, with how many questions are left. */
-export function RoundHead({ title, count, onLeave }: { title: string; count: number; onLeave: () => void }) {
+export function RoundHead({
+  title,
+  count,
+  back = 'Back',
+  onLeave,
+}: {
+  title: string;
+  count: number;
+  /** The name of the arrow. */
+  back?: string;
+  onLeave: () => void;
+}) {
   return (
     <TopBar
       pinned
-      back="Back"
+      back={back}
       title={title}
       onBack={onLeave}
       status={
@@ -114,6 +190,7 @@ export function RoundHead({ title, count, onLeave }: { title: string; count: num
  */
 export function DrillRound<T>({
   title,
+  back,
   prompt,
   deal,
   answers,
@@ -124,6 +201,8 @@ export function DrillRound<T>({
   onLeave,
 }: {
   title: string;
+  /** The name of the arrow, where it does not lead back to the guide. */
+  back?: string;
   prompt: string;
   deal: (random: Random) => readonly T[];
   answers: readonly DrillAnswer[];
@@ -169,7 +248,7 @@ export function DrillRound<T>({
 
   return (
     <>
-      <RoundHead title={title} count={count} onLeave={onLeave} />
+      <RoundHead title={title} back={back} count={count} onLeave={onLeave} />
       <main className="drill drill--round">
         <div className="drill__question">
           <div className="drill__asked">{show(asked, missed)}</div>

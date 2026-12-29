@@ -1,5 +1,6 @@
 /** The home screen: a road through the chapters and the levels. */
 import { expect, test, type Page } from '@playwright/test';
+import { answerDrill } from './answerDrill';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const road = (page: Page) => page.getByRole('list', { name: 'Levels' });
@@ -14,10 +15,10 @@ const names = (page: Page) =>
     .evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')!.replace('Done: ', '')));
 
 const PARTS = {
-  Baby: ['Basics', 'Tiles: characters', 'Playing Baby', 'Tile efficiency', 'Hand builder: Baby'],
-  Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Hand builder: Junior'],
+  Baby: ['Basics', 'Tiles: characters', 'Memory drill: characters', 'Playing Baby', 'Tile efficiency', 'Hand builder: Baby'],
+  Junior: ['Tiles: dragons', 'Memory drill: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Hand builder: Junior'],
   Family: ['Playing Family', 'Family yaku', 'Hand builder: Family'],
-  Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
+  Riichi: ['Tiles: winds', 'Memory drill: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
 };
 const ALL = Object.values(PARTS).flat();
 
@@ -58,6 +59,33 @@ for (const [width, height] of [[360, 740], [740, 360], [1280, 720]] as const) {
       if (at > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[at - 1]!.bottom);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const [width, height] of [[360, 740], [1280, 720]] as const) {
+  test(`a drill is told from a guide and a level by more than colour, at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./');
+    const look = (name: string) =>
+      stop(page, name).evaluate((element) => {
+        const sign = element.querySelector('.stop__sign')!;
+        return {
+          border: getComputedStyle(sign).borderTopStyle,
+          height: sign.getBoundingClientRect().height,
+          tiles: sign.querySelectorAll('.tile').length,
+          arrows: sign.querySelectorAll('.stop__arrow').length,
+          // On one line.
+          words: Math.max(...[...sign.querySelectorAll(':scope > span:not([aria-hidden])')].map((word) => word.getClientRects().length)),
+        };
+      });
+    for (const set of ['characters', 'dragons', 'winds']) {
+      const guide = await look(`Tiles: ${set}`);
+      const drill = await look(`Memory drill: ${set}`);
+      expect(guide).toMatchObject({ border: 'none', tiles: 0, arrows: 1 });
+      expect(drill).toMatchObject({ border: 'dashed', tiles: 1, arrows: 0, words: 1 });
+      // Lighter than a level.
+      expect(drill.height).toBeLessThan((await look('Hand builder: Baby')).height / 1.5);
+    }
   });
 }
 
@@ -160,6 +188,8 @@ test('each page leads on to the next stop, down to every level', async ({ page }
       await button(page, `Next ${next}`).click();
       await expect(button(page, `Next ${next}`)).toHaveCount(0);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      // A drill has its way on once it is done.
+      if (next.startsWith('Memory drill')) await answerDrill(page);
     }
     await expect(hand(page)).toBeVisible();
     // The pages before it are not steps back: the road is, at the stop just left.
@@ -320,7 +350,10 @@ test('by touch', async ({ page, hasTouch }) => {
   await box(page, 'Tiles: dragons').tap();
   await expect(box(page, 'Tiles: dragons')).not.toBeChecked();
   await stop(page, 'Tiles: dragons').tap();
-  await button(page, 'Next Playing Junior').tap();
+  await button(page, 'Next Memory drill: dragons').tap();
+  await expect(page.getByRole('heading', { name: 'Which tile is this?' })).toBeVisible();
+  await button(page, 'Levels').tap();
+  await stop(page, 'Playing Junior').tap();
   await expect(page.getByRole('heading', { name: 'Playing Junior', level: 1 })).toBeVisible();
   // Not on through the others: taps in one place in quick succession are a double press.
   await button(page, 'Levels').tap();

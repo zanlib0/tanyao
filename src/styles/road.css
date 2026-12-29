@@ -201,6 +201,38 @@
   background: rgb(243 236 217 / 0.07);
 }
 
+/*
+ * A drill is something to do: an outline with a tile it asks about, where a guide has
+ * an arrow. Lighter than a level, which is filled and much taller.
+ */
+.stop--drill {
+  --tile-width: 1.5rem;
+}
+
+.road__stop:has(> .stop--drill) {
+  padding-block: var(--space-1);
+}
+
+.stop--drill .stop__sign {
+  padding-block: var(--space-1);
+  border: 1px dashed rgb(243 236 217 / 0.45);
+}
+
+.stop--drill:hover .stop__sign {
+  border-color: var(--ivory);
+}
+
+.stop--drill:active .stop__sign {
+  background: rgb(243 236 217 / 0.12);
+}
+
+/* Its right edge in line with the middle of the guides' arrows. */
+.stop__asks {
+  display: flex;
+  margin-left: auto;
+  margin-right: calc(-1 * var(--space-2));
+}
+
 /* The levels are the places the road leads to. */
 .level {
   /* The widest arrangement is four tiles. */
