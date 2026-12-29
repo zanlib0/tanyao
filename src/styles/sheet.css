@@ -136,20 +136,6 @@
   color: var(--mist);
 }
 
-.terms {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.terms dt {
-  color: var(--mist);
-}
-
-.terms dd {
-  margin: 0;
-}
-
 .points--wide {
   width: 100%;
   max-width: 22rem;

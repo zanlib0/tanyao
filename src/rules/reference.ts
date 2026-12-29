@@ -225,6 +225,18 @@ export const DORA_EXAMPLES: readonly (readonly [indicator: TileKind, dora: TileK
   ['7z', '5z'],
 ];
 
+/** A Baby hand one tile from ready, its loose tile last. */
+export const ONE_AWAY_EXAMPLE = '345p 22s 78s 99p 4m';
+
+/** A Baby hand after a draw, and two discards that make it ready, the better first. */
+export const DISCARD_CHOICE_EXAMPLE = {
+  hand: '345m 678p 99p 467s',
+  choices: [
+    { discard: '4s', rest: '345m 678p 99p 67s' },
+    { discard: '7s', rest: '345m 678p 99p 46s' },
+  ],
+} as const;
+
 /** Two tiles of a sequence, from the easiest to finish to the hardest. */
 export const EFFICIENCY_EXAMPLES: readonly { readonly name: string; readonly shape: string }[] = [
   { name: 'Two-sided shape', shape: '45s' },

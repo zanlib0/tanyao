@@ -14,7 +14,7 @@ const names = (page: Page) =>
     .evaluateAll((all) => all.map((each) => each.getAttribute('aria-label')!.replace('Done: ', '')));
 
 const PARTS = {
-  Baby: ['Basics', 'Tiles: characters', 'Tile efficiency', 'Playing Baby', 'Play Baby'],
+  Baby: ['Basics', 'Tiles: characters', 'Playing Baby', 'Tile efficiency', 'Play Baby'],
   Junior: ['Tiles: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Play Junior'],
   Family: ['Playing Family', 'Family yaku', 'Play Family'],
   Riichi: ['Tiles: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'Fu', 'A whole game', 'Play Riichi', 'Strategy: optional'],
@@ -318,7 +318,7 @@ test('a double press does nothing on the screen it opens', async ({ page }) => {
         }),
       place,
     );
-  for (const [path, name] of [['/', 'Play Junior'], ['/baby', 'Next Play Baby']] as const) {
+  for (const [path, name] of [['/', 'Play Junior'], ['/efficiency', 'Next Play Baby']] as const) {
     await page.goto(path);
     await over(name);
     await page.mouse.dblclick(x, y);

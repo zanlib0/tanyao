@@ -197,11 +197,17 @@ for (const level of ['Baby', 'Junior', 'Family']) {
   });
 }
 
-test('the page on tile efficiency has the shapes, ready and useful tiles', async ({ page }) => {
+test('the page on tile efficiency says why to be ready, and how to get there', async ({ page }) => {
   await page.goto('/efficiency');
-  const main = page.getByRole('main');
-  for (const text of ['Two-sided shape', 'Gap shape', 'Edge shape', 'up to 8 tiles', 'Ready (tenpai)', 'Useful (ukeire)']) {
-    await expect(main).toContainText(text);
+  await expect(section(page, 'Ready')).toContainText('“tenpai”');
+  await expect(section(page, 'Ready')).toContainText('Ron: so can anyone’s discard');
+  await expect(section(page, 'Getting ready')).toContainText('one tile from ready');
+  const choices = section(page, 'Choosing a discard').getByRole('listitem');
+  await expect(choices).toHaveCount(2);
+  await expect(choices.nth(0)).toContainText('8 tiles');
+  await expect(choices.nth(1)).toContainText('4 tiles');
+  for (const text of ['Two-sided shape', 'Gap shape', 'Edge shape', 'up to 8 tiles']) {
+    await expect(section(page, 'Shapes')).toContainText(text);
   }
 });
 
@@ -232,9 +238,9 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
 
 test('by keyboard from the road to a first hand', async ({ page }) => {
   await page.goto('./');
-  await button(page, 'Tile efficiency').press('Enter');
-  await button(page, 'Next Playing Baby').press('Enter');
-  await expect(page.getByRole('heading', { name: 'Playing Baby', level: 1 })).toBeFocused();
+  await button(page, 'Playing Baby').press('Enter');
+  await button(page, 'Next Tile efficiency').press('Enter');
+  await expect(page.getByRole('heading', { name: 'Tile efficiency', level: 1 })).toBeFocused();
   await button(page, 'Next Play Baby').press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });
@@ -242,7 +248,7 @@ test('by keyboard from the road to a first hand', async ({ page }) => {
 test('by touch', async ({ page, hasTouch }) => {
   test.skip(!hasTouch, 'needs a touch screen');
   await page.goto('./');
-  await button(page, 'Playing Baby').tap();
+  await button(page, 'Tile efficiency').tap();
   await button(page, 'Next Play Baby').tap();
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

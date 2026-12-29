@@ -13,7 +13,6 @@ import {
   type LevelConfig,
 } from '../rules';
 import { Tile } from '../tiles/Tile';
-import { EfficiencyGuide } from './EfficiencyGuide';
 import { FuGuide } from './FuGuide';
 import { HanTable, WhoPays } from './HanTable';
 import { DoraPair } from './DoraPair';
@@ -42,7 +41,7 @@ function byValue(level: LevelConfig) {
     }));
 }
 
-/** The level's shape, tile efficiency, yaku and points. Mounted only while open. */
+/** The level's shape, yaku and points. Mounted only while open. */
 export function Reference({
   level,
   onClose,
@@ -94,11 +93,6 @@ export function Reference({
               <TileGroups notation={THIRTEEN_ORPHANS_EXAMPLE.replaceAll(' ', '')} />
             </>
           )}
-        </section>
-
-        <section aria-labelledby="efficiency-title">
-          <h3 id="efficiency-title">Tile efficiency</h3>
-          <EfficiencyGuide level={level} />
         </section>
 
         {winds && (

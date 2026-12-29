@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
+import { DISCARD_CHOICE_EXAMPLE, DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, ONE_AWAY_EXAMPLE, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
 import { doraFromIndicator } from './tiles';
 import { scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
+import { distanceToReady, usefulKinds } from './distance';
+import { usefulCount } from './strategy';
 
 
 test('there are four levels', () => {
@@ -60,6 +62,34 @@ test.each(LEVELS)('the $name efficiency examples are helped by what the review w
     ['46s', { useful: ['5s'], upTo: 4 }],
     ['12s', { useful: ['3s'], upTo: 4 }],
   ]);
+});
+
+test('the hand one tile from ready becomes ready with each useful tile, once its loose tile goes', () => {
+  const baby = getLevel('baby');
+  const held = parseTiles(ONE_AWAY_EXAMPLE.replaceAll(' ', ''));
+  expect(held).toHaveLength(baby.handSize);
+  expect(distanceToReady({ concealed: held }, baby)).toBe(1);
+  const useful = usefulKinds({ concealed: held }, baby);
+  expect(useful).toEqual(['9p', '2s', '6s', '9s']);
+  for (const kind of useful) {
+    expect(distanceToReady({ concealed: [...held.slice(0, -1), kind] }, baby)).toBe(0);
+  }
+});
+
+test('only the two discards shown make the hand ready, and the first leaves twice the waits', () => {
+  const baby = getLevel('baby');
+  const { hand, choices } = DISCARD_CHOICE_EXAMPLE;
+  const held = parseTiles(hand.replaceAll(' ', ''));
+  expect(held).toHaveLength(baby.handSize + 1);
+  const without = (kind: string) => held.filter((_, at) => at !== held.findIndex((one) => one === kind));
+  const ready = [...new Set(held)].filter((kind) => distanceToReady({ concealed: without(kind) }, baby) === 0);
+  expect(ready).toEqual(choices.map(({ discard }) => discard));
+  const left = choices.map(({ discard, rest }) => {
+    const concealed = parseTiles(rest.replaceAll(' ', ''));
+    expect(concealed).toEqual(without(discard));
+    return [usefulKinds({ concealed }, baby), usefulCount({ concealed }, baby)];
+  });
+  expect(left).toEqual([[['5s', '8s'], 8], [['5s'], 4]]);
 });
 
 test('a level without winds explains its yaku without them', () => {

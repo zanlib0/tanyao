@@ -50,8 +50,8 @@ const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
       paths: ['/tiles'],
       Page: (props) => <Drill set={DRILL_SETS.characters} {...props} />,
     },
-    { id: 'efficiency', name: 'Tile efficiency', paths: ['/efficiency'], Page: Efficiency },
     { id: 'playing-baby', name: 'Playing Baby', paths: ['/baby'], Page: BabyTable },
+    { id: 'efficiency', name: 'Tile efficiency', paths: ['/efficiency'], Page: Efficiency },
   ],
   junior: [
     {
