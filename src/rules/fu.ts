@@ -153,7 +153,7 @@ export function countFu(
   return { lines, sum, total: Math.ceil(sum / 10) * 10 };
 }
 
-/** The base points that payments are multiples of. */
+/** One share, which payments are multiples of, and the limit that set it, if one did. */
 export function basePoints(
   fu: number,
   han: number,
@@ -168,79 +168,75 @@ export function basePoints(
 
 export const roundUp = (points: number) => Math.ceil(points / 100) * 100;
 
-/** For a self-draw: East pays and is paid double. Each payment is rounded up on its own. */
-export function paymentFor(base: number, seat: Wind): Payment {
-  const double = roundUp(2 * base);
-  if (seat === 'east') return { each: double, total: 3 * double };
-  const single = roundUp(base);
-  return { fromEast: double, each: single, total: double + 2 * single };
+/** `1 share`, `4 shares`. */
+export const shareCount = (count: number) => `${count} ${count === 1 ? 'share' : 'shares'}`;
+
+/** How many shares each player pays, in the shape of a payment: East counts double. */
+export function fuShares(seat: Wind, selfDrawn: boolean): Omit<Payment, 'total'> {
+  if (!selfDrawn) return { each: 0, fromDiscarder: seat === 'east' ? 6 : 4 };
+  return seat === 'east' ? { each: 2 } : { fromEast: 2, each: 1 };
 }
 
-/** How many times the base points a discarder pays. */
-const ronShare = (seat: Wind) => (seat === 'east' ? 6 : 4);
+/** For a self-draw. Each payment is rounded up on its own, the share never. */
+export function paymentFor(share: number, seat: Wind): Payment {
+  const shares = fuShares(seat, true);
+  const each = roundUp(shares.each * share);
+  if (shares.fromEast === undefined) return { each, total: 3 * each };
+  const fromEast = roundUp(shares.fromEast * share);
+  return { fromEast, each, total: fromEast + 2 * each };
+}
 
 /** For a Ron: the discarder pays for all three. */
-export function ronPaymentFor(base: number, seat: Wind): Payment {
-  const paid = roundUp(ronShare(seat) * base);
+export function ronPaymentFor(share: number, seat: Wind): Payment {
+  const paid = roundUp(fuShares(seat, false).fromDiscarder! * share);
   return { each: 0, fromDiscarder: paid, total: paid };
 }
 
 export const rounded = (exact: number, paid: number, show: (points: number) => string = String) =>
   exact === paid ? show(exact) : `${show(exact)}, rounded up to ${show(paid)}`;
 
-/** What a hand is worth: what it takes by Ron, however it was won. */
-export const worthOf = (base: number, seat: Wind): number => ronPaymentFor(base, seat).total;
-
 const withComma = (points: number) => points.toLocaleString('en');
 const capital = (limit: Limit) => limit.replace(/^./, (c) => c.toUpperCase());
 
 /**
- * How fu and han became what the hand is worth, a sum to a step, then any share
- * of a self-draw that had to be rounded up. Not for a hand without a yaku.
+ * How fu and han became the share, and then what each player pays, a sum to a
+ * step. Not for a hand without a yaku.
  */
-export function explainWorth(
+export function explainShare(
   score: {
     readonly fu?: Pick<Fu, 'total'>;
     readonly han: number;
     readonly yakuman: number;
-    readonly base?: number;
+    readonly share?: number;
     readonly limit?: Limit | null;
-    readonly worth: number;
     readonly payment: Payment;
   },
   seat: Wind,
 ): string[] {
-  const { fu, han, yakuman, limit, worth, payment } = score;
-  const base = score.base!;
-  const asEast = seat === 'east' ? ', as East' : '';
-  const steps: string[] = [];
+  const { fu, han, yakuman, limit, payment } = score;
+  const share = score.share!;
+  let first: string;
   if (yakuman > 0) {
-    steps.push(`${yakuman > 1 ? `${yakuman} yakuman` : 'Yakuman'}${asEast}: ${withComma(worth)}`);
+    first = `${yakuman > 1 ? `${yakuman} yakuman` : 'Yakuman'}: a share of ${withComma(share)}`;
   } else if (han >= 5) {
-    steps.push(`${capital(limit!)}, ${han} han${asEast}: ${withComma(worth)}`);
+    first = `${capital(limit!)}, ${han} han: a share of ${withComma(share)}`;
   } else {
-    const doubled = fu!.total * 2 ** (2 + han);
-    const times = ronShare(seat);
-    steps.push(
-      `${fu!.total} fu doubled ${2 + han} times: ${withComma(doubled)}` +
-        (limit ? `, mangan caps it at ${withComma(base)}` : ''),
-      `${times} times that${asEast}: ${rounded(times * base, worth, withComma)}`,
-    );
+    const doubled = withComma(fu!.total * 2 ** (2 + han));
+    first =
+      `${fu!.total} fu doubled ${2 + han} times: ` +
+      (limit ? `${doubled}, mangan caps the share at ${withComma(share)}` : `a share of ${doubled}`);
   }
-  if (payment.fromDiscarder !== undefined) return steps;
-  if (payment.fromEast === undefined) {
-    // A third is seldom a whole number, so only what it comes to is given.
-    return worth === payment.total ? steps : [...steps, `Each pays a third, rounded up to ${withComma(payment.each)}`];
+  const shares = fuShares(seat, payment.fromDiscarder === undefined);
+  const step = (who: string, count: number, paid: number) =>
+    `${who} ${shareCount(count)}: ${rounded(count * share, paid, withComma)}`;
+  if (payment.fromDiscarder !== undefined) {
+    return [first, step('Discarder pays', shares.fromDiscarder!, payment.fromDiscarder)];
   }
-  const shares = [
-    ['East pays half', worth / 2, payment.fromEast],
-    ['Others pay a quarter', worth / 4, payment.each],
-  ] as const;
+  if (payment.fromEast === undefined) return [first, step('Each pays', shares.each, payment.each)];
   return [
-    ...steps,
-    ...shares
-      .filter(([, exact, paid]) => exact !== paid)
-      .map(([who, exact, paid]) => `${who}: ${rounded(exact, paid, withComma)}`),
+    first,
+    step('East pays', shares.fromEast!, payment.fromEast),
+    step('Others pay', shares.each, payment.each),
   ];
 }
 
@@ -250,14 +246,14 @@ export function explainPayment(
     readonly fu?: Pick<Fu, 'total'>;
     readonly han: number;
     readonly yakuman: number;
-    readonly base?: number;
+    readonly share?: number;
     readonly limit?: Limit | null;
     readonly payment: Payment;
   },
   seat: Wind,
 ): string[] {
   const { fu, han, yakuman, limit, payment } = score;
-  const base = score.base!;
+  const base = score.share!;
   let first: string;
   if (yakuman > 0) {
     first = yakuman > 1 ? `${yakuman} yakuman: ${base}` : `Yakuman: ${base}`;
@@ -270,8 +266,8 @@ export function explainPayment(
       (limit ? `, mangan caps it at ${base}` : '');
   }
   if (payment.fromDiscarder !== undefined) {
-    const share = ronShare(seat);
-    return [first, `Discarder pays ${share} times: ${rounded(share * base, payment.fromDiscarder)}`];
+    const times = fuShares(seat, false).fromDiscarder!;
+    return [first, `Discarder pays ${times} times: ${rounded(times * base, payment.fromDiscarder)}`];
   }
   return seat === 'east'
     ? [first, `Each pays double: ${rounded(2 * base, payment.each)}`]

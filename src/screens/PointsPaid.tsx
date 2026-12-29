@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import { HAN_RON_SHARES, windName, type Score, type Wind } from '../rules';
+import { HAN_RON_SHARES, shareCount, windName, type Score, type Wind } from '../rules';
 
-/** One share, or with fu what the hand is worth, then who pays. */
+/** One share, then who pays how many. */
 export function PointsPaid({
   score,
   from,
@@ -14,33 +14,28 @@ export function PointsPaid({
 }) {
   const points = (paid: number) => paid.toLocaleString('en');
   const { fromEast, fromDiscarder, each } = score.payment;
-  const { share } = score;
-  // Only the level with fu goes by the players' winds.
-  const discarder = from && score.base !== undefined ? windName(from) : 'the discarder';
+  const { share, shares } = score;
+  let who: string;
+  if (!shares) {
+    who = from
+      ? `By Ron: ${HAN_RON_SHARES} shares, ${points(fromDiscarder!)}, from the discarder`
+      : `By Tsumo: ${points(each)} from each`;
+  } else if (from) {
+    // Only the level with fu goes by the players' winds.
+    who = `By Ron: ${shareCount(shares.fromDiscarder!)}, ${points(fromDiscarder!)}, from ${windName(from)}`;
+  } else if (fromEast === undefined) {
+    who = `By Tsumo: ${shareCount(shares.each)}, ${points(each)}, from each`;
+  } else {
+    who =
+      `By Tsumo: ${shareCount(shares.fromEast!)}, ${points(fromEast)}, from East; ` +
+      `${shareCount(shares.each)}, ${points(each)}, from each of the others`;
+  }
   return (
     <div className="points-paid" style={style}>
       <p>
-        {share === undefined ? (
-          <>
-            <strong>{points(score.worth)}</strong> points
-          </>
-        ) : (
-          <>
-            A share of <strong>{points(share)}</strong>
-          </>
-        )}
+        A share of <strong>{points(share)}</strong>
       </p>
-      <p>
-        {from
-          ? share === undefined
-            ? `By Ron: ${discarder} pays it all`
-            : `By Ron: ${HAN_RON_SHARES} shares, ${points(fromDiscarder!)}, from the discarder`
-          : share !== undefined
-            ? `By Tsumo: ${points(each)} from each`
-            : fromEast === undefined
-              ? `By Tsumo: the other three pay ${points(each)} each`
-              : `By Tsumo: East pays ${points(fromEast)}, the others ${points(each)} each`}
-      </p>
+      <p>{who}</p>
     </div>
   );
 }

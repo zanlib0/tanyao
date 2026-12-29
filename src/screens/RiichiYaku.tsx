@@ -11,7 +11,6 @@ import {
   shapeHelp,
   THIRTEEN_ORPHANS_EXAMPLE,
   usefulKinds,
-  worthOf,
   YAKU_RULES,
   type YakuId,
 } from '../rules';
@@ -26,8 +25,9 @@ const PINFU_WAITS = formatTiles(
 );
 
 /** One yakuman, which fu and han play no part in. */
-const BASE = basePoints(0, 0, 1).points;
-const points = (worth: number) => worth.toLocaleString('en');
+const SHARE = basePoints(0, 0, 1).points;
+const TWO = basePoints(0, 0, 2).points;
+const points = (share: number) => share.toLocaleString('en');
 
 /** What the one-line explanations leave out at a table. */
 const NOTES: Partial<Record<YakuId, string>> = {
@@ -80,10 +80,9 @@ export function RiichiYaku({ next, onLeave }: PageProps) {
 
       <Section title="Yakuman">
         <p>
-          In Riichi a yakuman has no han. It is worth {points(worthOf(BASE, 'south'))} points, or{' '}
-          {points(worthOf(BASE, 'east'))} as East.
+          In Riichi a yakuman has no han. It is a share of {points(SHARE)}.
         </p>
-        <p>Yaku and dora still add nothing. Two yakuman in one hand are worth double.</p>
+        <p>Yaku and dora still add nothing. Two yakuman in one hand make a share of {points(TWO)}.</p>
         <YakuList level={riichi} ids={YAKUMAN} notes={NOTES} open />
       </Section>
 

@@ -1,6 +1,6 @@
 /** Fu, section 5 of issue #1. Expected values are worked from the requirements. */
 import { describe, expect, test } from 'vitest';
-import { basePoints, explainPayment, explainWorth, paymentFor, roundUp, worthOf } from './fu';
+import { basePoints, explainPayment, explainShare, fuShares, paymentFor } from './fu';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { scoreHand, YAKU_RULES, type WinContext, type YakuTable } from './scoring';
@@ -41,7 +41,7 @@ describe('the cases the requirements name', () => {
     const result = score('2277s115588p44m66z', '6z');
     expect(result.fu).toMatchObject({ sum: 25, total: 25 });
     expect(result.fu!.lines).toHaveLength(1);
-    expect(result).toMatchObject({ han: 3, base: 800 });
+    expect(result).toMatchObject({ han: 3, share: 800 });
     expect(result.payment).toEqual({ fromEast: 1600, each: 800, total: 3200 });
   });
 
@@ -59,14 +59,14 @@ describe('the cases the requirements name', () => {
 
   test('40 fu 4 han is mangan: 2000/4000', () => {
     const result = score('234m567m111s444p88s', '2m', { doraIndicators: ['3p'] });
-    expect(result).toMatchObject({ han: 4, limit: 'mangan', base: 2000, fu: { sum: 34, total: 40 } });
+    expect(result).toMatchObject({ han: 4, limit: 'mangan', share: 2000, fu: { sum: 34, total: 40 } });
     expect(result.payment).toEqual({ fromEast: 4000, each: 2000, total: 8000 });
   });
 
   test('a yakuman pays East 16000 from each, and several add up', () => {
     const one = score('444m999s333p777m22s', '2s', { seat: 'east' });
     expect(one.payment).toEqual({ each: 16000, total: 48000 });
-    expect(one).toMatchObject({ han: 0, base: 8000, limit: 'yakuman' });
+    expect(one).toMatchObject({ han: 0, share: 8000, limit: 'yakuman' });
     expect(one.fu).toBeUndefined();
     const two = score('111z222z333z444z99p', '9p', { seat: 'north' });
     expect(two.payment).toEqual({ fromEast: 32000, each: 16000, total: 64000 });
@@ -141,9 +141,9 @@ describe('the reading with the most points', () => {
       check: ({ win }) => win.shape === 'standard' && win.melds.some((m) => m.type === 'sequence'),
     };
     const rules = { ...YAKU_RULES, 'menzen-tsumo': undefined, 'san-ankou': undefined, suuankou: undefined, chanta: undefined, junchan: undefined, iipeiko: undefined, toitoi: undefined, tanyao: triplets, pinfu: sequences };
-    // Triplets: 50 fu, 2 han, 800 base. Sequences: 20 fu, 3 han, 640 base.
+    // Triplets: 50 fu, 2 han, 800 a share. Sequences: 20 fu, 3 han, 640 base.
     const result = score('111222333m999p11z', '1m', {}, [], rules);
-    expect(result).toMatchObject({ han: 2, base: 800, fu: { total: 50 } });
+    expect(result).toMatchObject({ han: 2, share: 800, fu: { total: 50 } });
   });
 });
 
@@ -229,47 +229,45 @@ describe('the payment in words', () => {
   });
 });
 
-describe('what a hand is worth', () => {
+describe('shares', () => {
   const steps = (seat: Wind, ...[hand, tile, context]: Parameters<typeof score>) =>
-    explainWorth(score(hand, tile, { ...context, seat }), seat);
+    explainShare(score(hand, tile, { ...context, seat }), seat);
 
-  test('is the Ron amount, by self-draw too', () => {
-    const mangan = ['234m567m111s444p88s', '2m', { doraIndicators: ['3p'] }] as const;
-    expect(score(mangan[0], mangan[1], { ...mangan[2], seat: 'south' }).worth).toBe(8000);
-    expect(score(mangan[0], mangan[1], { ...mangan[2], seat: 'east' }).worth).toBe(12000);
-    expect(score(THIRTY, '2m', { seat: 'south' })).toMatchObject({ worth: 2000, payment: { total: 2000 } });
-    expect(score(THIRTY, '2m', { seat: 'south', selfDrawn: false }).worth).toBe(
-      score(THIRTY, '2m', { seat: 'south', selfDrawn: false }).payment.total,
-    );
+  test('East counts double, both paying and being paid', () => {
+    expect(fuShares('south', true)).toEqual({ fromEast: 2, each: 1 });
+    expect(fuShares('east', true)).toEqual({ each: 2 });
+    expect(fuShares('south', false)).toEqual({ each: 0, fromDiscarder: 4 });
+    expect(fuShares('east', false)).toEqual({ each: 0, fromDiscarder: 6 });
   });
 
-  test('is what a self-draw splits: half and two quarters, or thirds for East, each rounded up', () => {
-    for (const fu of [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110]) {
-      for (let han = 1; han <= 13; han++) {
-        const base = basePoints(fu, han, 0).points;
-        const worth = worthOf(base, 'south');
-        expect(paymentFor(base, 'south')).toMatchObject({ fromEast: roundUp(worth / 2), each: roundUp(worth / 4) });
-        expect(paymentFor(base, 'east').each).toBe(roundUp(worthOf(base, 'east') / 3));
-      }
-    }
+  test('payments are rounded up, the share is not', () => {
+    expect(basePoints(40, 2, 0).points).toBe(640);
+    expect(paymentFor(640, 'south')).toEqual({ fromEast: 1300, each: 700, total: 2700 });
+    expect(score(THIRTY, '2m', { seat: 'south' })).toMatchObject({ share: 480, shares: { fromEast: 2, each: 1 } });
   });
 
-  test('in words: the worth, then only the shares that are rounded up', () => {
-    expect(steps('south', THIRTY, '2m')).toEqual(['30 fu doubled 4 times: 480', '4 times that: 1,920, rounded up to 2,000']);
+  test('in words: the share, then what each player pays', () => {
+    expect(steps('south', THIRTY, '2m')).toEqual([
+      '30 fu doubled 4 times: a share of 480',
+      'East pays 2 shares: 960, rounded up to 1,000',
+      'Others pay 1 share: 480, rounded up to 500',
+    ]);
     expect(steps('east', THIRTY, '2m')).toEqual([
-      '30 fu doubled 4 times: 480',
-      '6 times that, as East: 2,880, rounded up to 2,900',
-      'Each pays a third, rounded up to 1,000',
+      '30 fu doubled 4 times: a share of 480',
+      'Each pays 2 shares: 960, rounded up to 1,000',
     ]);
-    // One dora more: 3,900, of which 4,000 is collected.
-    expect(steps('south', THIRTY, '2m', { doraIndicators: ['1m'] }).slice(2)).toEqual([
-      'East pays half: 1,950, rounded up to 2,000',
-      'Others pay a quarter: 975, rounded up to 1,000',
-    ]);
+    expect(steps('south', THIRTY, '2m', { selfDrawn: false })[1]).toMatch(/^Discarder pays 4 shares: /);
   });
 
-  test('in words: a limit and a yakuman are the worth at once', () => {
-    expect(steps('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] })).toEqual(['Baiman, 8 han: 16,000']);
-    expect(steps('east', '111z222z333z444z99p', '9p')).toEqual(['2 yakuman, as East: 96,000']);
+  test('in words: a limit and a yakuman are a share at once', () => {
+    expect(steps('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] })).toEqual([
+      'Baiman, 8 han: a share of 4,000',
+      'East pays 2 shares: 8,000',
+      'Others pay 1 share: 4,000',
+    ]);
+    expect(steps('east', '111z222z333z444z99p', '9p')).toEqual([
+      '2 yakuman: a share of 16,000',
+      'Each pays 2 shares: 32,000',
+    ]);
   });
 });

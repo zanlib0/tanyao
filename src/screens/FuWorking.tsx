@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { reducedMotion } from '../motion/travel';
-import { explainWorth, type Fu, type FuLine, type Score, type Wind } from '../rules';
+import { explainShare, type Fu, type FuLine, type Score, type Wind } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { PointsPaid } from './PointsPaid';
 
@@ -81,8 +81,8 @@ export function FuAnswer({ score, seat, from }: Answer) {
 }
 
 /**
- * What the hand is worth and who pays it, then how that came about, built up a
- * line at a time: each fu, then how fu and han become points.
+ * One share and who pays how many, then how that came about, built up a line at
+ * a time: each fu, then how fu and han become a share, then the payments.
  * A press or a key shows it all at once.
  */
 function FuWorking({ score, seat, from }: Answer) {
@@ -101,7 +101,7 @@ function FuWorking({ score, seat, from }: Answer) {
   }, []);
 
   const { fu } = score;
-  const steps = explainWorth(score, seat);
+  const steps = explainShare(score, seat);
   // The points come first, and the total of the fu after its lines.
   const stepStart = fu ? fu.lines.length + 2 : 1;
   return (

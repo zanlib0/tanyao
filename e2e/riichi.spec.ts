@@ -472,10 +472,11 @@ test('a yaku stop lists what Riichi adds, Pinfu in full and Thirteen Orphans as 
   await expect(page.getByRole('main')).not.toContainText(/Blessing|Luck yaku/);
   const yakuman = section(page, 'Yakuman');
   await expect(yakuman).not.toContainText('14 han');
-  await expect(yakuman).toContainText('worth 32,000 points, or 48,000 as East');
+  await expect(yakuman).toContainText('It is a share of 8,000.');
+  await expect(yakuman).not.toContainText('worth');
   // Who pays is for A whole game.
-  await expect(yakuman).not.toContainText(/pays|Tsumo: |16,000/);
-  await expect(yakuman).toContainText('Two yakuman in one hand are worth double');
+  await expect(yakuman).not.toContainText(/pays|Tsumo: |East/);
+  await expect(yakuman).toContainText('Two yakuman in one hand make a share of 16,000');
   const pinfu = section(page, 'Pinfu in full');
   for (const text of ['A closed hand', 'Four sequences', 'not a dragon, your seat wind or the round wind', 'two-sided', 'gap, an edge or the pair']) {
     await expect(pinfu).toContainText(text);
@@ -572,18 +573,20 @@ test('by touch', async ({ page, hasTouch }) => {
   await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeVisible();
 });
 
-test('a whole game: what East pays, who deals next, counters, draws and the end', async ({ page }) => {
+test('a whole game: East counting double, who deals next, counters, draws and the end', async ({ page }) => {
   await page.goto('/riichi/game');
   await expect(page.locator('main')).toContainText('The app scores each hand on its own');
   await expect(section(page, 'Points')).toContainText('starts with 25,000');
   for (const rule of [
-    '30 fu and 3 han are worth 3,900 to South and 5,800 to East.',
-    'Ron: the discarder pays it all. East pays nothing extra for discarding.',
-    'Tsumo: East pays half and the others a quarter each. When you are East, all three split it equally. Each payment is rounded up to the next 100.',
+    '30 fu and 3 han make a share of 960.',
+    'East pays two shares and the others one each, four in all. When East wins, each of the three pays two, six in all.',
+    'Ron: the discarder pays all of them, four or six. East pays nothing extra for discarding.',
+    'Each payment is rounded up to the next 100. The share itself is not.',
   ]) {
-    await expect(section(page, 'East is paid and pays more')).toContainText(rule);
+    await expect(section(page, 'East counts double')).toContainText(rule);
     await expect(page.getByText(rule)).toHaveCount(1);
   }
+  await expect(page.locator('main')).not.toContainText(/worth|base points/i);
   const next = section(page, 'Who deals next');
   await expect(next.getByRole('row')).toHaveText([
     'The handEast nextCounters',
@@ -614,8 +617,8 @@ test('a whole game: what East pays, who deals next, counters, draws and the end'
   await expect(section(page, 'The end of the game')).toContainText('an East round, then a South round');
   await expect(section(page, 'The end of the game')).toContainText('Most points wins');
   const mistakes = section(page, 'Mistakes');
-  await expect(mistakes).toContainText('worth 8,000: 4,000 to East and 2,000 to each other player');
-  await expect(mistakes).toContainText('If you are East, it is 12,000: 4,000 to each');
+  await expect(mistakes).toContainText('It is a share of 2,000: 4,000 to East and 2,000 to each other player');
+  await expect(mistakes).toContainText('If you are East, it is 4,000 to each');
   await expect(mistakes).toContainText('you cannot win this hand');
   await expect(mistakes).toContainText('At a draw you are not ready. If you had already declared Riichi, you pay no mangan for that.');
   await expect(section(page, 'Say aloud').getByRole('listitem')).toHaveCount(4);
@@ -643,10 +646,10 @@ const paidBy = async (page: Page) =>
       ),
   );
 const PAID_EXAMPLE = {
-  North: 'North: −1,000 −200',
-  East: 'East: −2,000 −200',
-  West: 'West: −1,000 −200',
-  You: 'You win as South, worth 3,900: +4,000 +600 for counters',
+  North: 'North: 1 share: −1,000 −200',
+  East: 'East: 2 shares: −2,000 −200',
+  West: 'West: 1 share: −1,000 −200',
+  You: 'You win as South: Share: 960: +4,000 +600 for counters',
 };
 
 test('who pays what: a paid Tsumo with counters is shown before anything is pressed', async ({ page }) => {
@@ -656,26 +659,26 @@ test('who pays what: a paid Tsumo with counters is shown before anything is pres
   expect(await paidBy(page)).toEqual(PAID_EXAMPLE);
 });
 
-for (const { name, pick, by, winner, worth, paid } of [
+for (const { name, pick, by, winner, unpaid, paid } of [
   {
     name: 'a Ron, without counters',
     pick: { Fu: '40', Han: '2', Counters: '0' },
     by: 'Ron',
     winner: 'South',
-    worth: { North: 'North discards', East: 'East', West: 'West', You: 'You win as South, worth 2,600' },
-    paid: { North: 'North discards: −2,600', East: 'East: 0', West: 'West: 0', You: 'You win as South, worth 2,600: +2,600' },
+    unpaid: { North: 'North discards', East: 'East', West: 'West', You: 'You win as South: Share: 640' },
+    paid: { North: 'North discards: 4 shares: −2,600', East: 'East: 0', West: 'West: 0', You: 'You win as South: Share: 640: +2,600' },
   },
   {
     name: 'the most there is to show, a Ron by East',
     pick: { Han: '13+', Counters: '9' },
     by: 'Ron',
     winner: 'East',
-    worth: { West: 'West discards', North: 'North', South: 'South', You: 'You win as East, worth 48,000' },
+    unpaid: { West: 'West discards', North: 'North', South: 'South', You: 'You win as East: Share: 8,000' },
     paid: {
-      West: 'West discards: −48,000 −2,700',
+      West: 'West discards: 6 shares: −48,000 −2,700',
       North: 'North: 0',
       South: 'South: 0',
-      You: 'You win as East, worth 48,000: +48,000 +2,700 for counters',
+      You: 'You win as East: Share: 8,000: +48,000 +2,700 for counters',
     },
   },
   {
@@ -683,23 +686,23 @@ for (const { name, pick, by, winner, worth, paid } of [
     pick: { Han: '13+', Counters: '1' },
     by: 'Tsumo',
     winner: 'East',
-    worth: { West: 'West', North: 'North', South: 'South', You: 'You win as East, worth 48,000' },
+    unpaid: { West: 'West', North: 'North', South: 'South', You: 'You win as East: Share: 8,000' },
     paid: {
-      West: 'West: −16,000 −100',
-      North: 'North: −16,000 −100',
-      South: 'South: −16,000 −100',
-      You: 'You win as East, worth 48,000: +48,000 +300 for counters',
+      West: 'West: 2 shares: −16,000 −100',
+      North: 'North: 2 shares: −16,000 −100',
+      South: 'South: 2 shares: −16,000 −100',
+      You: 'You win as East: Share: 8,000: +48,000 +300 for counters',
     },
   },
 ]) {
-  test(`who pays what: ${name}, the worth first and then the payments`, async ({ page, hasTouch }) => {
+  test(`who pays what: ${name}, the share first and then the payments`, async ({ page, hasTouch }) => {
     const push = (button: string) => (hasTouch ? press(page, button).tap() : press(page, button).click());
     await page.goto('/riichi/game');
     const height = (await payments(page).boundingBox())!.height;
     for (const [label, option] of Object.entries(pick)) await number(page, label).selectOption({ label: option });
     await push(by);
     await push(winner);
-    expect(await paidBy(page)).toEqual(worth);
+    expect(await paidBy(page)).toEqual(unpaid);
     await push('Next');
     expect(await paidBy(page)).toEqual(paid);
 
@@ -720,7 +723,7 @@ for (const { name, pick, by, winner, worth, paid } of [
     expect(across).toBeLessThan(step.x);
 
     await push('Replay');
-    expect(await paidBy(page)).toEqual(worth);
+    expect(await paidBy(page)).toEqual(unpaid);
   });
 }
 
@@ -757,7 +760,7 @@ for (const [what, picks] of [
   test(`who pays what: after leaving and coming back, the choices and payments agree: ${what}`, async ({ page }) => {
     const pick = async () => {
       for (const [name, value] of Object.entries(picks)) await number(page, name).selectOption(value);
-      expect((await paidBy(page)).You).not.toContain('worth 3,900');
+      expect((await paidBy(page)).You).not.toContain('Share: 960');
     };
     const opensAgain = async () => {
       await expect(payments(page)).toBeVisible();
@@ -823,7 +826,7 @@ test('who pays what: by keyboard, which keeps its place', async ({ page }) => {
   }
   await page.keyboard.press('Enter');
   await expect(press(page, 'Replay')).toBeFocused();
-  expect((await paidBy(page)).You).toBe('You win as South, worth 8,000: +8,000 +600 for counters');
+  expect((await paidBy(page)).You).toBe('You win as South: Share: 2,000: +8,000 +600 for counters');
 });
 
 test('who pays what: the points and the counters travel to the winner, unless motion is reduced', async ({ page }) => {
@@ -863,7 +866,7 @@ test('A whole game says what fu is before using it, and points to Hand scoring i
   const main = page.locator('main');
   const what =
     'Each hand also has fu, a second number beside its han for how it was built and won, such as 30. ' +
-    'Below 5 han, the two together set what it is worth.';
+    'Below 5 han, the two together set its share of points.';
   const pointer = 'A phone app can count fu for you. To learn it, see Hand scoring at the end of the road.';
   await expect(main.getByText(what)).toBeVisible();
   await expect(main.getByText(pointer)).toBeVisible();

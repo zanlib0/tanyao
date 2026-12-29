@@ -29,9 +29,9 @@ const LIMIT_HAN = CHART_LIMITS[0]!;
 export const ronPoints = (fu: number, han: number, seat: Wind): number =>
   ronPaymentFor(basePoints(fu, han, 0).points, seat).total;
 
-function score({ fu, han, seat, won }: FuPoints): { base: number; limit: Limit | null; payment: Payment } {
-  const { points: base, limit } = basePoints(fu, han, 0);
-  return { base, limit, payment: (won === 'ron' ? ronPaymentFor : paymentFor)(base, seat) };
+function score({ fu, han, seat, won }: FuPoints): { share: number; limit: Limit | null; payment: Payment } {
+  const { points: share, limit } = basePoints(fu, han, 0);
+  return { share, limit, payment: (won === 'ron' ? ronPaymentFor : paymentFor)(share, seat) };
 }
 
 /** The amounts to answer with: two for a self-draw when not East, otherwise one. */
@@ -106,7 +106,7 @@ export function fewestHan(fu: number, won: FuPoints['won']): number | null {
 
 /** What the guide's payments can be tried with. More fu take a Kan or two and are rare. */
 const TRIED_FU: readonly number[] = [20, 25, 30, 40, 50, 60, 70];
-/** The lowest han of each step of what a hand is worth. */
+/** The lowest han of each size of share. */
 const TRIED_HAN: readonly number[] = [...CHART_HAN, ...CHART_LIMITS];
 
 const canBe = (fu: number, han: number, won: FuPoints['won']): boolean => {

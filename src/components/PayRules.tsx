@@ -1,29 +1,30 @@
-import { basePoints, DEALER_EXAMPLE, paymentFor, worthOf } from '../rules';
+import { basePoints, DEALER_EXAMPLE, paymentFor, ronPaymentFor } from '../rules';
 
 const points = (paid: number) => paid.toLocaleString('en');
-const BASE = basePoints(DEALER_EXAMPLE.fu, DEALER_EXAMPLE.han, 0).points;
-const TSUMO = paymentFor(BASE, 'south');
+const SHARE = basePoints(DEALER_EXAMPLE.fu, DEALER_EXAMPLE.han, 0).points;
+const TSUMO = paymentFor(SHARE, 'south');
+const RON = ronPaymentFor(SHARE, 'south');
 
 /**
- * Who pays what a hand is worth in Riichi, where East pays and is paid more. With
- * `example`, in numbers too: for where there is no `FuPaymentDiagram` to show them.
+ * Who pays how many shares in Riichi, where East counts double. With `example`,
+ * in numbers too: for where there is no `FuPaymentDiagram` to show them.
  */
 export function PayRules({ example = false }: { example?: boolean }) {
   return (
     <>
       <p>
-        <strong>Ron</strong>: the discarder pays it all.
-        {!example && ' East pays nothing extra for discarding.'}
+        <strong>Tsumo</strong>: East pays two shares and the others one each, four in all. When East wins, each of
+        the three pays two, six in all.
       </p>
       <p>
-        <strong>Tsumo</strong>: East pays half and the others a quarter each. When you are East, all three split
-        it equally.{!example && ' Each payment is rounded up to the next 100.'}
+        <strong>Ron</strong>: the discarder pays all of them, four or six.
+        {!example && ' East pays nothing extra for discarding.'}
       </p>
+      <p>Each payment is rounded up to the next 100. The share itself is not.</p>
       {example && (
         <p>
-          Each Tsumo payment is rounded up to the next 100. So a {points(worthOf(BASE, 'south'))} hand collects{' '}
-          {points(TSUMO.total)}: {points(TSUMO.fromEast!)} from East and {points(TSUMO.each)} from each of the
-          others.
+          So from a share of {points(SHARE)}, South gets {points(TSUMO.fromEast!)} from East and{' '}
+          {points(TSUMO.each)} from each of the others by Tsumo, or {points(RON.total)} by Ron.
         </p>
       )}
     </>

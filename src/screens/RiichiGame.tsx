@@ -11,13 +11,12 @@ import {
   DEALER_EXAMPLE,
   drawPayments,
   GAME_ROUNDS,
-  MANGAN_BASE,
+  MANGAN_SHARE,
   RIICHI_STICK,
   RIICHI_TILES_LEFT,
   SEATS,
   STARTING_POINTS,
   windAfterPass,
-  worthOf,
   wrongWinPayment,
 } from '../rules';
 import type { PageProps } from './chapters';
@@ -27,7 +26,7 @@ const points = (paid: number) => paid.toLocaleString('en');
 const amount = (count: number, word: string) => `${points(count)}\u00a0${word}`;
 
 const { fu, han } = DEALER_EXAMPLE;
-const BASE = basePoints(fu, han, 0).points;
+const SHARE = basePoints(fu, han, 0).points;
 const PER_PLAYER = COUNTER_POINTS / 3;
 const WRONG = { other: wrongWinPayment('south'), east: wrongWinPayment('east') };
 /** All of the draw payments, however many are ready. */
@@ -48,7 +47,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
       <p>The app scores each hand on its own: no running score, counters or Riichi sticks.</p>
       <p>
         Each hand also has fu, a second number beside its han for how it was built and won, such as 30. Below 5
-        han, the two together set what it is worth.
+        han, the two together set its share of points.
       </p>
       <p>A phone app can count fu for you. To learn it, see Hand scoring at the end of the road.</p>
 
@@ -57,11 +56,10 @@ export function RiichiGame({ next, onLeave }: PageProps) {
         <PointSticks />
       </Section>
 
-      <Section title="East is paid and pays more">
+      <Section title="East counts double">
         <p>
-          A hand is worth about half as much again when East, the dealer, wins it. {amount(fu, 'fu')} and{' '}
-          {amount(han, 'han')} are worth {points(worthOf(BASE, 'south'))} to South and{' '}
-          {points(worthOf(BASE, 'east'))} to East.
+          As from Baby to Family, a hand gives one share: {amount(fu, 'fu')} and {amount(han, 'han')} make a share
+          of {points(SHARE)}. East, the dealer, counts double, both paying and being paid.
         </p>
         <PayRules />
       </Section>
@@ -164,10 +162,9 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           Ron. The app lets this go. A table does not.
         </p>
         <p>
-          You pay the others a mangan, a 5{'\u00a0'}han hand, split as by Tsumo. It is worth{' '}
-          {points(worthOf(MANGAN_BASE, 'south'))}: {amount(WRONG.other.fromEast!, 'to East')} and{' '}
-          {amount(WRONG.other.each, 'to each')} other player. If you are East, it is{' '}
-          {points(worthOf(MANGAN_BASE, 'east'))}: {amount(WRONG.east.each, 'to each')}.
+          You pay the others a mangan, a 5{'\u00a0'}han hand, split as by Tsumo. It is a share of{' '}
+          {points(MANGAN_SHARE)}: {amount(WRONG.other.fromEast!, 'to East')} and {amount(WRONG.other.each, 'to each')}{' '}
+          other player. If you are East, it is {amount(WRONG.east.each, 'to each')}.
         </p>
         <p>
           Deal the hand again, with the same East and counters. Riichi sticks put down in it go back. The same

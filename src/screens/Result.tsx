@@ -72,8 +72,8 @@ function Scoring({
   /** No yaku but from the self-draw: at a real table, no discard could have won it. */
   const noRon = !win.from && !score.yakuWithoutSelfDraw;
   const onlyConcealed = score.yaku.length === 1 && score.yaku[0]!.id === 'menzen-tsumo';
-  // Only a level with fu works out base points, and there the points are the player's to work out.
-  const withFu = score.base !== undefined;
+  // Only a level with fu counts who pays how many shares, and there the points are the player's to work out.
+  const withFu = score.shares !== undefined;
   return (
     <>
       {!withFu && <PointsPaid score={score} from={win.from} />}

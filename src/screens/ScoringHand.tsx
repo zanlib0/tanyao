@@ -1,16 +1,13 @@
 import { GroupedHand } from '../components/GroupedHand';
 import { GuidePage, Section } from '../components/GuidePage';
 import { PaymentTable } from '../components/PaymentTable';
-import { CHART_LIMITS, explainWorth, SCORING_EXAMPLE, scoringExample } from '../rules';
+import { CHART_LIMITS, scoringExample } from '../rules';
 import type { PageProps } from './chapters';
 import { FuTable } from './FuWorking';
 
 const WIN = scoringExample();
-const { score, paid } = WIN;
-const { seat } = SCORING_EXAMPLE;
+const { score, paid, worth, worthSteps } = WIN;
 const fu = score.fu!;
-/** The doubling, then the multiple of it that the hand is worth. */
-const WORTH_STEPS = explainWorth(score, seat).slice(0, 2);
 const points = (amount: number) => amount.toLocaleString('en');
 const { fromEast, each, total } = score.payment;
 
@@ -74,12 +71,12 @@ export function ScoringHand({ next, onLeave }: PageProps) {
           to the next 100.
         </p>
         <ol className="basics__steps" aria-label="From fu and han to points">
-          {WORTH_STEPS.map((step) => (
+          {worthSteps.map((step) => (
             <li key={step}>{step}</li>
           ))}
         </ol>
         <p>
-          The hand is worth <strong>{points(score.worth)}</strong> points.
+          The hand is worth <strong>{points(worth)}</strong> points.
         </p>
         <p>From fu to points teaches this. Points drill practises it.</p>
       </Section>
@@ -87,9 +84,9 @@ export function ScoringHand({ next, onLeave }: PageProps) {
       <Section title="4. Who pays">
         <PaymentTable win={paid} paid />
         <p>
-          By Tsumo, East pays half and the others a quarter each, every payment rounded up to the next 100. East
-          pays {points(fromEast!)} and the others {points(each)} each. That is {points(total)}, a little over
-          the {points(score.worth)} it is worth, because of the rounding.
+          One share is the {points(score.share)} from step 3. By Tsumo, East pays two and the others one each, every
+          payment rounded up to the next 100. East pays {points(fromEast!)} and the others {points(each)} each. That is {points(total)}, a little over
+          the {points(worth)} it is worth, because of the rounding.
         </p>
         <p>By Ron, the discarder alone pays what a hand is worth.</p>
         <p>From fu to points teaches this too, and Points drill practises it.</p>

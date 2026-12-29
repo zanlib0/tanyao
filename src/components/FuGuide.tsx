@@ -1,4 +1,4 @@
-import { basePoints, hanRange, LIMITS, worthOf } from '../rules';
+import { hanRange, LIMITS } from '../rules';
 import { PayRules } from './PayRules';
 
 /** What adds fu, in the order the result lists it. */
@@ -21,42 +21,8 @@ const LINES: readonly (readonly [what: string, fu: string])[] = [
   ['Seven Pairs, in all', '25'],
 ];
 
-/** What each hand is worth, to a player who is not East and to one who is. */
-function Worth({ label, rows }: { label: string; rows: readonly [string, number][] }) {
-  return (
-    <table className="points points--wide">
-      <thead>
-        <tr>
-          <th scope="col">{label}</th>
-          <th scope="col">Worth</th>
-          <th scope="col">As East</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([name, base]) => (
-          <tr key={name}>
-            <th scope="row">{name}</th>
-            <td>{worthOf(base, 'south').toLocaleString('en')}</td>
-            <td>{worthOf(base, 'east').toLocaleString('en')}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-/** Counting fu, what fu and han make a hand worth, then who pays it. */
+/** Counting fu, what share fu and han make, then who pays how many. */
 export function FuGuide() {
-  const counted = [30, 40].flatMap((fu) =>
-    [1, 2, 3, 4].map((han): [string, number] => [
-      `${fu} fu, ${han} han`,
-      basePoints(fu, han, 0).points,
-    ]),
-  );
-  const limits = [...LIMITS].reverse().map((entry): [string, number] => {
-    const name = entry.limit === 'yakuman' ? 'Yakuman' : entry.limit.replace(/^./, (c) => c.toUpperCase());
-    return [`${name}, ${hanRange(entry.han)} han`, entry.points];
-  });
   return (
     <>
       <section>
@@ -75,13 +41,26 @@ export function FuGuide() {
       </section>
       <section>
         <h3>Points</h3>
-        <p>
-          Up to 4 han, double the fu twice, then once per han, up to 2,000. The hand is worth 4 times that, or
-          6 times as East, rounded up to the next 100.
-        </p>
-        <Worth label="Hand" rows={counted} />
+        <p>One share: up to 4 han, double the fu twice, then once per han, up to 2,000.</p>
         <p>From 5 han, ignore the fu:</p>
-        <Worth label="Limit" rows={limits} />
+        <table className="points points--wide">
+          <thead>
+            <tr>
+              <th scope="col">Limit</th>
+              <th scope="col">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...LIMITS].reverse().map(({ limit, han, points }) => (
+              <tr key={limit}>
+                <th scope="row">
+                  {limit.replace(/^./, (c) => c.toUpperCase())}, {hanRange(han)} han
+                </th>
+                <td>{points.toLocaleString('en')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <PayRules example />
       </section>
     </>

@@ -38,11 +38,12 @@ test('says it is optional, and works one hand through to who pays what', async (
   ]);
 
   const pays = section(page, '4. Who pays');
-  await expect(pays.getByRole('group', { name: 'East' })).toContainText('−1,300');
+  await expect(pays.getByRole('group', { name: 'East' })).toContainText('2 shares−1,300');
   await expect(pays.getByRole('group', { name: 'West' })).toContainText('−700');
   await expect(pays.getByRole('group', { name: 'North' })).toContainText('−700');
-  await expect(pays.getByRole('group', { name: 'You' })).toContainText('worth 2,600');
+  await expect(pays.getByRole('group', { name: 'You' })).toContainText('Share: 640');
   await expect(pays.getByRole('group', { name: 'You' })).toContainText('+2,700');
+  await expect(pays).toContainText('One share is the 640 from step 3.');
   await expect(pays).toContainText('East pays 1,300 and the others 700 each. That is 2,700');
 });
 

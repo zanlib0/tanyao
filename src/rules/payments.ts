@@ -1,5 +1,5 @@
 /** Who pays a winning hand, seat by seat. The guide shows it; a round only needs the sums. */
-import { basePoints, paymentFor, ronPaymentFor, worthOf, type Payment } from './fu';
+import { basePoints, fuShares, paymentFor, ronPaymentFor, type Payment } from './fu';
 import type { FuPoints } from './fuPoints';
 import { HAN_RON_SHARES, hanPayment, shareForHan } from './scoring';
 import { SEATS, withCounters, type Opponent } from './tablePlay';
@@ -13,10 +13,8 @@ export interface PaidBy {
 
 /** A win of yours: how big it is, and what you are paid for it. */
 export interface PaidWin extends PaidBy {
-  /** On the han table: one share, and how many of them each of the others pays. */
-  readonly share?: { readonly points: number; readonly from: Readonly<Record<Opponent, number>> };
-  /** With fu: what the hand is worth. */
-  readonly worth?: number;
+  /** One share, and how many of them each of the others pays. */
+  readonly share: { readonly points: number; readonly from: Readonly<Record<Opponent, number>> };
   /** By Ron only. */
   readonly discarder?: Opponent;
   /** Where East pays differently: everyone's seat. */
@@ -49,15 +47,15 @@ function seatsFrom(seat: Wind): Record<Opponent | 'you', Wind> {
 }
 
 /** A win in Riichi, by Ron from the player across. */
-export function fuWin({ fu, han, seat, won }: FuPoints, counters: number): PaidWin & { readonly worth: number } {
-  const base = basePoints(fu, han, 0).points;
+export function fuWin({ fu, han, seat, won }: FuPoints, counters: number): PaidWin {
+  const share = basePoints(fu, han, 0).points;
   const ron = won === 'ron';
   const discarder = ron ? 'across' : undefined;
   const seats = seatsFrom(seat);
   const nothing: Payment = { each: 0, total: 0, ...(ron && { fromDiscarder: 0 }) };
   return {
-    worth: worthOf(base, seat),
-    ...paidBy((ron ? ronPaymentFor : paymentFor)(base, seat), discarder, seats),
+    share: { points: share, from: paidBy({ ...fuShares(seat, !ron), total: 0 }, discarder, seats).paid },
+    ...paidBy((ron ? ronPaymentFor : paymentFor)(share, seat), discarder, seats),
     discarder,
     seats,
     ...(counters > 0 && { counters: paidBy(withCounters(nothing, counters), discarder) }),

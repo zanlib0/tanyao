@@ -1,6 +1,6 @@
 /** Scoring a winning hand: which yaku it has, and what they pay. */
 import { calledTiles, waitOf, winReadings, type HandKinds, type WinReading } from './analysis';
-import { basePoints, countFu, pairValues, paymentFor, ronPaymentFor, worthOf, type Fu, type Limit, type Payment } from './fu';
+import { basePoints, countFu, pairValues, paymentFor, ronPaymentFor, fuShares, type Fu, type Limit, type Payment } from './fu';
 import { ROUND_WIND, type LevelConfig } from './levels';
 import {
   doraFromIndicator,
@@ -349,13 +349,11 @@ export interface Score {
   readonly han: number;
   /** Counted only where the level scores with fu, and never for a yakuman or without a win. */
   readonly fu?: Fu;
-  /** On the han table: one share, which the payments are multiples of. */
-  readonly share?: number;
-  /** With fu: the base points, and the limit that set them, if one did. */
-  readonly base?: number;
+  /** One share, which the payments are multiples of. */
+  readonly share: number;
+  /** With fu: how many shares each player pays, and the limit that set the share, if one did. */
+  readonly shares?: Omit<Payment, 'total'>;
   readonly limit?: Limit | null;
-  /** What the hand takes by Ron. With fu, a self-draw can collect slightly more. */
-  readonly worth: number;
   readonly payment: Payment;
   /** Whether the hand would still have a yaku if won from another player's discard. */
   readonly yakuWithoutSelfDraw: boolean;
@@ -431,7 +429,7 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
     // Several yakuman still count as one on the han table.
     const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
     const payment = hanPayment(tableHan, context.selfDrawn);
-    return { ...scored, han: tableHan, share: shareForHan(tableHan), worth: payment.total, payment };
+    return { ...scored, han: tableHan, share: shareForHan(tableHan), payment };
   }
 
   const fu =
@@ -445,9 +443,9 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
     ...scored,
     han: yakuman > 0 ? 0 : han,
     ...(fu && { fu }),
-    base: points,
+    share: points,
+    shares: fuShares(seat, context.selfDrawn),
     limit,
-    worth: worthOf(points, seat),
     payment: pay(points, seat),
   };
 }

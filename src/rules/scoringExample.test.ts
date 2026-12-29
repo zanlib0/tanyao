@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { formatTiles } from './notation';
 import { SCORING_EXAMPLE, scoringExample } from './scoringExample';
 
-const { winningTile, groups, score, paid } = scoringExample();
+const { winningTile, groups, score, paid, worth, worthSteps } = scoringExample();
 
 test('the example is a South hand won by self-draw, with the winning tile in its sequence', () => {
   expect(SCORING_EXAMPLE.seat).toBe('south');
@@ -37,10 +37,11 @@ test('its fu, item by item, rounded up', () => {
 
 test('what it is worth, then what each player pays', () => {
   // 40 x 2^4 = 640; 4 x 640 = 2560.
-  expect([score.base, score.limit, score.worth]).toEqual([640, null, 2600]);
+  expect([score.share, score.limit, worth]).toEqual([640, null, 2600]);
+  expect(worthSteps).toEqual(['40 fu doubled 4 times: 640', '4 times that: 2,560, rounded up to 2,600']);
   // East 1280 and the others 640, each rounded up.
   expect(score.payment).toEqual({ fromEast: 1300, each: 700, total: 2700 });
   expect(paid.seats).toEqual({ you: 'south', right: 'west', across: 'north', left: 'east' });
   expect(paid.paid).toEqual({ right: 700, across: 700, left: 1300 });
-  expect([paid.worth, paid.total]).toEqual([2600, 2700]);
+  expect([paid.share.from, paid.total]).toEqual([{ right: 1, across: 1, left: 2 }, 2700]);
 });

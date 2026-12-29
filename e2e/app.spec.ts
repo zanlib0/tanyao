@@ -597,7 +597,7 @@ const FU_HAND: FixedDeal = {
 
 const showFu = (page: Page) => page.getByRole('button', { name: 'Show fu', exact: true });
 const working = (page: Page) => page.getByRole('region', { name: 'Fu and points' });
-/** What the hand is worth, and who pays it. */
+/** The share, and who pays how many. */
 const paid = (page: Page) => working(page).locator('.points-paid > p');
 
 /** Everything on the page, shown or only read out. */
@@ -645,25 +645,33 @@ test.describe('fu in Riichi', () => {
     await expect(fu.getByRole('row', { name: /^32, rounded up 40 fu$/ })).toBeVisible();
     // Menzen Tsumo, Riichi and Ippatsu at 40 fu: 1280 four times.
     const steps = page.getByRole('list', { name: 'From fu and han to points' });
-    await expect(steps).toHaveText('40 fu doubled 5 times: 1,2804 times that: 5,120, rounded up to 5,200');
-    await expect(paid(page)).toHaveText(['5,200 points', 'By Tsumo: East pays 2,600, the others 1,300 each']);
-    // The worth leads, above how it came about.
+    await expect(steps.getByRole('listitem')).toHaveText([
+      '40 fu doubled 5 times: a share of 1,280',
+      'East pays 2 shares: 2,560, rounded up to 2,600',
+      'Others pay 1 share: 1,280, rounded up to 1,300',
+    ]);
+    await expect(paid(page)).toHaveText([
+      'A share of 1,280',
+      'By Tsumo: 2 shares, 2,600, from East; 1 share, 1,300, from each of the others',
+    ]);
+    // The share leads, above how it came about.
     expect((await paid(page).last().boundingBox())!.y).toBeLessThan((await fu.boundingBox())!.y);
     await fits(page);
   });
 
-  const HANDS: [what: string, fixed: FixedDeal, turns: number, worth: string, pays: string][] = [
-    // Worth 1,300, though the payments come to 1,500.
-    ['below 5 han', FU_HAND, 2, '1,300', 'East pays 700, the others 400 each'],
+  const tsumo = (east: string, others: string) =>
+    `By Tsumo: 2 shares, ${east}, from East; 1 share, ${others}, from each of the others`;
+  const HANDS: [what: string, fixed: FixedDeal, turns: number, share: string, pays: string][] = [
+    ['below 5 han', FU_HAND, 2, '320', tsumo('700', '400')],
     // Chinitsu, Ittsu and Menzen Tsumo.
-    ['at 5 han or more', { seat: 'south', hand: '1234567899m55m7m', draws: '1z8m' }, 1, '16,000', 'East pays 8,000, the others 4,000 each'],
-    ['a yakuman', { seat: 'south', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '32,000', 'East pays 16,000, the others 8,000 each'],
-    ['a yakuman as East', { seat: 'east', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '48,000', 'the other three pay 16,000 each'],
+    ['at 5 han or more', { seat: 'south', hand: '1234567899m55m7m', draws: '1z8m' }, 1, '4,000', tsumo('8,000', '4,000')],
+    ['a yakuman', { seat: 'south', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '8,000', tsumo('16,000', '8,000')],
+    ['a yakuman as East', { seat: 'east', hand: '19m19p19s1234567z', draws: '2m7z' }, 1, '8,000', 'By Tsumo: 2 shares, 16,000, from each'],
   ];
 
   test('the button is the same on every win, and nothing gives the answer away', async ({ page }) => {
     const looks: string[] = [];
-    for (const [what, fixed, turns, worth, pays] of HANDS) {
+    for (const [what, fixed, turns, share, pays] of HANDS) {
       await test.step(what, async () => {
         await dealWith(page, 'riichi', fixed);
         for (let turn = 0; turn < turns; turn++) await drawn(page).click();
@@ -677,16 +685,40 @@ test.describe('fu in Riichi', () => {
           }),
         );
         expect((await said(page)).replaceAll('Show fu', '')).not.toMatch(
-          /\bfu\b|points|pays?\b|each|mangan|haneman|baiman|\d+ total|\d{3,}(?!%)/i,
+          /\bfu\b|points|shares?\b|pays?\b|each|mangan|haneman|baiman|\d+ total|\d{3,}(?!%)/i,
         );
         await showFu(page).click();
-        await expect(paid(page)).toHaveText([`${worth} points`, `By Tsumo: ${pays}`]);
-        // No base points or total beside them.
-        if (what.startsWith('a yakuman')) await expect(working(page)).not.toContainText(/8000|total/);
+        await expect(paid(page)).toHaveText([`A share of ${share}`, pays]);
+        await expect(working(page)).not.toContainText(/worth|base points|total/i);
       });
     }
     expect(new Set(looks).size).toBe(1);
   });
+
+  // 40 fu and 2 han, by South: a share of 640.
+  for (const [by, fixed, pays] of [
+    [
+      'Tsumo',
+      { seat: 'south', hand: '234m567p46s777z22z', draws: '1z5s' },
+      'By Tsumo: 2 shares, 1,300, from East; 1 share, 700, from each of the others',
+    ],
+    [
+      'Ron',
+      { seat: 'south', hand: '234m567p46s777z99m', draws: '1z', opponents: '1z5s2z', doraIndicators: '1m' },
+      'By Ron: 4 shares, 2,600, from North',
+    ],
+  ] as const) {
+    test(`40 fu and 2 han by ${by} is a share of 640, hidden until asked for`, async ({ page }) => {
+      await dealWith(page, 'riichi', fixed);
+      await drawn(page).click();
+      await win(page).click();
+      await expect(showFu(page)).toBeVisible();
+      expect(await said(page)).not.toMatch(/640|shares?\b/);
+      await showFu(page).click();
+      await expect(paid(page)).toHaveText(['A share of 640', pays]);
+      await fits(page);
+    });
+  }
 
   test('by keyboard, focus goes to the answer', async ({ page }) => {
     await winFuHand(page);
@@ -732,36 +764,30 @@ test.describe('fu in Riichi', () => {
     await expect(page.getByRole('button', { name: 'Skip' })).toBeHidden();
   });
 
-  test('the guide explains fu', async ({ page }) => {
+  test('the guide explains fu, and how to get a share', async ({ page }) => {
     await page.goto('./?level=riichi&seed=1');
     await page.getByRole('button', { name: 'Guide' }).click();
     const guide = page.getByRole('dialog', { name: 'Riichi guide' });
     await expect(guide.getByRole('heading', { name: 'Fu', exact: true })).toBeVisible();
-    await expect(guide.getByRole('row', { name: '30 fu, 2 han 2,000 2,900' })).toBeVisible();
-    // Each rule is above the table it holds for, and gives the amounts in it.
-    const table = (label: string) => guide.getByRole('table').filter({ has: page.getByRole('columnheader', { name: label, exact: true }) });
-    const above = (label: string) => table(label).locator('xpath=preceding-sibling::p[1]');
-    await expect(above('Hand')).toHaveText(
-      'Up to 4 han, double the fu twice, then once per han, up to 2,000. The hand is worth 4 times that, or 6 times as East, rounded up to the next 100.',
-    );
-    const rows = await table('Hand').locator('tbody tr').allInnerTexts();
-    expect(rows).toHaveLength(8);
-    for (const row of rows) {
-      const [fu, han, worth, asEast] = row.replaceAll(',', '').match(/\d+/g)!.map(Number);
-      const sum = Math.min(fu! * 2 ** (2 + han!), 2000);
-      expect([worth, asEast], row).toEqual([4, 6].map((times) => Math.ceil((times * sum) / 100) * 100));
-    }
-    await expect(above('Limit')).toHaveText('From 5 han, ignore the fu:');
-    await expect(table('Limit').locator('tbody tr')).toHaveText([
-      'Mangan, 5 han8,00012,000',
-      'Haneman, 6–7 han12,00018,000',
-      'Baiman, 8–10 han16,00024,000',
-      'Sanbaiman, 11–12 han24,00036,000',
-      'Yakuman, 13+ han32,00048,000',
+    await expect(guide).toContainText('One share: up to 4 han, double the fu twice, then once per han, up to 2,000.');
+    const limits = guide.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Limit', exact: true }) });
+    await expect(limits.locator('xpath=preceding-sibling::p[1]')).toHaveText('From 5 han, ignore the fu:');
+    await expect(limits.locator('tbody tr')).toHaveText([
+      'Mangan, 5 han2,000',
+      'Haneman, 6–7 han3,000',
+      'Baiman, 8–10 han4,000',
+      'Sanbaiman, 11–12 han6,000',
+      'Yakuman, 13+ han8,000',
     ]);
-    for (const rule of ['Ron: the discarder pays it all.', 'East pays half and the others a quarter each.', 'a 3,900 hand collects 4,000']) {
+    for (const rule of [
+      'East pays two shares and the others one each, four in all. When East wins, each of the three pays two, six in all.',
+      'Ron: the discarder pays all of them, four or six.',
+      'Each payment is rounded up to the next 100. The share itself is not.',
+      'So from a share of 960, South gets 2,000 from East and 1,000 from each of the others by Tsumo, or 3,900 by Ron.',
+    ]) {
       await expect(guide.getByText(rule)).toHaveCount(1);
     }
+    await expect(guide).not.toContainText(/worth \d|As East/);
     await fits(page);
   });
 
