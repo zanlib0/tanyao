@@ -86,7 +86,7 @@ test('a Junior win with Riichi, dora and uradora', async ({ page }) => {
   await expect(yaku.getByRole('row', { name: 'Uradora 2 han' })).toBeVisible();
   // Menzen Tsumo, Riichi, Tanyao and five dora.
   await expect(yaku.getByRole('row', { name: 'Total 8 han' })).toBeVisible();
-  await expect(page.getByText('12,000 points')).toBeVisible();
+  await expect(page.getByText('A share of 4,000')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Winning hand' }).getByRole('img')).toHaveCount(14);
   await fits(page);
 });
@@ -188,8 +188,8 @@ test('win', async ({ page }) => {
   await expect(reveal.getByRole('group', { name: 'Triplet' })).toHaveCount(1);
   await expect(reveal.getByRole('group', { name: 'Pair' })).toHaveCount(1);
   await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Fully Concealed Hand');
-  await expect(page.getByText('900 points')).toBeVisible();
-  await expect(page.getByText('By Tsumo: the other three pay 300 each')).toBeVisible();
+  await expect(page.getByText('A share of 300')).toBeVisible();
+  await expect(page.getByText('By Tsumo: 300 from each')).toBeVisible();
   await expect(
     page.getByText('No Ron on this hand: its only yaku is Fully Concealed Hand.', { exact: true }),
   ).toBeVisible();
@@ -200,21 +200,21 @@ test('win', async ({ page }) => {
   await expect(hand(page).getByRole('button')).toHaveCount(11);
 });
 
-test('who pays stays below the worth on a phone held sideways', async ({ page }) => {
+test('who pays stays below the share on a phone held sideways', async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   // Blessing of Heaven: the longest figures there are.
   const fixed = { hand: '234m567m23p678s55s', draws: '4p', doraIndicators: '5z', uraIndicators: '5z' };
   await page.addInitScript((hook) => (window.tanyaoTest = hook), { deals: [fixed] });
   await page.goto('./?level=family&seed=1');
   await win(page).click();
-  const [worth, who] = [page.locator('.points-paid > p').first(), page.locator('.points-paid > p').last()];
-  await expect(worth).toHaveText('24,000 points');
-  await expect(who).toHaveText('By Tsumo: the other three pay 8,000 each');
+  const [share, who] = [page.locator('.points-paid > p').first(), page.locator('.points-paid > p').last()];
+  await expect(share).toHaveText('A share of 8,000');
+  await expect(who).toHaveText('By Tsumo: 8,000 from each');
   for (const [width, height] of [[740, 360], [667, 375], [640, 360], [568, 320]] as const) {
     await page.setViewportSize({ width, height });
     await expect
-      .poll(async () => (await who.boundingBox())!.y - (await worth.boundingBox())!.y, `${width}x${height}`)
-      .toBeGreaterThanOrEqual((await worth.boundingBox())!.height - 1);
+      .poll(async () => (await who.boundingBox())!.y - (await share.boundingBox())!.y, `${width}x${height}`)
+      .toBeGreaterThanOrEqual((await share.boundingBox())!.height - 1);
     await fits(page);
   }
 });
@@ -242,7 +242,7 @@ test('Riichi, then win', async ({ page }) => {
   await expect(message(page)).toContainText('Hand locked.');
   await win(page).click();
   await expect(page.getByRole('table', { name: 'Yaku' })).toContainText('Riichi');
-  await expect(page.getByText('3,000 points')).toBeVisible();
+  await expect(page.getByText('A share of 1,000')).toBeVisible();
   // Riichi would have carried a Ron.
   await expect(page.getByText(/^No Ron on this hand/)).toHaveCount(0);
 });

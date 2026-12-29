@@ -13,12 +13,12 @@ const points = (amount: number) => amount.toLocaleString('en');
 const Pays = ({ amount }: { amount: number }) => <span data-pays={points(amount)}>−{points(amount)}</span>;
 
 /**
- * The table seen from your seat after you win: what your hand is worth and, once
- * `paid`, what each player pays and you get, with any counters apart. `usePay`
- * moves the points.
+ * The table seen from your seat after you win: one share, or what your hand is
+ * worth, and once `paid`, what each player pays and you get, with any counters
+ * apart. `usePay` moves the points.
  */
 export function PaymentTable({ win, paid }: { win: PaidWin; paid: boolean }) {
-  const { seats, counters } = win;
+  const { seats, counters, share } = win;
   return (
     <div className="pay-table">
       {PLACES.map((place) => {
@@ -29,6 +29,11 @@ export function PaymentTable({ win, paid }: { win: PaidWin; paid: boolean }) {
               {name}
               {place === win.discarder && ' discards'}
             </span>
+            {share && (
+              <span className="pay-table__amount">
+                {paid && share.from[place] > 0 && `${share.from[place]} ${share.from[place] > 1 ? 'shares' : 'share'}`}
+              </span>
+            )}
             <span className="pay-table__amount">
               {paid && (win.paid[place] > 0 ? <Pays amount={win.paid[place]} /> : '0')}
               {paid && counters && counters.paid[place] > 0 && (
@@ -44,12 +49,12 @@ export function PaymentTable({ win, paid }: { win: PaidWin; paid: boolean }) {
       <div className="pay-table__seat pay-table__seat--you" role="group" aria-label="You">
         {seats ? (
           <span>
-            You win as {SEAT_NAMES[seats.you]}, worth {points(win.worth)}
+            You win as {SEAT_NAMES[seats.you]}, worth {points(win.worth!)}
           </span>
         ) : (
           <>
             <span>You win</span>
-            <span>Worth {points(win.worth)}</span>
+            <span>{share ? `Share: ${points(share.points)}` : `Worth ${points(win.worth!)}`}</span>
           </>
         )}
         <span className="pay-table__amount">
@@ -65,7 +70,7 @@ export function PaymentTable({ win, paid }: { win: PaidWin; paid: boolean }) {
   );
 }
 
-/** The button under a `PaymentTable` in `root`: pays the win, or takes it back to what it is worth. */
+/** The button under a `PaymentTable` in `root`: pays the win, or takes it back to before anyone paid. */
 export function PayStep({
   root,
   paid,

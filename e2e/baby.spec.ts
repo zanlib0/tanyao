@@ -5,17 +5,17 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const section = (page: Page, name: string) =>
   page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
 
-/** The han table: each range of han and what the hand is worth. */
+/** The han table: each range of han and one share. */
 const HAN_ROWS = [
-  'HanWorth',
-  '1900',
-  '21,500',
-  '33,000',
-  '4–56,000',
-  '6–79,000',
-  '8–1012,000',
-  '11–1318,000',
-  '14+24,000',
+  'HanShare',
+  '1300',
+  '2500',
+  '31,000',
+  '4–52,000',
+  '6–73,000',
+  '8–104,000',
+  '11–136,000',
+  '14+8,000',
 ];
 
 test.beforeEach(({ page }) => {
@@ -50,8 +50,8 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
     [
       'Points',
       '25,000',
-      'Ron: the discarder pays it all',
-      'Tsumo: the other three split it equally',
+      'Tsumo: each of the other three pays one share',
+      'Ron: the discarder pays all three shares',
       'all Riichi sticks',
       'stay there',
       'players Ron the same discard, the discarder pays each in full',
@@ -81,31 +81,33 @@ test('a paid Tsumo is shown before anything is pressed', async ({ page }) => {
   await expect(choice(page, '3')).toHaveAttribute('aria-pressed', 'true');
   await expect(choice(page, 'Tsumo')).toHaveAttribute('aria-pressed', 'true');
   expect(await seats(page)).toEqual([
-    ['Left', '−1,000'],
-    ['Across', '−1,000'],
-    ['Right', '−1,000'],
-    ['You win', 'Worth 3,000', '+3,000'],
+    ['Left', '1 share', '−1,000'],
+    ['Across', '1 share', '−1,000'],
+    ['Right', '1 share', '−1,000'],
+    ['You win', 'Share: 1,000', '+3,000'],
   ]);
 });
 
-for (const { han, by, worth, pays } of [
-  { han: '1', by: 'Tsumo', worth: '900', pays: ['−300', '−300', '−300'] },
-  { han: '2', by: 'Ron', worth: '1,500', pays: ['0', '−1,500', '0'] },
-  { han: '11–13', by: 'Ron', worth: '18,000', pays: ['0', '−18,000', '0'] },
-  { han: '14+', by: 'Tsumo', worth: '24,000', pays: ['−8,000', '−8,000', '−8,000'] },
+for (const { han, by, share, total, pays } of [
+  { han: '1', by: 'Tsumo', share: '300', total: '900', pays: ['1 share −300', '1 share −300', '1 share −300'] },
+  { han: '1', by: 'Ron', share: '300', total: '900', pays: ['0', '3 shares −900', '0'] },
+  { han: '2', by: 'Ron', share: '500', total: '1,500', pays: ['0', '3 shares −1,500', '0'] },
+  { han: '11–13', by: 'Ron', share: '6,000', total: '18,000', pays: ['0', '3 shares −18,000', '0'] },
+  { han: '14+', by: 'Tsumo', share: '8,000', total: '24,000', pays: ['1 share −8,000', '1 share −8,000', '1 share −8,000'] },
 ]) {
-  test(`${han} han by ${by}: the worth, then who pays`, async ({ page, hasTouch }) => {
+  test(`${han} han by ${by}: the share, then who pays`, async ({ page, hasTouch }) => {
     const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
     await page.goto('/baby');
     const height = (await diagram(page).boundingBox())!.height;
     await press(han);
     await press(by);
     await expect(diagram(page).locator('[aria-pressed="true"]')).toHaveText([han, by]);
-    const names = [['Left'], [by === 'Ron' ? 'Across discards' : 'Across'], ['Right'], ['You win', `Worth ${worth}`]];
+    const names = [['Left'], [by === 'Ron' ? 'Across discards' : 'Across'], ['Right'], ['You win', `Share: ${share}`]];
     expect(await seats(page)).toEqual(names);
 
     await press('Next');
-    expect(await seats(page)).toEqual(names.map((name, at) => [...name, pays[at] ?? `+${worth}`]));
+    const paying = pays.map((pay) => pay.split(/ (?=−)/));
+    expect(await seats(page)).toEqual(names.map((name, at) => [...name, ...(paying[at] ?? [`+${total}`])]));
     expect((await diagram(page).boundingBox())!.height).toBe(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       page.viewportSize()!.width,
@@ -119,9 +121,9 @@ for (const { han, by, worth, pays } of [
 
 test('a press anywhere on a row of the table picks it', async ({ page, hasTouch }) => {
   await page.goto('/baby');
-  const worth = diagram(page).getByRole('cell', { name: '12,000' });
-  await worth.scrollIntoViewIfNeeded();
-  const box = (await worth.boundingBox())!;
+  const share = diagram(page).getByRole('cell', { name: '4,000' });
+  await share.scrollIntoViewIfNeeded();
+  const box = (await share.boundingBox())!;
   const at = [box.x + box.width - 4, box.y + box.height / 2] as const;
   if (hasTouch) await page.touchscreen.tap(...at);
   else await page.mouse.click(...at);
@@ -191,9 +193,9 @@ for (const level of ['Baby', 'Junior', 'Family']) {
     const guide = page.getByRole('dialog', { name: `${level} guide` });
     const points = guide.locator('section').filter({ has: page.getByRole('heading', { name: 'Points', exact: true }) });
     await expect(points.getByRole('row')).toHaveText(HAN_ROWS);
-    await expect(points).toContainText('Ron: the discarder pays it all.');
-    await expect(points).toContainText('Tsumo: the other three split it equally.');
-    await expect(guide).not.toContainText(/each pays|three shares/i);
+    await expect(points).toContainText('Tsumo: each of the other three pays one share.');
+    await expect(points).toContainText('Ron: the discarder pays all three shares.');
+    await expect(points).not.toContainText(/worth/i);
   });
 }
 

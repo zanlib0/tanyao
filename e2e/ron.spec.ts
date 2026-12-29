@@ -299,8 +299,18 @@ test.describe('Family', () => {
     await win(page).press('Enter');
     await expect(title(page)).toHaveText('Ron from across');
     await expect(page.getByRole('table', { name: 'Yaku' }).getByRole('row', { name: 'Total 4 han' })).toBeVisible();
-    await expect(page.locator('.points-paid > p')).toHaveText(['6,000 points', 'By Ron: the discarder pays it all']);
+    await expect(page.locator('.points-paid > p')).toHaveText(['A share of 2,000', 'By Ron: 3 shares, 6,000, from the discarder']);
     await expect(page.locator('.result')).not.toContainText(/East|South|West|North/);
+  });
+
+  test('1 han by Ron: a share, and three of them from the discarder', async ({ page }) => {
+    await family(page, { hand: OPEN, draws: '5z', opponents: '4p' });
+    await drawn(page).click();
+    await win(page).click();
+    await expect(page.locator('.points-paid > p')).toHaveText([
+      'A share of 300',
+      'By Ron: 3 shares, 900, from the discarder',
+    ]);
   });
 
   test('a self-draw is still paid by each', async ({ page }) => {
@@ -308,8 +318,8 @@ test.describe('Family', () => {
     await drawn(page).click();
     await win(page).click();
     await expect(page.locator('.points-paid > p')).toHaveText([
-      '1,500 points',
-      'By Tsumo: the other three pay 500 each',
+      'A share of 500',
+      'By Tsumo: 500 from each',
     ]);
   });
 
@@ -347,7 +357,7 @@ test.describe('Family', () => {
     const guide = page.getByRole('dialog', { name: 'Family guide' });
     await expect(guide.getByRole('heading', { name: 'Ron', exact: true })).toBeVisible();
     await expect(guide.getByText('needs a yaku')).toBeVisible();
-    await expect(guide.getByText('the discarder pays it all')).toBeVisible();
+    await expect(guide.getByText('the discarder pays all three shares')).toBeVisible();
     await expect(guide.getByRole('heading', { name: 'Furiten' })).toBeVisible();
     await expect(guide).not.toContainText(/\b(East|South|West|North|winds?|seat)\b/i);
     await fits(page);

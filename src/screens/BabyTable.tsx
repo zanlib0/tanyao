@@ -96,7 +96,7 @@ export function BabyTable({ next, onLeave }: PageProps) {
       <Section title="Points">
         <p>Everyone starts with {STARTING_POINTS.toLocaleString('en')} points, kept on paper or in sticks.</p>
         <PointSticks />
-        <p>Add up the han of your yaku: up to {HIGHEST} in Baby.</p>
+        <p>Add up the han of your yaku: up to {HIGHEST} in Baby. The table gives one share for them.</p>
         <PaymentDiagram />
         <WhoPays />
         <p>The winner also takes all Riichi sticks on the table. After a draw they stay there.</p>

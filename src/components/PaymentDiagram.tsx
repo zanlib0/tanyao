@@ -6,7 +6,7 @@ import { PaymentTable, PayStep } from './PaymentTable';
 /** The best hand Baby has, won by Tsumo. */
 const EXAMPLE_HAN = 3;
 
-/** A win on the han table: what it is worth, then who pays. It opens on one already paid. */
+/** A win on the han table: its share, then who pays how many. It opens on one already paid. */
 export function PaymentDiagram() {
   const [han, setHan] = useState(EXAMPLE_HAN);
   const [ron, setRon] = useState(false);

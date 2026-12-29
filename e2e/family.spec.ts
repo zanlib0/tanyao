@@ -209,7 +209,7 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
   await expect(page.getByRole('main')).toContainText('Family adds 10 more, 5 yakuman and the luck yaku.');
   await expect(page.getByRole('main')).not.toContainText(/houtei/i);
   await expect(item('After a Kan 1 han').getByRole('img', down)).toHaveCount(2);
-  await expect(section(page, 'Yakuman')).toContainText('14 han, worth 24,000 points.');
+  await expect(section(page, 'Yakuman')).toContainText('14 han: a share of 8,000.');
   await expect(section(page, 'Yakuman')).not.toContainText(/discarder|each player/i);
 });
 

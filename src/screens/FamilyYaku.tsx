@@ -4,7 +4,7 @@ import {
   addedYaku,
   getLevel,
   LUCK_YAKU,
-  pointsForHan,
+  shareForHan,
   YAKU_RULES,
   YAKUMAN_HAN,
   type YakuId,
@@ -61,9 +61,9 @@ export function FamilyYaku({ next, onLeave }: PageProps) {
 
       <Section title="Yakuman">
         <p>
-          <strong>Yakuman</strong> are rare hands of the highest value, {YAKUMAN_HAN} han, worth{' '}
-          {pointsForHan(YAKUMAN_HAN).toLocaleString('en')} points. Other yaku and dora add nothing to them, and
-          two at once are worth no more.
+          <strong>Yakuman</strong> are rare hands of the highest value, {YAKUMAN_HAN} han: a share of{' '}
+          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Other yaku and dora add nothing to them, and two at once
+          are still one share of that size.
         </p>
         <YakuList level={family} ids={YAKUMAN} notes={NOTES} open />
       </Section>

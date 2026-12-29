@@ -349,6 +349,8 @@ export interface Score {
   readonly han: number;
   /** Counted only where the level scores with fu, and never for a yakuman or without a win. */
   readonly fu?: Fu;
+  /** On the han table: one share, which the payments are multiples of. */
+  readonly share?: number;
   /** With fu: the base points, and the limit that set them, if one did. */
   readonly base?: number;
   readonly limit?: Limit | null;
@@ -359,27 +361,31 @@ export interface Score {
   readonly yakuWithoutSelfDraw: boolean;
 }
 
-/** Lowest han that makes a hand worth each number of points, highest first. */
-export const HAN_TABLE: readonly (readonly [han: number, points: number])[] = [
-  [YAKUMAN_HAN, 24000],
-  [11, 18000],
-  [8, 12000],
-  [6, 9000],
-  [4, 6000],
-  [3, 3000],
-  [2, 1500],
-  [1, 900],
+/** Lowest han for each size of share on the han table, highest first. */
+export const HAN_TABLE: readonly (readonly [han: number, share: number])[] = [
+  [YAKUMAN_HAN, 8000],
+  [11, 6000],
+  [8, 4000],
+  [6, 3000],
+  [4, 2000],
+  [3, 1000],
+  [2, 500],
+  [1, 300],
 ];
 
-/** What a hand is worth on the han table. */
-export function pointsForHan(han: number): number {
+/** How many shares of the han table a discarder pays: their own and the other two. */
+export const HAN_RON_SHARES = 3;
+
+/** One share on the han table. */
+export function shareForHan(han: number): number {
   return HAN_TABLE.find(([min]) => han >= min)?.[1] ?? 0;
 }
 
-/** Who pays it: by self-draw the other three split it, by Ron the discarder pays it all. */
+/** Who pays: by self-draw each of the other three pays one share, by Ron the discarder pays all three. */
 export function hanPayment(han: number, selfDrawn: boolean): Payment {
-  const total = pointsForHan(han);
-  return selfDrawn ? { each: total / 3, total } : { each: 0, fromDiscarder: total, total };
+  const share = shareForHan(han);
+  const total = HAN_RON_SHARES * share;
+  return selfDrawn ? { each: share, total } : { each: 0, fromDiscarder: total, total };
 }
 
 function yakuOf(input: YakuInput, level: LevelConfig, rules: YakuTable): ScoredYaku[] {
@@ -425,7 +431,7 @@ function scoreReading(input: YakuInput, level: LevelConfig, rules: YakuTable): R
     // Several yakuman still count as one on the han table.
     const tableHan = yakuman > 0 ? YAKUMAN_HAN : han;
     const payment = hanPayment(tableHan, context.selfDrawn);
-    return { ...scored, han: tableHan, worth: pointsForHan(tableHan), payment };
+    return { ...scored, han: tableHan, share: shareForHan(tableHan), worth: payment.total, payment };
   }
 
   const fu =

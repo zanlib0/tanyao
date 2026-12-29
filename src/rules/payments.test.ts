@@ -4,20 +4,24 @@ import { fuChoices, type FuPoints } from './fuPoints';
 import { fuWin, hanWin } from './payments';
 
 test.each([
-  [1, 900, 300],
-  [2, 1500, 500],
-  [3, 3000, 1000],
-  [4, 6000, 2000],
-  [6, 9000, 3000],
-  [8, 12000, 4000],
-  [11, 18000, 6000],
-  [14, 24000, 8000],
-])('%i han is worth %i: a third from each by Tsumo, all from the discarder by Ron', (han, worth, third) => {
-  expect(hanWin(han)).toEqual({ worth, paid: { left: third, across: third, right: third }, total: worth });
+  [1, 300, 900],
+  [2, 500, 1500],
+  [3, 1000, 3000],
+  [4, 2000, 6000],
+  [6, 3000, 9000],
+  [8, 4000, 12000],
+  [11, 6000, 18000],
+  [14, 8000, 24000],
+])('%i han is a share of %i: one from each by Tsumo, three from the discarder by Ron', (han, share, total) => {
+  expect(hanWin(han)).toEqual({
+    share: { points: share, from: { left: 1, across: 1, right: 1 } },
+    paid: { left: share, across: share, right: share },
+    total,
+  });
   expect(hanWin(han, 'right')).toEqual({
-    worth,
-    paid: { left: 0, across: 0, right: worth },
-    total: worth,
+    share: { points: share, from: { left: 0, across: 0, right: 3 } },
+    paid: { left: 0, across: 0, right: total },
+    total,
     discarder: 'right',
   });
 });

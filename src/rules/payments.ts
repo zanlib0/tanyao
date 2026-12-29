@@ -1,7 +1,7 @@
 /** Who pays a winning hand, seat by seat. The guide shows it; a round only needs the sums. */
 import { basePoints, paymentFor, ronPaymentFor, worthOf, type Payment } from './fu';
 import type { FuPoints } from './fuPoints';
-import { hanPayment, pointsForHan } from './scoring';
+import { HAN_RON_SHARES, hanPayment, shareForHan } from './scoring';
 import { SEATS, withCounters, type Opponent } from './tablePlay';
 import type { Wind } from './tiles';
 
@@ -11,9 +11,12 @@ export interface PaidBy {
   readonly total: number;
 }
 
-/** A win of yours: what the hand is worth, and what you are paid for it. */
+/** A win of yours: how big it is, and what you are paid for it. */
 export interface PaidWin extends PaidBy {
-  readonly worth: number;
+  /** On the han table: one share, and how many of them each of the others pays. */
+  readonly share?: { readonly points: number; readonly from: Readonly<Record<Opponent, number>> };
+  /** With fu: what the hand is worth. */
+  readonly worth?: number;
   /** By Ron only. */
   readonly discarder?: Opponent;
   /** Where East pays differently: everyone's seat. */
@@ -31,7 +34,12 @@ function paidBy(payment: Payment, discarder?: Opponent, seats?: PaidWin['seats']
 
 /** A win on the han table: by Tsumo, or by Ron from `discarder`. */
 export function hanWin(han: number, discarder?: Opponent): PaidWin {
-  return { worth: pointsForHan(han), ...paidBy(hanPayment(han, discarder === undefined), discarder), discarder };
+  const shares = (place: Opponent) => (discarder === undefined ? 1 : place === discarder ? HAN_RON_SHARES : 0);
+  return {
+    share: { points: shareForHan(han), from: { left: shares('left'), across: shares('across'), right: shares('right') } },
+    ...paidBy(hanPayment(han, discarder === undefined), discarder),
+    discarder,
+  };
 }
 
 /** Who sits where, seen from `seat`. Play passes to the right. */
@@ -41,7 +49,7 @@ function seatsFrom(seat: Wind): Record<Opponent | 'you', Wind> {
 }
 
 /** A win in Riichi, by Ron from the player across. */
-export function fuWin({ fu, han, seat, won }: FuPoints, counters: number): PaidWin {
+export function fuWin({ fu, han, seat, won }: FuPoints, counters: number): PaidWin & { readonly worth: number } {
   const base = basePoints(fu, han, 0).points;
   const ron = won === 'ron';
   const discarder = ron ? 'across' : undefined;

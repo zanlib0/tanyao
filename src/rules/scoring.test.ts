@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, type LevelConfig } from './levels';
 import { parseTiles } from './notation';
-import { pointsForHan, scoreHand, YAKU_RULES, type Score, type YakuTable, type WinContext } from './scoring';
+import { shareForHan, scoreHand, YAKU_RULES, type Score, type YakuTable, type WinContext } from './scoring';
 import type { TileKind } from './tiles';
 
 const baby = getLevel('baby');
@@ -94,10 +94,10 @@ describe('choosing among readings', () => {
 });
 
 test('the han table', () => {
-  // What the hand is worth, from no han to 14.
-  const table = [0, 900, 1500, 3000, 6000, 6000, 9000, 9000, 12000, 12000, 12000, 18000, 18000, 18000, 24000];
-  expect(table.map((_, han) => pointsForHan(han))).toEqual(table);
-  expect(pointsForHan(28)).toBe(24000);
+  // One share, from no han to 14.
+  const table = [0, 300, 500, 1000, 2000, 2000, 3000, 3000, 4000, 4000, 4000, 6000, 6000, 6000, 8000];
+  expect(table.map((_, han) => shareForHan(han))).toEqual(table);
+  expect(shareForHan(28)).toBe(8000);
 });
 
 describe('Junior yaku', () => {
