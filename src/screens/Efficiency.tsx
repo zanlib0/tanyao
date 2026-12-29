@@ -65,13 +65,9 @@ export function Efficiency({ next, onLeave }: PageProps) {
         <ul className="efficiency-choices">
           {DISCARD_CHOICE_EXAMPLE.choices.map(({ discard, rest }) => (
             <li key={discard}>
-              <span className="basics__waits">
-                Discard <Tiles notation={discard} />
-              </span>
-              <span className="basics__waits">
-                Waits <Tiles notation={formatTiles(usefulKinds(handOf(rest), baby))} />
-                <span>{usefulCount(handOf(rest), baby)} tiles</span>
-              </span>
+              Discarding <Tiles notation={discard} /> leads to{' '}
+              <Tiles notation={formatTiles(usefulKinds(handOf(rest), baby))} /> as waits (
+              {usefulCount(handOf(rest), baby)} tiles).
             </li>
           ))}
         </ul>

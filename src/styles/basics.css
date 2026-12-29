@@ -509,17 +509,19 @@
   gap: var(--space-2);
 }
 
-/* Two discards from one hand, each with what it leaves. */
+/* Two discards from one hand, each a sentence with small tiles in it. */
 .basics .efficiency-choices {
+  --tile-width: 1.6rem;
+
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   padding: 0;
   list-style: none;
 }
 
-.efficiency-choices li {
-  display: grid;
-  gap: var(--space-2);
+.efficiency-choices .group {
+  margin-inline: 0.15rem;
+  vertical-align: middle;
 }
 
 /* The sources: each link a comfortable press, with what it is for below. */
