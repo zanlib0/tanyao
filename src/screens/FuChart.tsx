@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { Fragment, useId, type ReactNode } from 'react';
 import { FuPieceTiles } from '../components/FuPieceTiles';
 import { useExplanation } from '../components/useExplanation';
 import {
@@ -8,9 +8,7 @@ import {
   FU_CHART,
   FU_PER_FINGER,
   FU_STOPS,
-  PINFU_PIECES,
   stepsFor,
-  TRIPLET_EXAMPLE,
   type FuPiece,
 } from '../rules';
 
@@ -57,18 +55,22 @@ function Pieces({ rows }: { rows: readonly (readonly [piece: FuPiece, why: React
   );
 }
 
-const { triplet, pair, wait, pinfu, openBare, from, step, selfDraw, sevenPairs } = FU_CHART;
+const { triplet, pair, wait, exceptions, from, step, selfDraw, sevenPairs } = FU_CHART;
 
+/** Why each place to look earns what it does. */
 const EXPLANATIONS = {
-  triplets: (
-    <Pieces
-      rows={[
-        [CHART_PIECES.open, `Only one kind of tile fits: ${triplet.start}. Pon or Ron made it.`],
-        [CHART_PIECES.concealed, 'Concealed: double, even if you Ron later.'],
-        [CHART_PIECES.outside, '1, 9, honour: double. Harder to use.'],
-        [CHART_PIECES.kan, 'Kan: fourth tile, four times.'],
-      ]}
-    />
+  win: <p>You found the winning tile yourself.</p>,
+  wait: (
+    <>
+      <p>Only one kind of tile fits there.</p>
+      <Pieces
+        rows={[
+          [CHART_PIECES.middle, 'Closed: the middle'],
+          [CHART_PIECES.edge, 'Edge: 3 or 7'],
+          [CHART_PIECES.single, 'Pair: its other half'],
+        ]}
+      />
+    </>
   ),
   pair: (
     <>
@@ -81,52 +83,15 @@ const EXPLANATIONS = {
       />
     </>
   ),
-  wait: (
-    <>
-      <p>Only one kind of tile fits there.</p>
-      <Pieces
-        rows={[
-          [CHART_PIECES.middle, 'The middle'],
-          [CHART_PIECES.edge, 'The edge'],
-          [CHART_PIECES.single, 'The pair'],
-        ]}
-      />
-    </>
-  ),
-  pinfu: (
-    <>
-      <p>The name means “no fu”: nothing here was hard.</p>
-      <span className="groups">
-        {PINFU_PIECES.map((piece, index) => (
-          <FuPieceTiles key={index} piece={piece} />
-        ))}
-      </span>
-      <p>
-        {pinfu.selfDraw} for winning, and Ron adds {pinfu.ron - pinfu.selfDraw} for a closed hand.
-      </p>
-    </>
-  ),
-  'open-bare': (
-    <p>
-      An open hand is never Pinfu. With no fingers up it still counts as {openBare}, by Ron or self-draw.
-    </p>
-  ),
-  'self-draw': (
-    <p>One more finger for finding the tile yourself. Pinfu gives it up and gets a han instead.</p>
-  ),
-  ron: (
-    <p>
-      Open: you took a discard with Pon, Chii or Kan. Winning by Ron does not count. A closed hand starts{' '}
-      {from.ron - from.openRon} higher.
-    </p>
-  ),
-  step: (
-    <>
-      <p>Fu goes up in tens, so a part-full hand counts as a full one.</p>
-      <p className="fu-reasons__sum">
-        <Hands fingers={7} /> 7 fingers: +{step * stepsFor(7)}
-      </p>
-    </>
+  triplets: (
+    <Pieces
+      rows={[
+        [CHART_PIECES.open, 'Open: Pon or Ron made it'],
+        [CHART_PIECES.concealed, 'Closed: no discard helped'],
+        [CHART_PIECES.outside, '1, 9, honour: hard to use'],
+        [CHART_PIECES.kan, 'Kan: 4 tiles, 4 times'],
+      ]}
+    />
   ),
 } as const;
 
@@ -150,20 +115,47 @@ function Amount({ name, fingers }: { name: string; fingers: number }) {
   );
 }
 
-/** What a triplet or Kan is multiplied by. */
-function Factor({ name, by }: { name: string; by: number }) {
+/** A chart in the chart: what a triplet or Kan is multiplied by, one question after another. */
+function TripletChart() {
+  const questions = [
+    { ask: 'Closed, not by Ron?', by: triplet.concealed },
+    { ask: '1, 9 or honour?', by: triplet.outside },
+    { ask: 'Kan?', by: triplet.kan },
+  ];
   return (
-    <p className="fu-amount">
-      <span>{name}</span> <b>×{by}</b>
-    </p>
+    <div className="fu-nested">
+      <p className="fu-nested__start">
+        Start at <b>{triplet.start}</b>
+      </p>
+      {questions.map(({ ask, by }) => (
+        <Fragment key={ask}>
+          <Way to="down" />
+          <p className="fu-ask">{ask}</p>
+          <Way to="across">yes</Way>
+          <p className="fu-nested__by">
+            <b>×{by}</b>
+          </p>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** The first letter stands out: it is a word of the mnemonic. */
+function Initial({ children }: { children: string }) {
+  return (
+    <span>
+      <b>{children[0]}</b>
+      {children.slice(1)}
+    </span>
   );
 }
 
 function Chart() {
   const { open, chart, box, stepProps, buttonProps } = useExplanation<StepId>();
   const boxId = useId();
-  const explained = (id: StepId, name: string, className: string, children: ReactNode) => (
-    <div className={`fu-step ${className}`} data-open={open?.id === id || undefined} {...stepProps(id)}>
+  const explained = (id: StepId, name: string, children: ReactNode) => (
+    <div className="fu-step fu-raise__part" data-open={open?.id === id || undefined} {...stepProps(id)}>
       <button
         type="button"
         className="fu-step__name"
@@ -171,7 +163,7 @@ function Chart() {
         aria-describedby={open?.id === id ? boxId : undefined}
         {...buttonProps(id)}
       >
-        {name}
+        <Initial>{name}</Initial>
         <WhyMark />
       </button>
       {children}
@@ -190,99 +182,77 @@ function Chart() {
       <div className="fu-box fu-raise">
         <p className="fu-raise__title">Raise fingers for</p>
         {explained(
-          'triplets',
-          'Triplets and Kans',
-          'fu-raise__part',
+          'win',
+          'Win',
           <>
-            <p>
-              Start at <b>{triplet.start}</b> finger, then multiply:
-            </p>
-            <Factor name="Concealed, not if Ron made it" by={triplet.concealed} />
-            <Factor name="1, 9 or honour" by={triplet.outside} />
-            <Factor name="Kan" by={triplet.kan} />
-            <p>
-              Concealed {TRIPLET_EXAMPLE.rank}s: {TRIPLET_EXAMPLE.factors.join(' × ')} ={' '}
-              <b>{TRIPLET_EXAMPLE.fingers}</b>
-            </p>
+            <Amount name="Tsumo" fingers={selfDraw} />
+            <Amount name="Ron" fingers={0} />
+          </>,
+        )}
+        {explained(
+          'wait',
+          'Wait',
+          <>
+            <Amount name="Closed, edge or pair" fingers={wait} />
+            <Amount name="Two-sided or two-pair" fingers={0} />
           </>,
         )}
         {explained(
           'pair',
-          'A valued pair',
-          'fu-raise__part',
+          'Pair',
           <>
             <Amount name="Dragon, seat or round wind" fingers={pair.one} />
-            <Amount name="Seat and round wind" fingers={pair.both} />
+            <Amount name="Both seat and round wind" fingers={pair.both} />
+            <Amount name="Anything else" fingers={0} />
           </>,
         )}
-        {explained('wait', 'An awkward wait', 'fu-raise__part', <Amount name="Middle, edge or pair" fingers={wait} />)}
-        <div className="fu-raise__part">
-          <Amount name="Sequences" fingers={0} />
-        </div>
+        {explained('triplets', 'Triplets and Kans, each', <TripletChart />)}
       </div>
       <Way to="down" />
 
-      <p className="fu-ask">Any fingers up?</p>
-      <Way to="across">no</Way>
-      <div className="fu-end fu-ends">
-        {explained(
-          'pinfu',
-          'Pinfu',
-          'fu-ends__part',
-          <>
-            <p>closed hand</p>
-            <p>
-              Self-draw <b>{pinfu.selfDraw}</b>
-            </p>
-            <p>
-              Ron <b>{pinfu.ron}</b>
-            </p>
-          </>,
-        )}
-        {explained(
-          'open-bare',
-          'Open hand',
-          'fu-ends__part',
-          <p>
-            <b>{openBare}</b>
-          </p>,
-        )}
-      </div>
-      <Way to="split">yes</Way>
+      <p className="fu-ask">Pinfu tsumo?</p>
+      <Way to="across">yes</Way>
+      <p className="fu-end">
+        <b>{exceptions.pinfuTsumo}</b> fu
+      </p>
+      <Way to="down">no</Way>
+
+      <p className="fu-ask">Open Ron, no fingers?</p>
+      <Way to="across">yes</Way>
+      <p className="fu-end">
+        <b>{exceptions.openRon}</b> fu
+      </p>
+      <Way to="split">no</Way>
 
       <div className="fu-starts">
-        {explained(
-          'self-draw',
-          'Self-draw',
-          'fu-box',
-          <>
-            <p>
-              from <b>{from.selfDraw}</b>
-            </p>
-            <p>
-              +{selfDraw} finger
-            </p>
-          </>,
-        )}
-        {explained(
-          'ron',
-          'Ron',
-          'fu-box',
-          <>
-            <p>closed hand</p>
-            <p>
-              from <b>{from.ron}</b>
-            </p>
-            <p>open hand</p>
-            <p>
-              from <b>{from.openRon}</b>
-            </p>
-          </>,
-        )}
+        <div className="fu-box fu-start">
+          <p>Closed Ron</p>
+          <p>
+            from <b>{from.closedRon}</b>
+          </p>
+        </div>
+        <div className="fu-box fu-start">
+          <p>Anything else</p>
+          <p>
+            from <b>{from.other}</b>
+          </p>
+        </div>
       </div>
       <Way to="join" />
 
-      {explained('step', `+${step}`, 'fu-box fu-last', <p>for every five fingers, and for any left over</p>)}
+      <div className="fu-box fu-last">
+        <p>
+          <b>+{step}</b> for every hand you start counting on
+        </p>
+        {[1, 2].map((hands) => (
+          <p className="fu-amount" key={hands}>
+            <span>
+              {(hands - 1) * FINGERS_PER_STEP + 1} to {hands * FINGERS_PER_STEP} fingers
+            </span>{' '}
+            <b>+{hands * step}</b>
+          </p>
+        ))}
+      </div>
 
       {open && (
         <div
@@ -300,30 +270,64 @@ function Chart() {
   );
 }
 
-function Example() {
-  const { parts, fingers, total } = CHART_EXAMPLE;
-  const steps = Array.from({ length: stepsFor(fingers) }, () => step);
+/** What Pinfu needs, in the order of the chart, and what to look for where a hand lacks it. */
+const CHECKLIST = [
+  ['A two-sided wait', 'A closed, edge or pair wait'],
+  ['A worthless pair', 'A valued pair'],
+  ['All sequences', 'Triplets and Kans'],
+] as const;
+
+function Checklist() {
   return (
-    <ul className="fu-example">
-      {parts.map(({ what, piece, fingers }, index) => (
-        <li key={index}>
-          <FuPieceTiles piece={piece} />
-          <span>{what}</span>
-          <Hands fingers={fingers} />
-          <b>{fingers}</b>
+    <table className="fu-checklist">
+      <thead>
+        <tr>
+          <th scope="col">Pinfu needs</th>
+          <th scope="col">If broken, look for</th>
+        </tr>
+      </thead>
+      <tbody>
+        {CHECKLIST.map(([needs, broken]) => (
+          <tr key={needs}>
+            <td>{needs}</td>
+            <td>{broken}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Example() {
+  const { pieces, fingers, triplet, sum, total } = CHART_EXAMPLE;
+  const rows = [
+    { name: 'Win', what: 'tsumo', up: fingers.win },
+    { name: 'Wait', what: 'on the pair', up: fingers.wait },
+    { name: 'Pair', what: '5s, worth nothing', up: fingers.pair },
+    { name: 'Triplets', what: <>closed dragons, <span className="fu-example__sum">{triplet.join(' → ')}</span></>, up: fingers.triplets },
+  ];
+  return (
+    <>
+      <div className="groups">
+        {pieces.map((piece, index) => (
+          <FuPieceTiles key={index} piece={piece} />
+        ))}
+      </div>
+      <ul className="fu-example">
+        {rows.map(({ name, what, up }) => (
+          <li key={name}>
+            <span>
+              <Initial>{name}</Initial>: {what}
+            </span>
+            <Hands fingers={up} />
+            <b>{up}</b>
+          </li>
+        ))}
+        <li className="fu-example__total">
+          {sum} fingers start a second hand: {from.other} + {step * stepsFor(sum)} = <b className="fu-example__sum">{total} fu</b>
         </li>
-      ))}
-      <li>
-        <span className="fu-example__own">Self-draw</span>
-        <Hands fingers={selfDraw} />
-        <b>{selfDraw}</b>
-      </li>
-      <li className="fu-example__total">
-        <span className="fu-example__own">
-          {fingers} fingers: {[from.selfDraw, ...steps].join(' + ')} = <b>{total} fu</b>
-        </span>
-      </li>
-    </ul>
+      </ul>
+    </>
   );
 }
 
@@ -332,9 +336,22 @@ export function FuChart() {
   return (
     <div className="fu-guide">
       <section>
-        <h2>Fu pays for what was hard</h2>
+        <h2>Pinfu is the checklist</h2>
+        <p>Pinfu means “no fu”, so what it needs is a list of everything that earns fu.</p>
+        <Checklist />
+        <p>Add how you won, and you have the order to look in:</p>
         <p>
-          Count it on your fingers: one finger is {FU_PER_FINGER} fu, so five are {FU_PER_FINGER * 5}.
+          <Initial>Why</Initial> <Initial>Won't</Initial> <Initial>Pinfu</Initial> <Initial>Trigger?</Initial>
+        </p>
+        <p>
+          <Initial>Win</Initial>, <Initial>Wait</Initial>, <Initial>Pair</Initial>, <Initial>Triplets</Initial>.
+        </p>
+      </section>
+      <section>
+        <h2>Count fingers, not fu</h2>
+        <p>
+          Everything comes in {FU_PER_FINGER}s, so one finger is {FU_PER_FINGER} fu, and a full hand is{' '}
+          {FU_PER_FINGER * FINGERS_PER_STEP}.
         </p>
         <p>
           Steps with <WhyMark /> tell you why.
@@ -342,15 +359,30 @@ export function FuChart() {
         <Chart />
       </section>
       <section>
-        <h2>Example, by self-draw</h2>
+        <h2>The exceptions</h2>
+        <ul className="fu-tips">
+          <li>
+            Pinfu tsumo: {exceptions.pinfuTsumo} fu. The tsumo finger is waived, so the hand stays “no fu”.
+          </li>
+          <li>
+            Open Ron with no fingers: {exceptions.openRon} fu. It looks like Pinfu, but an open hand can't have Pinfu,
+            so it is bumped up instead.
+          </li>
+          <li>Seven Pairs: always {sevenPairs}. Don't count anything.</li>
+          <li>A triplet completed by Ron counts as open, even in a closed hand.</li>
+        </ul>
+      </section>
+      <section>
+        <h2>Example</h2>
+        <p>A closed hand, won by tsumo on the 5:</p>
         <Example />
       </section>
       <section>
         <h2>At the table</h2>
         <ul className="fu-tips">
           <li>
-            Guess first. Without a Kan, most hands with fingers up are {from.selfDraw + step}, or{' '}
-            {from.ron + step} if a closed hand wins by Ron. Count carefully if you pass five fingers.
+            Guess first. Without a Kan, most hands are {from.other + step}, or {from.closedRon + step} by closed Ron.
+            Count carefully if you pass five fingers.
           </li>
           <li>
             From {FU_STOPS.limitHan} han, fu changes nothing. At {FU_STOPS.limitHan - 1} han, stop once you reach{' '}

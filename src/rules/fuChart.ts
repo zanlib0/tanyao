@@ -7,7 +7,7 @@ import { basePoints, countFu, LIMITS } from './fu';
 import { fuOfPiece, type FuPiece } from './fuDrill';
 import { ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
-import { rankOf, type TileKind } from './tiles';
+import type { TileKind } from './tiles';
 
 export const FU_PER_FINGER = 2;
 /** Fu goes up in tens. */
@@ -27,20 +27,13 @@ export function tripletFingers(is: { concealed: boolean; outside: boolean; kan: 
   );
 }
 
-/** The rule worked through, for a concealed triplet of 9s. */
-export const TRIPLET_EXAMPLE = {
-  rank: rankOf('9p'),
-  factors: [TRIPLET_RULE.start, TRIPLET_RULE.concealed, TRIPLET_RULE.outside],
-  fingers: tripletFingers({ concealed: true, outside: true, kan: false }),
-};
-
 /** Four groups and a pair, won on `winning`, with the seat South. `open`: the first group is called. */
 function count(
   melds: readonly string[],
   pair: TileKind,
   winning: TileKind,
   selfDrawn: boolean,
-  { pinfu = false, open = false } = {},
+  { pinfu = false, open = false, waitsOnPair = false } = {},
 ) {
   const reading: StandardReading = {
     shape: 'standard',
@@ -51,20 +44,18 @@ function count(
     })),
     pair,
   };
-  return countFu({ ...reading, completes: melds.length - 1 }, winning, { selfDrawn, seat: 'south' }, pinfu);
+  return countFu({ ...reading, completes: waitsOnPair ? 'pair' : melds.length - 1 }, winning, { selfDrawn, seat: 'south' }, pinfu);
 }
 
-const example = (selfDrawn: boolean) => count(['111m', '678m', '234s', '456p'], '7z', '5p', selfDrawn);
+const EXAMPLE_GROUPS = ['555z', '234m', '678p', '345s'] as const;
+const example = (selfDrawn: boolean) => count(EXAMPLE_GROUPS, '5p', '5p', selfDrawn, { waitsOnPair: true });
 /** Nothing but sequences, a plain pair and a two-sided wait. */
 const bare = (selfDrawn: boolean, how: { pinfu?: boolean; open?: boolean }) =>
   count(['234m', '567m', '789s', '345p'], '2p', '5p', selfDrawn, how).total;
-const pinfu = (selfDrawn: boolean) => bare(selfDrawn, { pinfu: true });
 
 // The first two lines of a count are the base, and what the way of winning adds.
 const [base, selfDraw] = example(true).lines;
 const [, closedRon] = example(false).lines;
-// Open, a Ron adds nothing to the base.
-const [openRon] = count(['111m', '678m', '234s', '456p'], '7z', '5p', false, { open: true }).lines;
 
 const triplet = (tiles: string, winning?: TileKind): FuPiece => ({
   type: 'triplet',
@@ -92,10 +83,13 @@ export const CHART_PIECES = {
 export const FU_CHART = {
   /** In fu. */
   sevenPairs: countFu({ shape: 'seven-pairs', pairs: [] }, '1m', { selfDrawn: true }, false).total,
-  pinfu: { selfDraw: pinfu(true), ron: pinfu(false) },
-  from: { selfDraw: base!.fu, ron: base!.fu + closedRon!.fu, openRon: openRon!.fu },
-  /** An open hand with no fingers up, however it is won. */
-  openBare: bare(false, { open: true }),
+  /** In fu, whatever the fingers say. */
+  exceptions: {
+    pinfuTsumo: bare(true, { pinfu: true }),
+    openRon: bare(false, { open: true }),
+  },
+  /** Where the count starts: closed and won by Ron, or anything else. */
+  from: { closedRon: base!.fu + closedRon!.fu, other: base!.fu },
   step: STEP,
   /** The fingers of triplets and Kans. */
   triplet: TRIPLET_RULE,
@@ -104,7 +98,7 @@ export const FU_CHART = {
   selfDraw: selfDraw!.fu / FU_PER_FINGER,
 } as const;
 
-/** The end of the chart: ten for every five fingers, and for any left over. */
+/** The end of the chart: the hands started counting on, each worth ten. */
 export const stepsFor = (fingers: number) => Math.ceil(fingers / FINGERS_PER_STEP);
 
 const limitHan = LIMITS.find(({ limit }) => limit === 'mangan')!.han;
@@ -115,28 +109,31 @@ export const FU_STOPS = {
   fu: [20, 30, 40, 50, 60, 70].find((fu) => basePoints(fu, limitHan - 1, 0).limit)!,
 } as const;
 
-/** The tiles of Pinfu, won on a two-sided wait. */
-export const PINFU_PIECES: readonly FuPiece[] = [
-  { type: 'sequence', tiles: parseTiles('234m') },
-  { type: 'sequence', tiles: parseTiles('567m') },
-  { type: 'sequence', tiles: parseTiles('789s') },
-  { type: 'pair', tiles: parseTiles('22p') },
-  { type: 'wait', tiles: parseTiles('34p'), winning: '5p' },
-];
+/** The example's tiles as they were held, won by self-draw on the pair. */
+const EXAMPLE_TRIPLET: FuPiece = { type: 'triplet', tiles: parseTiles(EXAMPLE_GROUPS[0]), won: 'self-draw' };
+const EXAMPLE_WAIT: FuPiece = { type: 'wait', tiles: parseTiles('5p'), winning: '5p' };
 
-const EXAMPLE_PARTS: readonly { readonly what: string; readonly piece: FuPiece }[] = [
-  { what: 'Concealed triplet', piece: { type: 'triplet', tiles: parseTiles('111m'), won: 'self-draw' } },
-  { what: 'Sequence', piece: { type: 'sequence', tiles: parseTiles('678m') } },
-  { what: 'Sequence', piece: { type: 'sequence', tiles: parseTiles('234s') } },
-  { what: 'Won on the middle tile', piece: CHART_PIECES.middle },
-  { what: 'Dragon pair', piece: CHART_PIECES.dragons },
-];
+const exampleFingers = {
+  win: FU_CHART.selfDraw,
+  wait: fingersOf(EXAMPLE_WAIT),
+  pair: fingersOf({ type: 'pair', tiles: parseTiles('55p'), seat: 'south' }),
+  triplets: fingersOf(EXAMPLE_TRIPLET),
+};
 
-const parts = EXAMPLE_PARTS.map((part) => ({ ...part, fingers: fingersOf(part.piece) }));
-
-/** The worked example, a self-draw, group by group. */
+/** The worked example, in the order of the chart. */
 export const CHART_EXAMPLE = {
-  parts,
-  fingers: parts.reduce((sum, part) => sum + part.fingers, FU_CHART.selfDraw),
+  pieces: [
+    EXAMPLE_TRIPLET,
+    ...EXAMPLE_GROUPS.slice(1).map((tiles): FuPiece => ({ type: 'sequence', tiles: parseTiles(tiles) })),
+    EXAMPLE_WAIT,
+  ],
+  fingers: exampleFingers,
+  /** The triplet's fingers after each step of the rule: the start, closed, and of an honour. */
+  triplet: [
+    tripletFingers({ concealed: false, outside: false, kan: false }),
+    tripletFingers({ concealed: true, outside: false, kan: false }),
+    tripletFingers({ concealed: true, outside: true, kan: false }),
+  ],
+  sum: Object.values(exampleFingers).reduce((sum, fingers) => sum + fingers, 0),
   total: example(true).total,
 };

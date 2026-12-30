@@ -1,7 +1,7 @@
 /** The flowchart of Counting fu, before the fu drills, and what its steps explain. */
 import { expect, test, type Page } from '@playwright/test';
 
-const STEPS = ['Triplets and Kans', 'A valued pair', 'An awkward wait', 'Pinfu', 'Open hand', 'Self-draw', 'Ron', '+10'];
+const STEPS = ['Win', 'Wait', 'Pair', 'Triplets and Kans, each'];
 /** A phone, a short one, one on its side three ways, and a desktop. */
 const SIZES = [
   [360, 740],
@@ -37,27 +37,31 @@ test('both addresses of Counting fu have the chart, which has every amount and t
     await closed(page);
     const chart = page.locator('.fu-chart');
     for (const text of [
-      'Start at 1 finger, then multiply:',
-      'Concealed, not if Ron made it ×2',
-      '1, 9 or honour ×2',
-      'Kan ×4',
-      'Concealed 9s: 1 × 2 × 2 = 4',
       'Seven Pairs?',
       '25 fu',
+      'Tsumo 1',
+      'Ron 0',
+      'Closed, edge or pair 1',
+      'Two-sided or two-pair 0',
       'Dragon, seat or round wind 1',
-      'Seat and round wind 2',
-      'Middle, edge or pair 1',
-      'Sequences 0',
-      'Any fingers up?',
-      'Self-draw 20',
-      'Ron 30',
-      '30',
-      'from 20',
-      '+1 finger',
-      'closed hand',
-      'open hand',
+      'Both seat and round wind 2',
+      'Anything else 0',
+      'Start at 1',
+      'Closed, not by Ron?',
+      '1, 9 or honour?',
+      '×2',
+      'Kan?',
+      '×4',
+      'Pinfu tsumo?',
+      '20 fu',
+      'Open Ron, no fingers?',
+      '30 fu',
+      'Closed Ron',
       'from 30',
-      'for every five fingers, and for any left over',
+      'from 20',
+      '+10 for every hand you start counting on',
+      '1 to 5 fingers +10',
+      '6 to 10 fingers +20',
     ]) {
       await expect(chart.getByText(text, { exact: true }).first()).toBeVisible();
     }
@@ -73,44 +77,59 @@ test('nothing asks the players to agree on the pair of both winds', async ({ pag
   await expect(page.locator('.fu-guide')).not.toContainText(/agree|some players/i);
 });
 
-test('open hands: a pon is shown sideways, and nothing hard is still 30', async ({ page }) => {
+test('Pinfu is the checklist, and gives the order to look in', async ({ page }) => {
   await page.goto('./fu');
-  await step(page, 'Triplets and Kans').click();
-  await says(page, 'Pon or Ron made it');
-  await expect(explanation(page).locator('.called-group .tile--sideways')).toHaveCount(1);
-  await step(page, 'Open hand').click();
-  await says(page, 'still counts as 30, by Ron or self-draw');
+  await expect(page.locator('.fu-checklist tr')).toHaveText([
+    'Pinfu needsIf broken, look for',
+    'A two-sided waitA closed, edge or pair wait',
+    'A worthless pairA valued pair',
+    'All sequencesTriplets and Kans',
+  ]);
+  await expect(page.getByText("Why Won't Pinfu Trigger?")).toBeVisible();
+  await expect(page.getByText('Win, Wait, Pair, Triplets.')).toBeVisible();
 });
 
-test('the example shows its hand in groups, with fingers and the total', async ({ page }) => {
+test('the exceptions are listed, and a pon is shown sideways', async ({ page }) => {
+  await page.goto('./fu');
+  const exceptions = page.locator('section').filter({ has: page.getByRole('heading', { name: 'The exceptions' }) });
+  await expect(exceptions.getByRole('listitem')).toHaveText([
+    /^Pinfu tsumo: 20 fu/,
+    /^Open Ron with no fingers: 30 fu/,
+    /^Seven Pairs: always 25/,
+    /completed by Ron counts as open/,
+  ]);
+  await step(page, 'Triplets and Kans, each').click();
+  await says(page, 'Pon or Ron made it');
+  await expect(explanation(page).locator('.called-group .tile--sideways')).toHaveCount(1);
+});
+
+test('the example counts its hand in the order of the chart', async ({ page }) => {
   await page.goto('./fu');
   await expect(page.locator('.fu-example > li')).toHaveText([
-    'Concealed triplet4',
-    'Sequence0',
-    'Sequence0',
-    'Won on the middle tile1',
-    'Dragon pair1',
-    'Self-draw1',
-    '7 fingers: 20 + 10 + 10 = 40 fu',
+    'Win: tsumo1',
+    'Wait: on the pair1',
+    'Pair: 5s, worth nothing0',
+    'Triplets: closed dragons, 1 → 2 → 44',
+    '6 fingers start a second hand: 20 + 20 = 40 fu',
   ]);
-  await expect(page.locator('.fu-example .tile')).toHaveCount(14);
+  await expect(page.locator('.fu-guide .groups .tile')).toHaveCount(14);
   const up = await page.locator('.fu-example li').evaluateAll((all) =>
     all.map((row) => row.querySelectorAll('[data-up]').length),
   );
-  expect(up).toEqual([4, 0, 0, 1, 1, 1, 0]);
+  expect(up).toEqual([1, 1, 0, 4, 0]);
 });
 
 test('by mouse: a step explains itself while pointed at, and stays open once clicked', async ({ page }) => {
   await page.goto('./fu');
-  await page.mouse.move(...(await middle(page, 'A valued pair')));
+  await page.mouse.move(...(await middle(page, 'Pair')));
   await says(page, 'would have made a yaku');
-  // Down to the next step, which on a narrow screen is under the explanation.
-  await page.mouse.move(...(await middle(page, 'An awkward wait')), { steps: 5 });
+  // Up to the step before.
+  await page.mouse.move(...(await middle(page, 'Wait')), { steps: 5 });
   await says(page, 'Only one kind of tile fits there');
   await expect(explanation(page)).toHaveCount(1);
   await page.keyboard.press('Escape');
   await closed(page);
-  const [x, y] = await middle(page, 'An awkward wait');
+  const [x, y] = await middle(page, 'Wait');
   await page.mouse.move(x + 3, y);
   await closed(page);
   await page.mouse.move(2, 2);
@@ -130,13 +149,13 @@ test('quick movement over every step leaves only the last open', async ({ page }
   await page.setViewportSize({ width: 1280, height: 1300 });
   await page.goto('./fu');
   for (const name of [...STEPS, ...STEPS.toReversed()]) await page.mouse.move(...(await middle(page, name)));
-  await says(page, 'one kind of tile');
+  await says(page, 'found the winning tile yourself');
   await expect(explanation(page)).toHaveCount(1);
 });
 
 test('by keyboard: focus opens a step, Escape closes it and keeps the place', async ({ page }) => {
   await page.goto('./fu');
-  await step(page, 'Triplets and Kans').press('Shift+Tab');
+  await step(page, 'Win').press('Shift+Tab');
   await closed(page);
   for (const name of STEPS) {
     await page.keyboard.press('Tab');
@@ -144,25 +163,23 @@ test('by keyboard: focus opens a step, Escape closes it and keeps the place', as
     await expect(step(page, name)).toHaveAttribute('aria-expanded', 'true');
     await expect(explanation(page)).toHaveCount(1);
   }
-  await says(page, 'Fu goes up in tens');
+  await says(page, '4 tiles, 4 times');
   await page.keyboard.press('Escape');
   await closed(page);
-  await expect(step(page, '+10')).toBeFocused();
+  await expect(step(page, 'Triplets and Kans, each')).toBeFocused();
   await page.keyboard.press('Enter');
-  await says(page, 'Fu goes up in tens');
+  await says(page, '4 tiles, 4 times');
   await page.keyboard.press('Space');
   await closed(page);
   await page.keyboard.press('Shift+Tab');
-  await says(page, 'A closed hand starts 10 higher');
-  await page.keyboard.press('Shift+Tab');
-  await says(page, 'finding the tile yourself');
+  await says(page, 'would have made a yaku');
 });
 
 test('a mouse at rest does not take over from the keyboard as the page scrolls under it', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('./fu');
   await page.mouse.move(200, 200);
-  await step(page, 'Triplets and Kans').press('Shift+Tab');
+  await step(page, 'Win').press('Shift+Tab');
   for (const name of STEPS) {
     await page.keyboard.press('Tab');
     // Long enough for the browser to tell the page what is now under the mouse.
@@ -177,22 +194,22 @@ test.describe('by touch', () => {
   test('a tap opens a step, and a second tap or one elsewhere closes it', async ({ page }) => {
     await page.goto('./fu');
     const tap = async (name: string) => page.touchscreen.tap(...(await middle(page, name)));
-    await tap('Pinfu');
-    await says(page, '“no fu”');
-    await tap('Pinfu');
+    await tap('Wait');
+    await says(page, 'Only one kind of tile');
+    await tap('Wait');
     await closed(page);
-    await tap('Pinfu');
-    await says(page, '“no fu”');
+    await tap('Wait');
+    await says(page, 'Only one kind of tile');
     // On the explanation itself it stays.
     await explanation(page).tap();
-    await says(page, '“no fu”');
-    await page.getByText('Any fingers up?').tap();
+    await says(page, 'Only one kind of tile');
+    await page.getByText('Pinfu tsumo?').tap();
     await closed(page);
     // From one step straight to another.
-    await tap('Self-draw');
-    await says(page, 'finding the tile yourself');
-    await tap('Ron');
-    await says(page, 'A closed hand starts 10 higher');
+    await tap('Win');
+    await says(page, 'found the winning tile yourself');
+    await tap('Triplets and Kans, each');
+    await says(page, '4 tiles, 4 times');
     await expect(explanation(page)).toHaveCount(1);
   });
 
@@ -200,8 +217,8 @@ test.describe('by touch', () => {
   test('a tap right after the open step has scrolled away', async ({ page }) => {
     await page.goto('./fu');
     for (let again = 0; again < 5; again++) {
-      await step(page, 'Pinfu').tap();
-      await says(page, '“no fu”');
+      await step(page, 'Wait').tap();
+      await says(page, 'Only one kind of tile');
       await page.getByRole('button', { name: 'Next Fu drill: pieces' }).tap();
       await expect(page.getByRole('status')).toHaveText('20 left');
       await page.goto('./fu');
@@ -262,7 +279,7 @@ for (const [width, height] of SIZES) {
 test('while the page scrolls, an open explanation keeps clear of the bar, and closes with its step gone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto('./fu');
-  await step(page, 'A valued pair').click();
+  await step(page, 'Pair').click();
   const bar = (await page.locator('.topbar').boundingBox())!;
   for (let scrolled = 0; scrolled < 20 && (await explanation(page).count()) > 0; scrolled++) {
     const box = (await explanation(page).boundingBox())!;
