@@ -659,6 +659,91 @@
   justify-content: space-between;
 }
 
+/* Across's hand and what it means for the tile asked about, over a table with two rows of discards. */
+.furiten-table {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Thirteen tiles, and room for the gaps between six groups however the hand is made up. */
+.across-hand {
+  --tile-width: min(2.3rem, (var(--column) - 8px - 5 * var(--space-1)) / 13);
+
+  display: flex;
+  gap: var(--space-1);
+  height: calc(var(--tile-width) * 1.43 + 3px);
+}
+
+/* The part that waits stands clear of the rest, underlined. */
+.across-hand__waiting {
+  position: relative;
+}
+
+.across-hand__waiting::after {
+  content: '';
+  position: absolute;
+  inset: calc(100% + 2px) 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* As tall as its longest words, so nothing below moves. */
+.furiten-answer {
+  --tile-width: 1.25rem;
+
+  min-height: 5.25rem;
+}
+
+.furiten-answer .group {
+  margin-inline: 0.15rem;
+  vertical-align: middle;
+}
+
+/* Two rows of three, one of them sideways. */
+.furiten-table .call-table__discards {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-content: start;
+  row-gap: 4px;
+  /* The tile pointed out is lifted. */
+  margin-top: calc(var(--tile-width) * 0.2);
+  width: calc(3.4 * var(--tile-width) + 2px);
+  height: calc(2 * (var(--tile-width) * 1.43 + 4px) + 6px);
+}
+
+.furiten-table .call-table .call-table__seat {
+  width: calc(3.4 * var(--tile-width) + 2px);
+  min-height: 0;
+}
+
+/* To be pressed: in one row where there is room, and in two on a phone. */
+.furiten-table .call-table__hand {
+  --tile-width: min(2.25rem, (var(--column) - 12px) / 13);
+
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 1px;
+  /* A pressed tile is lifted. */
+  padding-top: calc(var(--tile-width) * 0.2);
+}
+
+@media (max-width: 30rem) {
+  .furiten-table {
+    gap: var(--space-2);
+  }
+
+  .furiten-answer {
+    min-height: 6.5rem;
+  }
+
+  .furiten-table .call-table__hand {
+    --tile-width: min(2.75rem, (var(--column) - 6px) / 7);
+
+    row-gap: calc(var(--tile-width) * 0.25);
+  }
+}
+
 /* Which tiles to show, and one row of them with the indicator picked. */
 .dora-diagram {
   display: grid;
@@ -790,7 +875,7 @@
  */
 @media (max-height: 30rem) and (min-width: 40rem) {
   .wall-diagram,
-  .call-diagram:has(> .kan-table) {
+  .call-diagram:has(> :is(.kan-table, .furiten-table)) {
     --wide: min(100vw - 2 * var(--space-4), 42rem);
 
     margin-inline: calc((var(--column) - var(--wide)) / 2);
@@ -857,5 +942,43 @@
 
   .kan-table ~ .call-diagram__steps {
     grid-area: 3 / 1;
+  }
+
+  /*
+   * Across's hand over its answer, everyone's discards beside them, and your hand along the
+   * bottom. The steps stay below: the answer says what just happened until a tile is pressed.
+   */
+  .furiten-table {
+    --discard: 1.375rem;
+    --seat: calc(3.4 * var(--discard) + 2px);
+    --left: calc(var(--wide) - 3 * var(--seat) - 3 * var(--space-3));
+
+    grid-template:
+      'theirs . across corner' auto
+      'answer . across corner' auto
+      'answer left you right' auto
+      'hand hand hand hand' auto / var(--left) var(--seat) var(--seat) var(--seat);
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .furiten-table > [role='group'] {
+    --column: var(--left);
+
+    grid-area: theirs;
+  }
+
+  .furiten-answer {
+    grid-area: answer;
+  }
+
+  .furiten-table .call-table {
+    --column: var(--wide);
+    --tile-width: var(--discard);
+
+    display: contents;
+  }
+
+  .furiten-table .call-table__hand {
+    --tile-width: min(2.75rem, (var(--column) - 12px) / 13);
   }
 }

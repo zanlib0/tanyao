@@ -1,3 +1,4 @@
+import { FuritenDiagram } from '../components/FuritenDiagram';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import { CLOSED_KAN_EXAMPLE } from '../rules';
 import type { PageProps } from './chapters';
@@ -11,15 +12,23 @@ export function FamilyTable({ next, onLeave }: PageProps) {
 
       <Section title="Furiten">
         <p>
-          <strong>Furiten</strong> is a rule that enables defensive play. Generally speaking, it prevents you from calling ron if you previously discarded one of your waits or passed up on a win. While in furiten, you can still call tsumo.
+          <strong>Furiten</strong> is a rule that enables defensive play. If a player has let a tile go, that tile is <strong>safe</strong> from them for as long as their hand cannot have changed: if they are waiting on it, they are in furiten and cannot call ron.
         </p>
+        <p>A player can let a tile go in three ways:</p>
+        <ul className="basics__costs">
+          <li>They discarded it: it is safe for the whole hand.</li>
+          <li>They did not call ron when someone else discarded it: it is safe until their next draw, since their hand may change then.</li>
+          <li>They did not call ron on it after riichi: it is safe for the rest of the hand, since their hand is locked.</li>
+        </ul>
+        <p>The tile is safe from that player only. The others may still call ron.</p>
+        <p>Press any tile in your hand to see if Across could call ron on it. You will see one hand they might have.</p>
+        <FuritenDiagram />
 
-        <p>You cannot call ron on a tile that you have previously discarded.</p>
-        <p>This lasts until you change to waits you have not discarded. It also applies to discards of yours that were taken by opponents as chii, pon, or open kan calls.</p>
-        <p>If someone discards one of your waits and you do not call ron, you are in furiten until your next draw.</p>
+        <h3>When you are in furiten</h3>
+        <p>The same rule applies to you. While in furiten, you cannot call ron on any of your waits, but you can still call tsumo.</p>
+        <p>If you discarded even one of your waits, you are in furiten until you change to waits you have not discarded. This includes discards of yours that were taken by opponents as chii, pon, or open kan calls.</p>
+        <p>If someone discards one of your waits and you do not call ron, you are in furiten until your next draw. After riichi, you are in furiten until the end of the hand.</p>
         <p>Note that this also applies to a wait that would not give you a yaku (for example, if you're waiting with a 78 shape in a hand aiming for All Simples, and only a 6 discard would let you win, if an opponent discards a 9, you'd still be in furiten even though you couldn't call ron on that tile).</p>
-        <p>If you called riichi, someone discards one of your waits, and you don't call ron, you are in furiten until the end of the hand.</p>
-        <p>Because of furiten, if you pay attention to your opponents' discards, you can find tiles that are guaranteed to be <strong>safe</strong>, meaning that if you discard the same tile from your hand, you will not deal into a ron.</p>
       </Section>
 
       <Section title="Closed Kan">

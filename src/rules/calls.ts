@@ -60,6 +60,8 @@ export interface TableView {
   readonly discards: Readonly<Record<Place, readonly Tile[]>>;
   /** The last tile discarded, while it still lies there. */
   readonly newest?: Tile;
+  /** A Riichi discard, which lies sideways. */
+  readonly riichi?: Tile;
   /** Once play has gone on. */
   readonly next?: Place;
   readonly misses: readonly Place[];

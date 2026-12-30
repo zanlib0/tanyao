@@ -1,4 +1,4 @@
-/** A phone on its side: each step of the wall and Kan diagrams is in view with its picture and button. */
+/** A phone on its side: each step of the wall, Kan and furiten diagrams is in view with its picture and button. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const SIZES = [
@@ -121,6 +121,50 @@ for (const [width, height] of SIZES) {
   });
 }
 
+for (const [width, height] of [...SIZES, [844, 390]] as const) {
+  test(`${width}x${height}: Across’s hand, the answer, your hand and the button stay in view`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('./family');
+    await page.evaluate(() => document.fonts.ready);
+    const diagram = page.locator('.call-diagram');
+    const next = '.furiten-table .call-table__corner button';
+    const parts = ['.across-hand', '.furiten-answer', '.furiten-table .call-table__hand'];
+    const discards = ['across', 'left', 'you', 'right'].map((place) => `.furiten-table .call-table__seat--${place}`);
+    const all = [...parts, ...discards, next];
+    await scrollTo(diagram);
+    const still = await places(page, all);
+
+    /** The words of the answer are inside its place, and clear of the hand under them. */
+    const seen = async (when: string) => {
+      expect(await hidden(page, all), when).toEqual([]);
+      const spare = await page.locator('.furiten-answer').evaluate((box) => {
+        const words = document.createRange();
+        words.selectNodeContents(box);
+        const hand = document.querySelector('.furiten-table .call-table__hand')!.getBoundingClientRect();
+        return hand.top - words.getBoundingClientRect().bottom;
+      });
+      expect(spare, when).toBeGreaterThanOrEqual(0);
+      await expect.poll(() => places(page, all), when).toEqual(still);
+    };
+
+    await seen('opening');
+    await button(diagram, 'Replay').tap();
+    const yours = diagram.getByRole('group', { name: 'Your hand', exact: true }).getByRole('button');
+    await expect(yours).toHaveCount(13);
+    for (let step = 1; step <= 4; step++) {
+      await expect(page.locator(parts[1]!)).toContainText('Press a tile in your hand.');
+      await seen(`step ${step}`);
+      for (const [at, tile] of (await yours.all()).entries()) {
+        expect((await tile.boundingBox())!.width).toBeGreaterThanOrEqual(40);
+        await tile.tap();
+        await expect(page.locator(parts[1]!)).toContainText('This hand waits on');
+        await seen(`step ${step}, tile ${at + 1}`);
+      }
+      if (step < 4) await button(diagram, 'Next').tap();
+    }
+  });
+}
+
 // Upright, on a desktop, and just too tall or too narrow to stand in two.
 for (const [width, height] of [
   [360, 740],
@@ -133,6 +177,7 @@ for (const [width, height] of [
     for (const [address, picture, steps, count] of [
       ['./riichi', WALL, '.wall-diagram__steps li', 7],
       ['./riichi/kan', '.kan-table', '.call-diagram__steps li', 5],
+      ['./family', '.furiten-table', '.call-diagram__steps li', 4],
     ] as const) {
       await page.goto(address);
       await expect(page.locator(steps).filter({ visible: true })).toHaveCount(count);

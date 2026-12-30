@@ -1,5 +1,5 @@
 /** The Family chapter: furiten, the closed Kan and the yaku Family adds. */
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -13,20 +13,128 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('furiten: three cases, how long each lasts, and never a Tsumo', async ({ page }) => {
+test('furiten: what is safe and for how long, then the same rule for the reader', async ({ page }) => {
   await page.goto('/family');
   const furiten = section(page, 'Furiten');
   for (const said of [
-    'you can still call tsumo',
-    'You cannot call ron on a tile that you have previously discarded',
+    'enables defensive play',
+    'safe from them for as long as their hand cannot have changed',
+    'They discarded it: it is safe for the whole hand',
+    'it is safe until their next draw',
+    'it is safe for the rest of the hand, since their hand is locked',
+    'safe from that player only. The others may still call ron',
+    'cannot call ron on any of your waits, but you can still call tsumo',
     'until you change to waits you have not discarded',
     'discards of yours that were taken by opponents',
     'you are in furiten until your next draw',
     'also applies to a wait that would not give you a yaku',
-    'you are in furiten until the end of the hand',
+    'After riichi, you are in furiten until the end of the hand',
   ]) {
     await expect(furiten).toContainText(said);
   }
+  await expect(furiten).not.toContainText('on a tile that you have previously discarded');
+});
+
+const diagram = (page: Page) => page.locator('.call-diagram');
+const answer = (page: Page) => page.locator('.furiten-answer');
+const yours = (page: Page) => diagram(page).getByRole('group', { name: 'Your hand', exact: true }).getByRole('button');
+const across = (page: Page) => diagram(page).getByRole('group', { name: 'Across’s hand', exact: true });
+const FIVE = '(5) uu-pin';
+const NINE = '(9) kyuu-pin';
+
+test('furiten: a finished example is shown before anything is pressed', async ({ page }) => {
+  await page.goto('/family');
+  await expect(diagram(page).getByRole('button', { name: FIVE })).toHaveAttribute('aria-pressed', 'true');
+  await expect(across(page).getByRole('img')).toHaveCount(13);
+  await expect(across(page).getByRole('img', down)).toHaveCount(0);
+  await expect(answer(page)).toContainText('Safe for the rest of the hand.');
+  await expect(diagram(page).getByRole('listitem').filter({ visible: true })).toHaveCount(4);
+  await expect(button(page, 'Replay')).toBeVisible();
+});
+
+test('furiten: every tile can be asked about at every step, and nothing moves', async ({ page, hasTouch }) => {
+  await page.goto('/family');
+  const press = (target: Locator) => (hasTouch ? target.tap() : target.click());
+  const places = () =>
+    diagram(page).evaluate((root) =>
+      [root, ...root.querySelectorAll('.call-table, .call-table__corner, .call-table__hand .piece, .call-diagram__steps')].map(
+        (part) => {
+          // Against the diagram, as a press may scroll the page.
+          const { top, left, height } = part.getBoundingClientRect();
+          return [Math.round(top - root.getBoundingClientRect().top), Math.round(left), Math.round(height)].join();
+        },
+      ),
+    );
+  const still = await places();
+  await press(button(page, 'Replay'));
+
+  const safe: Record<string, string>[] = [
+    { [NINE]: 'Safe for the whole hand.' },
+    { [NINE]: 'Safe for the whole hand.', [FIVE]: 'Safe until Across draws.' },
+    { [NINE]: 'Safe for the whole hand.' },
+    { [NINE]: 'Safe for the whole hand.', [FIVE]: 'Safe for the rest of the hand.' },
+  ];
+  await expect(yours(page)).toHaveCount(13);
+  for (const [step, answers] of safe.entries()) {
+    await expect(across(page).getByRole('img', down)).toHaveCount(13);
+    await expect(diagram(page).locator('.call-table__hand [aria-pressed]')).toHaveCount(0);
+    await expect(answer(page)).toContainText('Press a tile in your hand.');
+    expect(await places(), `step ${step}`).toEqual(still);
+    const discards = await diagram(page).locator('.call-table__discards .tile').count();
+    for (const tile of await yours(page).all()) {
+      await press(tile);
+      const name = (await tile.getAttribute('aria-label'))!;
+      await expect(tile).toHaveAttribute('aria-pressed', 'true');
+      await expect(across(page).getByRole('img')).toHaveCount(13);
+      await expect(across(page).getByRole('img', down)).toHaveCount(0);
+      await expect(answer(page)).toContainText(answers[name] ?? 'Not safe.');
+      await expect(answer(page)).toContainText(answers[name] ? 'they are in furiten' : 'Across could call ron with');
+      await expect(answer(page).getByRole('img', { name }).first()).toBeVisible();
+      // Only asked about: it stays in the hand and the hand does not go on.
+      await expect(yours(page)).toHaveCount(13);
+      await expect(diagram(page).locator('.call-table__discards .tile')).toHaveCount(discards);
+      expect(await places(), `step ${step}, ${name}`).toEqual(still);
+    }
+    if (step < safe.length - 1) await press(button(page, 'Next'));
+  }
+});
+
+test('furiten: the tile let go is pointed out among the discards', async ({ page }) => {
+  await page.goto('/family');
+  const marked = (name: string) =>
+    diagram(page).getByRole('group', { name, exact: true }).locator('.call-table__discards .tile--selected');
+  await expect(marked('Left')).toHaveAccessibleName(FIVE);
+  await diagram(page).getByRole('button', { name: NINE }).click();
+  await expect(marked('Across')).toHaveAccessibleName(NINE);
+  await expect(marked('Left')).toHaveCount(0);
+});
+
+test('furiten: with motion the hand turns over, and a discard leaves it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/family');
+  await button(page, 'Replay').click();
+  // Held as they set out.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      animation.pause();
+      return animation;
+    };
+  });
+  await button(page, 'Next').click();
+  const from = (await across(page).locator('.tile__box').last().boundingBox())!;
+  await button(page, 'Next').click();
+  const newest = diagram(page).locator('.call-table__discards .tile--newest .tile__box');
+  const start = (await newest.boundingBox())!;
+  expect(start.x + start.width / 2).toBeCloseTo(from.x + from.width / 2, 0);
+  expect(start.y + start.height / 2).toBeCloseTo(from.y + from.height / 2, 0);
+
+  await diagram(page).getByRole('button', { name: NINE }).click();
+  const turning = await across(page)
+    .locator('.tile__body')
+    .evaluateAll((all) => all.filter((body) => body.getAnimations({ subtree: true }).length > 0).length);
+  expect(turning).toBe(13);
 });
 
 test('closed Kan: four in hand, how it is laid down, the replacement, and a closed hand', async ({ page }) => {
@@ -158,10 +266,24 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
   });
 }
 
-test('by keyboard from the road to a first hand, with no stop on a picture', async ({ page }) => {
+test('by keyboard from the road to a first hand, asking about a tile on the way, with no stop on a picture', async ({ page }) => {
   await page.goto('./');
   await button(page, 'Playing Family').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Family', level: 1 })).toBeFocused();
+  // The furiten diagram can be worked on the way: a button, and the hand as one stop.
+  await page.keyboard.press('Tab');
+  await expect(button(page, 'Replay')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(button(page, 'Next')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(button(page, FIVE)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(answer(page)).toContainText('Not safe.');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await expect(button(page, NINE)).toBeFocused();
+  await expect(answer(page)).toContainText('Safe for the whole hand.');
   for (const [next, title] of [['Family yaku', 'Family yaku'], ['Hand builder: Family', null]] as const) {
     await page.keyboard.press('Tab');
     await expect(button(page, `Next ${next}`)).toBeFocused();
