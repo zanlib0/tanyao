@@ -51,15 +51,16 @@ test('says it is optional, and works one hand through to who pays what', async (
   await expect(pays).toContainText('By Ron, the discarder pays all 4 shares: 2,560, rounded up to 2,600.');
 });
 
-test('each step after the han names the later stops that teach it', async ({ page }) => {
+test('each step names the later stops that teach it', async ({ page }) => {
+  await expect(section(page, '1. Yaku and han')).toContainText('Counting han teaches this.');
   await expect(section(page, '2. Fu')).toContainText('Counting fu teaches this. Fu drill: pieces and Fu drill: hands practise it.');
   await expect(section(page, '3. One share')).toContainText('From fu to points teaches this. Points drill practises it.');
   await expect(section(page, '4. Who pays')).toContainText('From fu to points teaches this too, and Points drill practises it.');
 });
 
-test('leads on to Counting fu', async ({ page }) => {
-  await page.getByRole('button', { name: 'Next Counting fu', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Counting fu' })).toBeVisible();
+test('leads on to Counting han', async ({ page }) => {
+  await page.getByRole('button', { name: 'Next Counting han', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Counting han' })).toBeVisible();
 });
 
 for (const [width, height] of [[360, 740], [1280, 720]] as const) {

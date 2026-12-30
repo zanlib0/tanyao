@@ -1,6 +1,6 @@
 /** Fu, section 5 of issue #1. Expected values are worked from the requirements. */
 import { describe, expect, test } from 'vitest';
-import { basePoints, explainShare, fuShares, paymentFor } from './fu';
+import { basePoints, explainShare, fuShares, LIMIT_STEPS, paymentFor } from './fu';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { scoreHand, YAKU_RULES, type WinContext, type YakuTable } from './scoring';
@@ -248,4 +248,14 @@ describe('shares', () => {
       'Each pays 2 shares: 32,000',
     ]);
   });
+});
+
+test('each limit has its han and one share, from mangan up', () => {
+  expect(LIMIT_STEPS).toEqual([
+    { limit: 'mangan', share: 2000, han: ['5'] },
+    { limit: 'haneman', share: 3000, han: ['6', '7'] },
+    { limit: 'baiman', share: 4000, han: ['8', '9', '10'] },
+    { limit: 'sanbaiman', share: 6000, han: ['11', '12'] },
+    { limit: 'yakuman', share: 8000, han: ['13+'] },
+  ]);
 });

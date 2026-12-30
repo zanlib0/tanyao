@@ -63,6 +63,18 @@ export function hanRange(lowest: number): string {
   return next - lowest > 1 ? `${lowest}–${next - 1}` : `${lowest}`;
 }
 
+/** Each limit, lowest first, with every han that reaches it; the last is open-ended. */
+export const LIMIT_STEPS: readonly { limit: Limit; share: number; han: readonly string[] }[] = [...LIMITS]
+  .reverse()
+  .map(({ han, points, limit }, index, rising) => {
+    const next = rising[index + 1]?.han;
+    return {
+      limit,
+      share: points,
+      han: next ? Array.from({ length: next - han }, (_, more) => String(han + more)) : [`${han}+`],
+    };
+  });
+
 const DRAGON_NAMES = ['White', 'Green', 'Red'];
 const WIND_NAMES = ['East', 'South', 'West', 'North'];
 

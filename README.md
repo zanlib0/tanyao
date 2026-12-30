@@ -42,6 +42,7 @@ Every page has an address of its own:
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tiles with their mnemonics: the characters, the dragons, the winds |
 | `/tiles/drill`, `/tiles/dragons/drill`, `/tiles/winds/drill` | the memory drill for each |
 | `/scoring` | scoring one hand, from its yaku to who pays |
+| `/scoring/han` | counting han: an order to scan the hand in, and the limits |
 | `/fu` (or `/fu/hands`) | counting fu |
 | `/fu/pieces/drill`, `/fu/hands/drill` | the fu of one piece, and of a whole hand |
 | `/fu/points` | from fu and han to points |
@@ -88,7 +89,7 @@ requests and on master. The whole `check` runs when a
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`), the credits page it links to (`Credits`), the chapters along it as data
   (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
-  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame`, `Strategy` and `ScoringHand`, built on `components/GuidePage`), the memory drill (in `Drill`, with the guide to the tiles) and the guides and drills of
+  `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame`, `Strategy`, `ScoringHand` and `CountingHan`, built on `components/GuidePage`), the memory drill (in `Drill`, with the guide to the tiles) and the guides and drills of
   Hand scoring (in `FuDrill`; the drills share `DrillParts`, and `TypedRound` is a
   round answered with a number or two), and the
   table with its river, hand, result and the discard review that opens from it.

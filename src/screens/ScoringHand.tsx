@@ -48,6 +48,7 @@ export function ScoringHand({ next, onLeave }: PageProps) {
           </tfoot>
         </table>
         <p>The Red dragons are the Dragon Triplet. Dora would add han too.</p>
+        <p>Counting han teaches this.</p>
       </Section>
 
       <Section title="2. Fu">

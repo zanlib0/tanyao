@@ -5,6 +5,7 @@ import { DRILL_SETS, getLevel, LEVELS, parseTiles, type LevelConfig, type LevelI
 import { Tile } from '../tiles/Tile';
 import { BabyTable } from './BabyTable';
 import { Basics } from './Basics';
+import { CountingHan } from './CountingHan';
 import { Dora } from './Dora';
 import { MemoryDrill, TileGuide } from './Drill';
 import { Efficiency } from './Efficiency';
@@ -124,6 +125,7 @@ const SCORING: Part = {
   summary: 'Score a hand yourself, without a phone app.',
   chapters: [
     { id: 'scoring-hand', name: 'Scoring a hand', paths: ['/scoring'], Page: ScoringHand },
+    { id: 'counting-han', name: 'Counting han', paths: ['/scoring/han'], Page: CountingHan },
     { id: 'fu', name: 'Counting fu', paths: ['/fu', '/fu/hands'], Page: CountingFu },
     { id: 'fu-pieces-drill', name: 'Fu drill', topic: 'pieces', paths: ['/fu/pieces/drill'], drill: tiles('999s'), Page: FuPiecesDrill },
     { id: 'fu-hands-drill', name: 'Fu drill', topic: 'hands', paths: ['/fu/hands/drill'], drill: tiles('234m 55p'), Page: FuHandsDrill },
