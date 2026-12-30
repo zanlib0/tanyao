@@ -1,6 +1,6 @@
 /** What a hand at a real table needs beyond what the app plays: the Baby sheet's rules. */
 import { usefulKinds } from './distance';
-import { basePoints, paymentFor, type Payment } from './fu';
+import { type Payment } from './fu';
 import { getLevel, ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
 import { WIND_TILES, type TileKind, type Wind } from './tiles';
@@ -69,10 +69,10 @@ export const ROB_KAN_EXAMPLE = {
   added: '3s',
 } as const;
 
-/** Ready hands after Riichi, each drawing the fourth of a tile it holds three of. */
+/** Ready hands after Riichi, each drawing the fourth of a tile it holds three of, and its waits before and after the Kan. */
 export const RIICHI_KAN_EXAMPLES = {
-  allowed: { hand: '222m 456p 789s 34s 55p', waits: '25s', drawn: '2m' },
-  refused: { hand: '3334m 567p 789s 222z', waits: '245m', drawn: '3m' },
+  allowed: { hand: '222m 456p 789s 34s 55p', waits: '25s', drawn: '2m', waitsAfter: '25s' },
+  refused: { hand: '3334m 567p 789s 222z', waits: '245m', drawn: '3m', waitsAfter: '4m' },
 } as const;
 
 /** What the players who are not ready pay, all together, to those who are. */
@@ -150,7 +150,7 @@ export function dealOrder(): Wind[] {
   return [...rounds, ...SEATS, 'east'];
 }
 
-/** The han a triplet of a wind is worth to a seat, as seat wind and as round wind. */
+/** The han a triplet of a wind is worth to a seat, as seat wind and as prevalent wind. */
 export const windHan = (wind: TileKind, seat: Wind): number =>
   Number(wind === WIND_TILES[seat]) + Number(wind === WIND_TILES[ROUND_WIND]);
 
@@ -163,7 +163,7 @@ export const WIND_TRIPLET_EXAMPLES: readonly { readonly seat: Wind; readonly win
 /** A ready hand that can win with Pinfu. */
 export const PINFU_EXAMPLE = '234m 567m 345p 67s 22p';
 
-/** The rounds of a game, by their round wind. */
+/** The rounds of a game, by their prevalent wind. */
 export const GAME_ROUNDS: readonly Wind[] = ['east', 'south'];
 
 /** The hand whose payments show what East is paid and pays. */
@@ -212,10 +212,3 @@ export const windAfterPass = (seat: Wind): Wind =>
 
 /** Tiles that must be left to draw for Riichi: one more turn for everyone. */
 export const RIICHI_TILES_LEFT = SEATS.length;
-
-const MANGAN_HAN = 5;
-export const MANGAN_SHARE = basePoints(0, MANGAN_HAN, 0).points;
-
-/** What a wrong win costs the player in `seat`: a mangan by self-draw, the other way about. */
-export const wrongWinPayment = (seat: Wind): Payment =>
-  paymentFor(MANGAN_SHARE, seat);

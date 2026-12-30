@@ -21,7 +21,7 @@ export function TileGuide({ set, next, onLeave }: { set: DrillSet; next: ReactNo
             <Tile kind={kind} picture traced />
             <span>
               <span className="drill__meaning">{meaning}</span>
-              <span className="drill__mnemonic">{mnemonic}</span>
+              {mnemonic && <span className="drill__mnemonic">{mnemonic}</span>}
             </span>
           </li>
         ))}
@@ -60,7 +60,7 @@ export function MemoryDrill({ set, next, onLeave }: { set: DrillSet; next: React
               <span className="drill__meaning">
                 {meaning}, not {wrong}
               </span>
-              <span className="drill__mnemonic">{mnemonic}</span>
+              {mnemonic && <span className="drill__mnemonic">{mnemonic}</span>}
             </>
           )}
           onDone={onDone}

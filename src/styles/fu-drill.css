@@ -406,6 +406,11 @@
   color: var(--mist);
 }
 
+/* How it was won and both winds stay on one line, which is 21em at its longest. */
+.fu-hand > p {
+  font-size: min(1em, 100cqw / 21.2);
+}
+
 @media (min-width: 48rem) and (min-height: 34.01rem) {
   .fu-hand {
     --seven: min(3rem, (100cqw - 1.5rem) / 18.9);
@@ -456,11 +461,6 @@
   padding: 0;
   list-style: none;
   font-variant-numeric: tabular-nums;
-}
-
-.share-steps--numbered {
-  padding-left: 1.5em;
-  list-style: decimal;
 }
 
 .share-steps span {

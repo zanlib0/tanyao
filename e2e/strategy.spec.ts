@@ -23,7 +23,7 @@ test('building a hand, Riichi, calling, defence and push or fold', async ({ page
   ]);
   const building = section(page, 'Building a hand');
   await expect(building.getByRole('heading', { level: 3 })).toHaveText([
-    'Five blocks',
+    'The five blocks method',
     'Shapes to keep',
     'Loose tiles to keep',
     'Pairs',
@@ -40,6 +40,7 @@ test('building a hand, Riichi, calling, defence and push or fold', async ({ page
     '1 and 9',
     'Honours of no use to you',
   ]);
+  await expect(building).toContainText('a sequence when you draw a 5, or a two-sided wait when you draw a 7.');
   await expect(building).toContainText('One pair: 16 useful tiles');
   await expect(building).toContainText('Two pairs: 20 useful tiles');
   await expect(building).toContainText('Three pairs: 14 useful tiles');
@@ -48,7 +49,8 @@ test('building a hand, Riichi, calling, defence and push or fold', async ({ page
   const defence = section(page, 'Defence');
   await expect(defence).toContainText('their own discards safe from them');
   await expect(defence).toContainText('suji');
-  await expect(defence.getByText('Only safer:')).toHaveCount(2);
+  await expect(defence).toContainText('Note that suji does not guarantee safety');
+  await expect(defence).toContainText('this does not guarantee safety: an opponent might still be waiting for a pair or a single tile.');
   await expect(section(page, 'Push or fold')).toContainText('fold');
   // The sources are on the credits page.
   await expect(page.locator('main').getByRole('link')).toHaveCount(0);

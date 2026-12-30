@@ -28,7 +28,7 @@ const DEAD_TILES = DEAD_WALL_STACKS * STACK_TILES;
 export function RiichiTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Riichi" next={next} onLeave={onLeave}>
-      <p>Riichi is the full mahjong ruleset, building on family mahjong and adding the winds, a wall, two more kinds of Kan, more yaku and finer scoring.</p>
+      <p>Riichi is the full mahjong ruleset, building on family mahjong and adding the winds, a wall, two more kinds of kan, more yaku and finer scoring.</p>
       <p>The app builds no wall.</p>
 
       <Section title="Winds">
@@ -41,23 +41,23 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           ))}
         </ul>
         <p>
-          Play with {TILES} tiles: add the winds, four of each. Like dragons, they don't make up sequences - only triplets or pairs.
+          Play with {TILES} tiles: add the winds, four of each. Like dragons, they don’t make up sequences, only triplets or pairs.
         </p>
         <p>
           Winds and dragons together are called <strong>honours</strong>. They cannot be a part of an All Simples yaku.
         </p>
       </Section>
 
-      <Section title="Seat and round winds">
+      <Section title="Seat and prevalent winds">
         <p>
-          In each hand everyone is assigned a <strong>seat wind</strong> - the dealer is East, the player on the right of the dealer is South, the player across is West, and the last one is North. The whole table shares the <strong>prevalent wind</strong>.
+          In each hand everyone is assigned a <strong>seat wind</strong>: the dealer is East, the player on the right of the dealer is South, the player across is West, and the last one is North. The whole table shares the <strong>prevalent wind</strong>.
         </p>
-        <p>A standard game length of riichi mahjong ("South game" or hanchan) is two rounds. During the first round the prevalent wind is East. When each player had their turn being dealer and lost it, the prevalent wind becomes South, and another round is played. When the fourth player is dealer during a South round, that's called <strong>all last</strong>. After all last, the game ends.</p>
-        <p>Sometimes a shorter game ("East game") is played - in that case, the dealer only goes around the table once and the prevalent wind is always East.</p>
-        <p>In the app you get a seat each hand, and the round wind is always East.</p>
+        <p>A standard game length of riichi mahjong (“South game” or hanchan) is two rounds. During the first round the prevalent wind is East. When each player had their turn being dealer and lost it, the prevalent wind becomes South, and another round is played. When the fourth player is dealer during a South round, that’s called <strong>all last</strong>. After all last, the game ends.</p>
+        <p>Sometimes a shorter game (“East game”) is played. In that case, the dealer only goes around the table once and the prevalent wind is always East.</p>
+        <p>In the app you get a seat each hand, and the prevalent wind is always East.</p>
         <p>Wind that is neither your seat wind nor the prevalent wind is called a <strong>guest wind</strong>.</p>
         <p>
-          A triplet or Kan of either the seat wind or the prevalent wind is a yaku worth {YAKU_RULES['yakuhai-seat-wind']!.han} han. A wind that is both counts twice. A triplet or kan of a guest wind is not a yaku.
+          A triplet or kan of either the seat wind or the prevalent wind is a yaku worth {YAKU_RULES['yakuhai-seat-wind']!.han} han. A wind that is both counts twice. A triplet or kan of a guest wind is not a yaku.
         </p>
         <p>In an East round:</p>
         <ul className="wind-examples">
@@ -78,7 +78,7 @@ export function RiichiTable({ next, onLeave }: PageProps) {
         </ul>
       </Section>
       <Section title="Wind order">
-        <p>For the purposes of dora indicators, wind tiles are arranged in the seating order: east, south, west, north, and back to east.</p>
+        <p>For the purposes of dora indicators, wind tiles are arranged in the seating order: East, South, West, North, and back to East.</p>
         <div className="wind-dora">
           <DoraOrder label="Winds" first={WIND_TILES.east} />
           <p>Press any wind to try it.</p>
@@ -132,13 +132,13 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           dora. Kans draw their replacement tiles from here.
         </p>
         <p>
-          The dead wall exists to provide some unpredictability to the game: without it, you could always be sure that four copies of a tile are in the draw pool.
+          The dead wall exists to provide some unpredictability to the game: without it, you could always be sure that four copies of a tile are in the game.
         </p>
       </Section>
 
       <Section title="The deal">
         <p>
-          From the break, tiles are drawn from the wall clockwise (unlike the turn order, which goes counterclockwise). The top tile of a stack is drawn before the bottom one.
+          From the break, tiles are drawn from the wall clockwise (unlike the turn order, which goes counter-clockwise). The top tile of a stack is drawn before the bottom one.
         </p>
         <p>
           East has {riichi.handSize + 1} tiles and starts by discarding, without a draw. Everyone else starts with {riichi.handSize} tiles.
@@ -152,7 +152,7 @@ export function RiichiTable({ next, onLeave }: PageProps) {
         <p>
           Riichi mahjong tile sets typically include a set of <strong>red fives</strong>: one five in each suit is replaced with the red variant.
         </p>
-        <p>Each red five in your winning hand is worth 1 han, like a dora. Also like a dora, it is not considered a yaku - a hand with a red five and no other yaku cannot call ron or tsumo.</p>
+        <p>Each red five in your winning hand is worth 1 han, like a dora. Also like a dora, it is not considered a yaku: a hand with a red five and no yaku cannot call ron or tsumo.</p>
         <p>Red fives do not appear in this app.</p>
       </Section>
     </GuidePage>

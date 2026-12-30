@@ -134,9 +134,6 @@ export function shareMethod(hand: FuPoints): MethodStep[] {
   ];
 }
 
-/** The guide's example: 30 fu, 1 han, won by Ron, not East. */
-export const GUIDE_HAND: FuPoints = { fu: 30, han: 1, seat: 'south', won: 'ron' };
-
 /**
  * The fewest han a hand of these fu can have; null if there is none. A closed
  * self-draw always has Menzen Tsumo, 20 fu is Pinfu by self-draw, and 25 is

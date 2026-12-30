@@ -282,7 +282,7 @@ export const YAKU_RULES: YakuTable = {
     check: ({ win, context }) => windYakuhai(win, context.seat),
   },
   'yakuhai-round-wind': {
-    name: 'Round Wind',
+    name: 'Prevalent Wind',
     han: 1,
     check: ({ win }) => windYakuhai(win, ROUND_WIND),
   },

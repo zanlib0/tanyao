@@ -68,13 +68,13 @@ const worth = (fingers: number) => (
 function Chart() {
   const triplets = [
     { ask: 'Closed?', yes: 'double', by: triplet.concealed },
-    { ask: 'Terminals or honors?', yes: 'double', by: triplet.outside },
+    { ask: 'Terminals or honours?', yes: 'double', by: triplet.outside },
     { ask: 'Kan?', yes: 'quadruple', by: triplet.kan },
   ];
   return (
     <ol className="fu-chart">
       <Look name="Win">
-        <Ask yes={worth(0)}>Pinfu tsumo or ron?</Ask>
+        <Ask yes={worth(0)}>Ron or pinfu tsumo?</Ask>
         <Down />
         <Ask yes={worth(selfDraw)}>Non-pinfu tsumo?</Ask>
       </Look>
@@ -84,7 +84,7 @@ function Chart() {
         <Ask yes={worth(wait)}>Closed, edge or single pair wait?</Ask>
       </Look>
       <Look name="Pair">
-        <Ask yes={worth(pair.both)}>Wind that is both seat and prevalent</Ask>
+        <Ask yes={worth(pair.both)}>Wind that is both seat and prevalent?</Ask>
         <Down />
         <Ask yes={worth(pair.one)}>Dragon, seat wind or prevalent wind?</Ask>
       </Look>
@@ -119,7 +119,7 @@ function Chart() {
         <ul className="fu-pair-of">
           {[1, 2].map((hands) => (
             <li key={hands}>
-              {(hands - 1) * FINGERS_PER_STEP + 1}-{hands * FINGERS_PER_STEP} fingers <b>+{hands * step}</b>
+              {(hands - 1) * FINGERS_PER_STEP + 1}–{hands * FINGERS_PER_STEP} fingers <b>+{hands * step}</b>
             </li>
           ))}
         </ul>
@@ -177,7 +177,7 @@ function Example() {
   ];
   return (
     <>
-      <p>You win by closed tsumo with a closed triplet of white dragons and a pair wait on a 5:</p>
+      <p>You win by closed tsumo with a closed triplet of White dragons and a pair wait on a 5:</p>
       <div className="groups">
         {pieces.map((piece, index) => (
           <FuPieceTiles key={index} piece={piece} />
@@ -194,7 +194,7 @@ function Example() {
         ))}
       </ul>
       <p>
-        That's {sum} fingers, so you've started a second hand: <span className="fu-total">
+        That’s {sum} fingers, so you’ve started a second hand: <span className="fu-total">
           {from.other} + {step * stepsFor(sum)} = <b>{total} fu</b>.
         </span>
       </p>
@@ -214,7 +214,7 @@ export function FuChart() {
         <Checklist />
         <p>Add how you won, and you have a scan order:</p>
         <p>
-          <Initial>Why</Initial> <Initial>Won't</Initial> <Initial>Pinfu</Initial> <Initial>Trigger?</Initial>
+          <Initial>Why</Initial> <Initial>Won’t</Initial> <Initial>Pinfu</Initial> <Initial>Trigger?</Initial>
         </p>
         <ol className="fu-order">
           {['Win', 'Wait', 'Pair', 'Triplets'].map((name) => (
@@ -239,13 +239,13 @@ export function FuChart() {
         <h2>The exceptions</h2>
         <ul className="fu-exceptions">
           <li>
-            <b>Seven Pairs</b> is <strong>always</strong> {sevenPairs}. Don't count anything.
+            <b>Seven Pairs</b> is <strong>always</strong> {sevenPairs}. Don’t count anything.
           </li>
           <li>
             <b>Pinfu tsumo:</b> {exceptions.pinfuTsumo} fu. The tsumo finger is waived, instead replaced by 1 han from the yaku, so the hand stays “no fu”.
           </li>
           <li>
-            <b>Open ron with zero fingers:</b> {exceptions.openRon} fu. This is a so-called "open pinfu" hand, which is not a yaku, but it gets +2 fu that is rounded up to 30.
+            <b>Open ron with zero fingers:</b> {exceptions.openRon} fu. This is a so-called “open pinfu” hand, which is not a yaku, but it gets +2 fu that is rounded up to 30.
           </li>
         </ul>
       </section>

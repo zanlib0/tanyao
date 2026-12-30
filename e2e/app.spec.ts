@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { tileName, parseTiles, type FixedDeal, type LevelId } from '../src/rules';
 
 const name = (notation: string) => tileName(parseTiles(notation)[0]!);
@@ -544,7 +544,7 @@ test('a seat wind Yakuhai, with both winds on the table', async ({ page }) => {
   const wind = (label: string) =>
     page.getByRole('group', { name: `${label} wind`, exact: true }).getByRole('img');
   await expect(wind('Seat')).toHaveAccessibleName('(South) nan');
-  await expect(wind('Round')).toHaveAccessibleName('(East) ton');
+  await expect(wind('Prevalent')).toHaveAccessibleName('(East) ton');
   await expect(page.getByText('17 left', { exact: true })).toBeVisible();
   await fits(page);
 
@@ -553,7 +553,7 @@ test('a seat wind Yakuhai, with both winds on the table', async ({ page }) => {
   await win(page).click();
   const yaku = page.getByRole('table', { name: 'Yaku' });
   await expect(yaku.getByRole('row', { name: 'Seat Wind 1 han' })).toBeVisible();
-  await expect(yaku).not.toContainText('Round Wind');
+  await expect(yaku).not.toContainText('Prevalent Wind');
   await fits(page);
 });
 
@@ -780,10 +780,10 @@ test.describe('fu in Riichi', () => {
       'Yakuman, 13+ han8,000',
     ]);
     for (const rule of [
-      'East pays two shares and the others one each, four in all. When East wins, each of the three pays two, six in all.',
-      'Ron: the discarder pays all of them, four or six.',
-      'Each payment is rounded up to the next 100. The share itself is not.',
-      'So from a share of 960, South gets 2,000 from East and 1,000 from each of the others by Tsumo, or 3,900 by Ron.',
+      'East pays two shares and the others one share each, four in all. When East wins, each of the three opponents pays two shares, six in all.',
+      'Ron: the discarding player pays four shares. When East wins by ron, the discarding player pays six shares instead.',
+      'Each payment (not share) is always rounded up to the next 100.',
+      'So from a share of 960, South gets 2,000 from East and 1,000 from each of the others by tsumo, or 3,900 by ron.',
     ]) {
       await expect(guide.getByText(rule)).toHaveCount(1);
     }
@@ -955,15 +955,11 @@ test('text is set in BIZ UDPGothic, served with the app', async ({ page }) => {
 });
 
 // Its en dash is so thin that hinting can round it away to a gap: "6 7 han".
-test('a dash in a range of han is drawn', async ({ page }) => {
-  await page.goto('./?level=baby&seed=1');
-  await page.getByRole('button', { name: 'Guide', exact: true }).click();
-  // The in-game guide has the table of shares with every range.
-  const cell = page.getByRole('rowheader', { name: '6–7', exact: true });
+async function expectDashDrawn(page: Page, cell: Locator) {
   await cell.scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   const clip = await cell.evaluate((node) => {
-    const text = node.firstChild!;
+    const text = [...node.childNodes].find((child) => child.textContent!.includes('–'))!;
     const at = text.textContent!.indexOf('–');
     const range = document.createRange();
     range.setStart(text, at);
@@ -988,4 +984,16 @@ test('a dash in a range of han is drawn', async ({ page }) => {
     return Math.max(...greens) - Math.min(...greens);
   }, `data:image/png;base64,${shot.toString('base64')}`);
   expect(contrast).toBeGreaterThan(60);
+}
+
+test('a dash in a range of han is drawn', async ({ page }) => {
+  await page.goto('./?level=baby&seed=1');
+  await page.getByRole('button', { name: 'Guide', exact: true }).click();
+  // The in-game guide has the table of shares with every range.
+  await expectDashDrawn(page, page.getByRole('rowheader', { name: '6–7', exact: true }));
+});
+
+test('a dash in a range in the words of a guide is drawn', async ({ page }) => {
+  await page.goto('./baby');
+  await expectDashDrawn(page, page.getByText('Use only the three suits: 1–9 of dots'));
 });

@@ -27,7 +27,7 @@ export function CallDiagram() {
       onStep={setStep}
       steps={[
         `${SOURCES[from]} discards.`,
-        `Say “${CALLS[call]}” and take it.`,
+        `Say “${call}” and take it.`,
         'Discard without drawing.',
         `Play goes on from your right. ${missed(from)}`,
       ]}

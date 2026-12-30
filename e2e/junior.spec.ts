@@ -64,7 +64,7 @@ test('a finished Pon is shown before anything is pressed', async ({ page }) => {
   await expect(seat(page, 'Left')).toContainText('Misses a turn');
   expect(await steps(page)).toEqual([
     'Across discards.',
-    'Say “Pon” and take it.',
+    'Say “pon” and take it.',
     'Discard without drawing.',
     'Play goes on from your right. Left misses a turn.',
   ]);
@@ -159,13 +159,13 @@ test('open hands: what they give up, and a hand that cannot win beside one that 
   await page.goto('/junior');
   const open = section(page, 'Open hands');
   await expect(open.getByRole('listitem')).toHaveText([
-    'Cannot call riichi,',
-    'Cannot get the Seven Pairs yaku,',
-    'Cannot get the Fully Concealed Hand yaku,',
+    'Cannot call riichi.',
+    'Cannot get the Seven Pairs yaku.',
+    'Cannot get the Fully Concealed Hand yaku.',
     'Some of the Junior new yaku are worth 1 han less.',
   ]);
   await expect(open.getByRole('heading', { level: 3 })).toHaveText(['No yaku', 'All Simples']);
-  await expect(open).toContainText('cannot win, by Tsumo or Ron');
+  await expect(open).toContainText('cannot win, by tsumo or ron');
   await expect(open.locator('.hand-row').first().getByRole('img')).toHaveCount(14);
   await expect(open.locator('.hand-row').last().getByRole('img')).toHaveCount(14);
 });
@@ -183,11 +183,12 @@ test('a stop on dora: the stack, the indicator, what it is worth and uradora', a
   await expect(section(page, 'Setting up').getByRole('img', { name: 'face-down tile' })).toHaveCount(1);
   const reading = section(page, 'Reading the indicator');
   await expect(reading).toContainText('If the indicator is a 9, 1 is the dora');
-  await expect(reading).toContainText('the order is green, red, and white');
+  await expect(reading).toContainText('the order is Green, Red, White, and back to Green');
   // A whole example before anything is pressed: a 9, whose dora is the 1.
   await expect(reading.getByRole('button', { name: '(9) kyuu-man' })).toHaveAttribute('aria-pressed', 'true');
   await expectDoraUnder(reading, 0);
   await expect(section(page, 'Dora value')).toContainText('adds 1 han');
+  await expect(section(page, 'Dora value')).toContainText('having two dora tiles in your hand adds 2 han, three dora is 3 han');
   await expect(section(page, 'Dora value')).toContainText('not yaku');
   await expect(section(page, 'Uradora')).toContainText('after declaring riichi');
   await expect(section(page, 'Uradora')).toContainText('under the main dora indicator');
@@ -254,6 +255,10 @@ test('a yaku stop lists what Junior adds, each with an example, its han and its 
     await expect(yaku.nth(at)).toContainText(open!);
     await expect(yaku.nth(at).getByRole('img')).toHaveCount(14);
   }
+  await expect(page.getByRole('main')).toContainText('Junior adds 8 more yaku.');
+  await expect(yaku.filter({ hasText: 'Seven Pairs' })).toContainText(
+    'The pairs must all be different, so four of a kind is not two pairs.',
+  );
 });
 
 test('nothing in the chapter speaks of what Junior does not have', async ({ page }) => {

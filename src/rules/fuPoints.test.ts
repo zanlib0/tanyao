@@ -4,7 +4,6 @@ import {
   dealFuPoints,
   fewestHan,
   fuChoices,
-  GUIDE_HAND,
   hanChoices,
   paidFor,
   possibleHand,
@@ -143,8 +142,8 @@ test('the method ends in the payments of every question', () => {
 
 test.each<[string, FuPoints, string[]]>([
   [
-    'the guide’s hand',
-    GUIDE_HAND,
+    'not East by Ron',
+    { fu: 30, han: 1, seat: 'south', won: 'ron' },
     [
       'Start with the fu: 30',
       'Double twice for free: 60, 120',

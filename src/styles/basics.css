@@ -33,6 +33,23 @@
   flex-wrap: nowrap;
 }
 
+/* Someone else's words, set in from the page, with their name under them. */
+.basics__quote {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--accent);
+}
+
+.basics__quote blockquote {
+  margin: 0;
+}
+
+.basics__quote figcaption {
+  color: var(--mist);
+}
+
 .basics__suits li,
 .basics__turn li,
 .basics__yaku li {
@@ -842,11 +859,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-}
-
-/* The order to look for han in, a word of the mnemonic to a line. */
-.basics .scan strong {
-  display: block;
 }
 
 /* The limits, a block for each han: rows of 1, 2, 3, 2 and 1. */

@@ -14,32 +14,36 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('winds: seat and round wind, what their triplets are worth, and their dora order', async ({ page }) => {
+test('winds: seat and prevalent wind, what their triplets are worth, and their dora order', async ({ page }) => {
   await page.goto('/riichi');
   const winds = section(page, 'Winds');
   await expect(winds).toContainText('136 tiles');
-  await expect(winds).toContainText('seat wind');
-  await expect(winds).toContainText('round wind, East when a game starts');
-  await expect(winds).toContainText('A wind that is both counts twice');
-  await expect(winds.locator('.wind-examples li')).toHaveText([
+  await expect(winds).toContainText('Winds and dragons together are called honours');
+  const both = section(page, 'Seat and prevalent winds');
+  await expect(both).toContainText('everyone is assigned a seat wind: the dealer is East');
+  await expect(both).toContainText('The whole table shares the prevalent wind.');
+  await expect(both).toContainText('During the first round the prevalent wind is East.');
+  await expect(both).toContainText('A wind that is both counts twice');
+  await expect(both.locator('.wind-examples li')).toHaveText([
     'You are South1 han',
     'You are South1 han',
     'You are SouthNo yaku',
     'You are East2 han',
   ]);
-  await expect(winds).toContainText('the round wind is always East');
-  await expect(winds).toContainText('East, South, West, North, then East again');
-  const order = winds.getByRole('group', { name: 'Winds', exact: true }).getByRole('button');
+  await expect(both).toContainText('In the app you get a seat each hand, and the prevalent wind is always East.');
+  const dora = section(page, 'Wind order');
+  await expect(dora).toContainText('East, South, West, North, and back to East');
+  const order = dora.getByRole('group', { name: 'Winds', exact: true }).getByRole('button');
   const names = ['(East) ton', '(South) nan', '(West) shaa', '(North) pei'];
   expect(await order.evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')))).toEqual(names);
   // It opens where the order goes back to its start.
   await expect(order.last()).toHaveAttribute('aria-pressed', 'true');
-  await expect(winds).toContainText('Indicator (North) pei, dora (East) ton');
+  await expect(dora).toContainText('Indicator (North) pei, dora (East) ton');
   for (const [at, name] of names.entries()) {
     await order.nth(at).click();
-    await expect(winds.locator('.tile--button[aria-pressed]')).toHaveAccessibleName(name);
-    await expect(winds).toContainText(`Indicator ${name}, dora ${names[(at + 1) % 4]}`);
-    await expectDoraUnder(winds, (at + 1) % 4);
+    await expect(dora.locator('.tile--button[aria-pressed]')).toHaveAccessibleName(name);
+    await expect(dora).toContainText(`Indicator ${name}, dora ${names[(at + 1) % 4]}`);
+    await expectDoraUnder(dora, (at + 1) % 4);
   }
 });
 
@@ -48,7 +52,7 @@ test('seats: dice choose East, and the others follow to the right', async ({ pag
   const seats = section(page, 'Seats');
   await expect(seats).toContainText('the first dealer');
   await expect(seats).toContainText('South sits on East’s right, West opposite, North on East’s left');
-  await expect(seats).toContainText('not how a compass runs');
+  await expect(seats).toContainText('this is not the way cardinal directions appear on a compass');
   const middle = async (name: string) => {
     const box = (await seats.getByRole('listitem').filter({ hasText: name }).boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -71,13 +75,13 @@ const steps = (page: Page) =>
       all.filter((step) => getComputedStyle(step).visibility === 'visible').map((step) => step.textContent),
     );
 const STEPS_OF_10 = [
-  'East rolls two dice: 10.',
-  'Count 10 sides to the right, East’s as 1: South’s.',
+  'East rolls two dice for a total of 10.',
+  'Count 10 sides to the right starting with East as 1. The starting point is South.',
   'From South’s own right, count 10 stacks. Break the wall there.',
-  'The 7 stacks before the break are the dead wall. The third is turned up after the deal.',
-  'East takes 2 stacks, then South, West and North. Go round 3 times.',
-  'Then one tile each, East first.',
-  'East takes one more. Now turn up the third stack of the dead wall: the dora indicator.',
+  'The 7 stacks before the break are the dead wall. Note the third stack: this will be turned up after the deal to become the dora indicator.',
+  'East takes 4 tiles from the first 2 stacks, then South, West and North. Go round 3 times.',
+  'From the next set of 4, each player takes one tile each, East first.',
+  'East takes one more as their first draw. Now turn up the third stack of the dead wall: the dora indicator.',
 ];
 
 test('the wall, the dead wall and the deal, in words', async ({ page }) => {
@@ -86,17 +90,17 @@ test('the wall, the dead wall and the deal, in words', async ({ page }) => {
   await expect(wall).toContainText('17 stacks, 2 tiles high');
   await expect(wall).toContainText('136 tiles');
   const dead = section(page, 'The dead wall');
-  await expect(dead).toContainText('14 tiles, round a corner if the side runs out');
-  await expect(dead).toContainText('never drawn in turn');
+  await expect(dead).toContainText('14 tiles, going around a corner if the side runs out');
+  await expect(dead).toContainText('never drawn during a normal turn order');
   await expect(dead).toContainText('After the deal, turn up the top tile of the third stack, counting from the break: the dora indicator');
   await expect(dead).toContainText('The uradora indicator is the tile under it');
   await expect(dead).toContainText('replaces the stack you set aside for dora');
   await expect(dead).toContainText('Kans draw their replacement tiles from here');
+  await expect(dead).toContainText('four copies of a tile are in the game.');
   const deal = section(page, 'The deal');
-  await expect(deal).toContainText('clockwise, the opposite way to the turns');
-  await expect(deal).toContainText('the top tile of a stack before the bottom one');
-  await expect(deal).toContainText('East has 14 tiles and starts by discarding, without a draw. Everyone else has 13');
-  await expect(deal).toContainText('South draws next, from where the deal stopped');
+  await expect(deal).toContainText('clockwise (unlike the turn order, which goes counter-clockwise)');
+  await expect(deal).toContainText('The top tile of a stack is drawn before the bottom one.');
+  await expect(deal).toContainText('East has 14 tiles and starts by discarding, without a draw. Everyone else starts with 13 tiles.');
   await expect(deal).toContainText('only the dead wall is left, the hand is a draw');
 });
 
@@ -260,16 +264,16 @@ const deadWall = (page: Page) =>
 
 test('a finished open Kan is shown before anything is pressed', async ({ page }) => {
   await page.goto('/riichi/kan');
-  await expect(page.locator('main')).toContainText('The app has only closed Kan');
+  await expect(page.locator('main')).toContainText('This app has only closed kan.');
   await expect(choice(page, 'Open')).toHaveAttribute('aria-pressed', 'true');
   await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
   expect(await places(page)).toEqual([0, 1, 0, 0]);
   expect(await deadWall(page)).toEqual({ shown: [3, 4], taken: [1], tiles: 14 });
   expect(await steps(page)).toEqual([
-    'Across discards the fourth.',
-    'Say “Kan” and take it. Your hand is now open.',
-    'Draw a replacement tile from the dead wall. The last tile of the wall joins the dead wall.',
-    'Discard.',
+    'You have a triplet in your hand and Across discards the fourth tile.',
+    'Say “kan” and take it. Your hand is now open.',
+    'Draw a replacement tile from the dead wall. The last tile of the wall is moved to the dead wall.',
+    'Discard another tile.',
     'Turn up a new dora indicator.',
   ]);
 });
@@ -416,42 +420,56 @@ test('every Kan in words, the dead wall, robbing, Riichi and the limit', async (
   await page.goto('/riichi/kan');
   const making = section(page, 'Making a Kan');
   await expect(making).toContainText('first for left, second for across, last for right');
-  await expect(making).toContainText('Every Kan counts as one triplet');
-  await expect(making).toContainText('A closed Kan leaves your hand closed');
-  await expect(making).toContainText('An open or added Kan is not a concealed triplet, and your hand is open');
-  await expect(section(page, 'Open Kan')).toContainText('Ron comes first, then Pon or Kan, then Chii');
-  await expect(section(page, 'Open Kan')).toContainText('cannot call it after Riichi, or on the last discard');
-  await expect(section(page, 'Added Kan')).toContainText('the tile you just drew or one you kept, but never a discard');
+  await expect(making).toContainText('Every kan counts as one triplet');
+  await expect(making).toContainText('You cannot call kan straight after a pon or a chii.');
+  await expect(making).toContainText('A hand with a closed kan is considered closed');
+  await expect(making).toContainText('An open or added kan is not a concealed triplet, and your hand is open');
+  await expect(section(page, 'Open Kan')).toContainText('ron comes first, then pon or kan, then chii');
+  await expect(section(page, 'Open Kan')).toContainText('cannot call it after riichi, or on the last discard');
+  await expect(section(page, 'Added Kan')).toContainText('the tile you just drew or one you kept.');
   const dead = section(page, 'At the dead wall');
-  await expect(dead).toContainText('from the end at the break: the top tile of stack 1');
-  await expect(dead).toContainText('the top tile of the next stack: 4, then 5, 6 and 7');
+  await expect(dead).toContainText('from the end of the wall at the break: the top tile of the first stack, then the one under it, then the second stack');
+  await expect(dead).toContainText('the top tile of another stack: 4, then 5, 6 and 7');
   await expect(dead).toContainText('leaves one draw fewer');
-  await expect(dead).toContainText('Closed Kan: at once');
-  await expect(dead).toContainText('Open or added Kan: after your discard');
+  const reveal = section(page, 'When to reveal dora');
+  await expect(reveal).toContainText('Closed kan: immediately after the call.');
+  await expect(reveal).toContainText('Open or added kan: after your discard');
   const rob = section(page, 'Robbing a Kan');
   await expect(rob).toContainText('a yaku worth 1 han');
-  await expect(rob).toContainText('A closed Kan cannot be robbed');
-  const after = section(page, 'After Riichi');
-  await expect(after).toContainText('No open or added Kan');
-  await expect(after).toContainText('only with the tile you just drew, and only if your waits stay the same');
-  await expect(section(page, 'Four at most')).toContainText('Only four Kans can be made in one hand');
+  await expect(rob).toContainText('A closed kan cannot be robbed');
+  const after = section(page, 'Kan after Riichi');
+  await expect(after).toContainText('You cannot call an open kan after calling riichi.');
+  await expect(after).toContainText('only be called with the tile you just drew, and only if the waits are unchanged');
+  // What each example waits on, what it draws, and what the Kan would leave the refused one waiting on.
+  expect(
+    await after
+      .locator('.basics__inline')
+      .evaluateAll((all) =>
+        all.map((line) => [...line.querySelectorAll('.tile')].map((tile) => tile.getAttribute('aria-label')!.split(' ')[1])),
+      ),
+  ).toEqual([
+    ['ryan-sou', 'uu-sou', 'ryan-man'],
+    ['ryan-man', 'suu-man', 'uu-man', 'san-man'],
+    ['suu-man'],
+  ]);
+  await expect(section(page, 'Four at most')).toContainText('Only four kans can be made in one hand');
 });
 
 test('red fives: what they are worth, and that the app has none', async ({ page }) => {
   await page.goto('/riichi');
   const red = section(page, 'Red fives');
-  await expect(red).toContainText('one five in each suit is red');
-  await expect(red).toContainText('worth 1 han, like a dora. It is not a yaku');
-  await expect(red).toContainText('The app does not have them');
+  await expect(red).toContainText('one five in each suit is replaced with the red variant');
+  await expect(red).toContainText('worth 1 han, like a dora. Also like a dora, it is not considered a yaku: a hand with a red five and no yaku cannot call ron or tsumo.');
+  await expect(red).toContainText('Red fives do not appear in this app.');
 });
 
-test('a yaku stop lists what Riichi adds, Pinfu in full and Thirteen Orphans as a shape', async ({ page }) => {
+test('a yaku stop lists what Riichi adds, Pinfu in detail and Thirteen Orphans as a shape', async ({ page }) => {
   await page.goto('/riichi/yaku');
   const expected = {
     Yaku: [
       ['Pinfu 1 han', 'Closed only'],
       ['Seat Wind 1 han', 'Same when open'],
-      ['Round Wind 1 han', 'Same when open'],
+      ['Prevalent Wind 1 han', 'Same when open'],
       ['Three Kans 2 han', 'Same when open'],
     ],
     Yakuman: [
@@ -468,23 +486,28 @@ test('a yaku stop lists what Riichi adds, Pinfu in full and Thirteen Orphans as 
       await expect(section(page, part).getByRole('listitem').nth(at)).toContainText(open!);
     }
   }
-  await expect(page.getByRole('main')).toContainText('Riichi adds 4 more, and 5 yakuman.');
-  await expect(page.getByRole('main')).not.toContainText(/Blessing|Luck yaku/);
+  await expect(page.getByRole('main')).toContainText('Riichi adds 4 more to family mahjong yaku, and 5 more yakuman.');
+  await expect(page.getByRole('main')).not.toContainText(/Blessing|Timing yaku/);
   const yakuman = section(page, 'Yakuman');
   await expect(yakuman).not.toContainText('14 han');
   await expect(yakuman).toContainText('It is a share of 8,000.');
   await expect(yakuman).not.toContainText('worth');
   // Who pays is for A whole game.
   await expect(yakuman).not.toContainText(/pays|Tsumo: |East/);
-  await expect(yakuman).toContainText('Two yakuman in one hand make a share of 16,000');
-  const pinfu = section(page, 'Pinfu in full');
-  for (const text of ['A closed hand', 'Four sequences', 'not a dragon, your seat wind or the round wind', 'two-sided', 'gap, an edge or the pair']) {
-    await expect(pinfu).toContainText(text);
-  }
+  await expect(yakuman).toContainText('a hand can have multiple yakuman, in which case the points share grows with each');
+  const pinfu = section(page, 'Pinfu in detail');
+  await expect(pinfu).toContainText('no extra fu points from its composition');
+  await expect(pinfu.getByRole('listitem')).toHaveText([
+    'A closed hand.',
+    'All sequences. No triplets or kans.',
+    'A worthless pair. Valued pairs are dragons, seat wind, and prevalent wind. Other pairs are worthless.',
+    'A two-sided wait: the last tile finishes a sequence from a two-sided shape.',
+  ]);
+  await expect(pinfu).toContainText('gap, an edge or the pair');
   await expect(pinfu.locator('.hand-row').getByRole('img')).toHaveCount(13);
-  const shape = section(page, 'A third winning shape');
-  await expect(shape).toContainText('Thirteen Orphans');
-  await expect(shape.locator('.hand-row').getByRole('img')).toHaveCount(14);
+  const orphans = yakuman.getByRole('listitem').first();
+  await expect(orphans).toContainText('does not have to follow the four-groups-one-pair rule');
+  await expect(orphans.locator('.hand-row').getByRole('img')).toHaveCount(14);
 });
 
 for (const [width, height] of [[360, 740], [1280, 720]] as const) {
@@ -557,6 +580,8 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Counting fu' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(button(page, 'Next A whole game')).toBeFocused();
 });
 
@@ -575,18 +600,17 @@ test('by touch', async ({ page, hasTouch }) => {
 
 test('a whole game: East counting double, who deals next, counters, draws and the end', async ({ page }) => {
   await page.goto('/riichi/game');
-  await expect(page.locator('main')).toContainText('The app scores each hand on its own');
   await expect(section(page, 'Points')).toContainText('starts with 25,000');
   for (const rule of [
     '30 fu and 3 han make a share of 960.',
-    'East pays two shares and the others one each, four in all. When East wins, each of the three pays two, six in all.',
-    'Ron: the discarder pays all of them, four or six. East pays nothing extra for discarding.',
-    'Each payment is rounded up to the next 100. The share itself is not.',
+    'East pays two shares and the others one share each, four in all. When East wins, each of the three opponents pays two shares, six in all.',
+    'Ron: the discarding player pays four shares. When East wins by ron, the discarding player pays six shares instead. East pays nothing extra for dealing in.',
+    'Each payment (not share) is always rounded up to the next 100.',
   ]) {
-    await expect(section(page, 'East counts double')).toContainText(rule);
+    await expect(section(page, 'Payouts')).toContainText(rule);
     await expect(page.getByText(rule)).toHaveCount(1);
   }
-  await expect(page.locator('main')).not.toContainText(/worth|base points/i);
+  await expect(page.locator('main')).not.toContainText(/base points/i);
   const next = section(page, 'Who deals next');
   await expect(next.getByRole('row')).toHaveText([
     'The handEast nextCounters',
@@ -602,29 +626,22 @@ test('a whole game: East counting double, who deals next, counters, draws and th
     'North becomes West',
   ]);
   const counters = section(page, 'Counters');
-  await expect(counters).toContainText('adds 300 to the next win: all from the discarder by Ron, or 100 from each player by Tsumo');
-  await expect(counters).toContainText('A win by anyone but East clears the counters');
-  const draw = section(page, 'After a draw');
+  await expect(counters).toContainText('Each honba counter adds 300 points to a winning hand’s score.');
+  await expect(counters).toContainText('in the case of tsumo it’s split equally, and in the case of ron is paid in full by the player who dealt in');
+  await expect(counters).toContainText('If a hand ends by a non-dealer winning, the counters are returned');
+  const draw = section(page, 'Exhaustive draw');
   await expect(draw).toContainText('Ready players show their hands');
-  await expect(draw).toContainText('the ready players share 3,000 points');
+  await expect(draw).toContainText('The ready players share 3,000 points');
   await expect(draw.getByRole('row')).toHaveCount(4);
   const riichi = section(page, 'Declaring Riichi');
   await expect(riichi).toContainText('1,000 points');
   await expect(riichi).toContainText('at least 4 tiles still to draw');
-  await expect(riichi).toContainText('you pay no stick');
-  await expect(section(page, 'Two winners')).toContainText('pays each of them in full');
-  await expect(section(page, 'Two winners')).toContainText('the first winner to the discarder’s right');
+  await expect(riichi).toContainText('you keep your riichi stick');
+  await expect(section(page, 'Multiple winners')).toContainText('pays each of them in full');
+  await expect(section(page, 'Multiple winners')).toContainText('the first winner to the discarder’s right');
+  await expect(section(page, 'Multiple winners')).toContainText('the hand is considered to have been won by a dealer');
   await expect(section(page, 'The end of the game')).toContainText('an East round, then a South round');
-  await expect(section(page, 'The end of the game')).toContainText('Most points wins');
-  const mistakes = section(page, 'Mistakes');
-  await expect(mistakes).toContainText('It is a share of 2,000: 4,000 to East and 2,000 to each other player');
-  await expect(mistakes).toContainText('If you are East, it is 4,000 to each');
-  await expect(mistakes).toContainText('you cannot win this hand');
-  await expect(mistakes).toContainText('At a draw you are not ready. If you had already declared Riichi, you pay no mangan for that.');
-  await expect(section(page, 'Say aloud').getByRole('listitem')).toHaveCount(4);
-  await expect(section(page, 'Good manners').getByRole('listitem').first()).toHaveText(
-    'For a win or a call, say the word clearly, then show the tiles.',
-  );
+  await expect(section(page, 'The end of the game')).toContainText('The game ends when the dealer would pass from the fourth player of the South round. At the end of that hand, whoever has most points wins.');
   await expect(page.locator('main')).not.toContainText(/abort/i);
 });
 
@@ -854,8 +871,8 @@ test('by keyboard and touch from Riichi yaku to a whole game and on to play', as
   await page.goto('/riichi/yaku');
   await button(page, 'Next A whole game').press('Enter');
   await expect(page.getByRole('heading', { name: 'A whole game', level: 1 })).toBeFocused();
-  // The payments come first: three numbers, two pairs of buttons and the one that pays.
-  for (let stop = 0; stop < 9; stop++) await page.keyboard.press('Tab');
+  // A link and the payments come first: three numbers, two pairs of buttons and the one that pays.
+  for (let stop = 0; stop < 10; stop++) await page.keyboard.press('Tab');
   await expect(button(page, 'Next Hand builder: Riichi')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
@@ -865,8 +882,9 @@ test('A whole game says what fu is before using it, and points to Hand scoring i
   await page.goto('/riichi/game');
   const main = page.locator('main');
   const what =
-    'Each hand also has fu, a second number beside its han for how it was built and won, such as 30. ' +
-    'Below 5 han, the two together set its share of points.';
+    'When a hand is won, its value is expressed by han and fu. You should be quite familiar with han by now: you get them by completing yaku. ' +
+    'Each hand also has fu, a second number beside its han for how it was built and won. ' +
+    'Below 5 han, the two together determine how much a hand is worth.';
   const pointer = 'A phone app can count fu for you. To learn it, see Hand scoring at the end of the road.';
   await expect(main.getByText(what)).toBeVisible();
   await expect(main.getByText(pointer)).toBeVisible();
@@ -875,3 +893,23 @@ test('A whole game says what fu is before using it, and points to Hand scoring i
   expect(text.search(/\bfu\b/i)).toBe(text.indexOf(what) + what.indexOf('fu'));
   expect(text.match(/Hand scoring/g)).toHaveLength(1);
 });
+
+for (const [from, link, to, title] of [
+  ['/riichi/game', 'Hand scoring', '/scoring', 'Scoring a hand'],
+  ['/riichi/yaku', 'Counting fu', '/fu', 'Counting fu'],
+] as const) {
+  test(`the link from ${from} opens ${to} without a reload, and Back returns`, async ({ page }) => {
+    await page.goto(from);
+    await page.evaluate(() => (document.body.dataset.kept = 'yes'));
+    await page.getByRole('link', { name: link, exact: true }).click();
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeFocused();
+    expect(new URL(page.url()).pathname).toBe(to);
+    await page.goBack();
+    await expect(page.getByRole('link', { name: link, exact: true })).toBeVisible();
+    await expect(page.locator('body')).toHaveAttribute('data-kept', 'yes');
+    // The arrow still leads to the road.
+    await page.getByRole('link', { name: link, exact: true }).click();
+    await button(page, 'Levels').click();
+    await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
+  });
+}

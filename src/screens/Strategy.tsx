@@ -58,7 +58,7 @@ function AfterPon({ concealed, called, own }: { concealed: string; called: TileK
 export function Strategy({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Strategy" next={next} onLeave={onLeave}>
-      <p>This page is extra - it will be useful to you once you master basic tile efficiency.</p>
+      <p>This page is extra: it will be useful to you once you master basic tile efficiency.</p>
 
       <Section title="Building a hand">
         <h3>The five blocks method</h3>
@@ -67,8 +67,8 @@ export function Strategy({ next, onLeave }: PageProps) {
           that can potentially become a group.
         </p>
         <HandRow notation={SIX_BLOCKS_EXAMPLE} />
-        <p>An example of a hand with six blocks. Note that the weakest block is the 89 - it should be prioritised for discard.</p>
-        <p>Use the room to improve a weak block. For example, this gap block can become a sequence when you draw a 5, or a two-sided wait when you draw an 8.</p>
+        <p>An example of a hand with six blocks. Note that the weakest block is the 89: it should be prioritised for discard.</p>
+        <p>Use the room to improve a weak block. For example, this gap block can become a sequence when you draw a 5, or a two-sided wait when you draw a 7.</p>
         <Leads from={BETTER_BLOCK_EXAMPLE.before} meaning="becomes" to={BETTER_BLOCK_EXAMPLE.after} />
 
         <h3>Shapes to keep</h3>
@@ -101,7 +101,7 @@ export function Strategy({ next, onLeave }: PageProps) {
           ))}
         </ol>
         <p>
-          West is of no use when it is neither your seat wind nor the round wind. Dragons and your own winds
+          West is of no use when it is neither your seat wind nor the prevalent wind. Dragons and your own winds
           can still make a yaku.
         </p>
 
@@ -127,7 +127,7 @@ export function Strategy({ next, onLeave }: PageProps) {
           Waits <Tiles notation={DECLARE_WAITS} />
         </p>
         <p>
-          Calling riichi will typically make other players at the table play more defensively - if your hand already has a yaku, and you only need a small amount of points to win (usually during all last) you might consider keeping quiet about having a closed ready hand. This tactic is called silent tenpai, or<strong>damaten</strong>.
+          Calling riichi will typically make other players at the table play more defensively. If your hand already has a yaku, and you only need a small amount of points to win (usually during all last) you might consider keeping quiet about having a closed ready hand. This tactic is called silent tenpai, or <strong>damaten</strong>.
         </p>
       </Section>
 
@@ -136,7 +136,7 @@ export function Strategy({ next, onLeave }: PageProps) {
         <p>Know your yaku first: with a closed hand you always have riichi, with an open one you need something more.</p>
         <h3>Call</h3>
         <AfterPon {...CALL_ADVICE_EXAMPLES.fast} />
-        <p>After this Pon you are ready, with a yaku.</p>
+        <p>After this pon you are ready, with a yaku.</p>
         <h3>Do not call</h3>
         <AfterPon {...CALL_ADVICE_EXAMPLES.slow} />
         <p>This one is still far from ready, for only 1 han.</p>
@@ -144,7 +144,7 @@ export function Strategy({ next, onLeave }: PageProps) {
 
       <Section title="Defence">
         <p>
-          After a player declares Riichi, a tile is <strong>safe</strong> from them if they cannot Ron it.
+          After a player declares riichi, a tile is <strong>safe</strong> from them if they cannot ron it.
           Others still may.
         </p>
         <h3>Their discards</h3>
@@ -152,7 +152,7 @@ export function Strategy({ next, onLeave }: PageProps) {
         <span className="basics__discards">
           <Tiles notation={THEIR_DISCARDS.tiles} sideways={THEIR_DISCARDS.riichi} />
         </span>
-        <p>So is any tile they let pass after their Riichi.</p>
+        <p>So is any tile they let pass after their riichi.</p>
 
         <h3>Three apart: suji</h3>
         <p>

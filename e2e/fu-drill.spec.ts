@@ -23,9 +23,9 @@ async function worth(page: Page): Promise<number> {
   if (said.startsWith('Open triplet')) return outside ? 4 : 2;
   if (said.startsWith('Triplet')) return (said.includes('Completed by Ron') ? 2 : 4) * (outside ? 2 : 1);
   if (said.startsWith('Pair')) {
-    const [, seat, round] = /Seat (\w+), round (\w+)/.exec(said)!;
+    const [, seat, prevalent] = /Seat (\w+), prevalent (\w+)/.exec(said)!;
     if (['White', 'Green', 'Red'].includes(first!)) return 2;
-    return (first === seat ? 2 : 0) + (first === round ? 2 : 0);
+    return (first === seat ? 2 : 0) + (first === prevalent ? 2 : 0);
   }
   expect(said).toMatch(/^Wait/);
   const held = labels.slice(0, -1).map((label) => Number(/\((\d)\)/.exec(label)![1]));

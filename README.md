@@ -37,7 +37,7 @@ Every page has an address of its own:
 | `/riichi` | what Riichi changes from Family: winds, seats, the wall and the deal |
 | `/riichi/kan` | open and added Kan, and what every Kan does |
 | `/riichi/yaku` | the yaku Riichi adds |
-| `/riichi/game` | a whole game: the deal, counters, draws, mistakes and manners |
+| `/riichi/game` | a whole game: payouts, who deals next, counters, draws and how it ends |
 | `/strategy` | a strategy guide, optional, after playing Riichi |
 | `/credits` | the sources Tanyao is based on, linked from the foot of the home screen |
 | `/tiles`, `/tiles/dragons`, `/tiles/winds` | the tiles with their mnemonics: the characters, the dragons, the winds |

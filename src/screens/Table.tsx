@@ -180,11 +180,12 @@ export function Table({
             {level.seats.length > 1 &&
               (
                 [
-                  ['Seat', deal.seat],
-                  ['Round', ROUND_WIND],
+                  ['Seat', 'Seat wind', deal.seat],
+                  // Short, for the box: "Prevalent" is too wide for a phone.
+                  ['Round', 'Prevalent wind', ROUND_WIND],
                 ] as const
-              ).map(([label, wind]) => (
-                <div className="status__item" role="group" aria-label={`${label} wind`} key={label}>
+              ).map(([label, name, wind]) => (
+                <div className="status__item" role="group" aria-label={name} key={label}>
                   <Tile kind={WIND_TILES[wind]} />
                   <span className="status__label">{label}</span>
                 </div>

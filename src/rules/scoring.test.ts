@@ -331,7 +331,7 @@ describe('Riichi level yaku', () => {
   test.each<[string, string, TileKind, Partial<WinContext>]>([
     ['a dragon pair', '234m567m345p678s55z', '2m', {}],
     ['a seat wind pair', '234m567m345p678s22z', '2m', {}],
-    ['a round wind pair', '234m567m345p678s11z', '2m', {}],
+    ['a prevalent wind pair', '234m567m345p678s11z', '2m', {}],
     ['a closed wait', PINFU, '3m', {}],
     ['an edge wait on 3', '123m567m345p678s22p', '3m', {}],
     ['an edge wait on 7', '789m234m345p678s22p', '7m', {}],

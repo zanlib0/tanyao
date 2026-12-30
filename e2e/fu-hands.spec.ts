@@ -51,7 +51,7 @@ async function count(page: Page): Promise<FuHandCount & { kans: number; calls: n
     ] as const;
   });
   const calls = groups.map(([name, labels]) => callOf(name, labels));
-  const [, won, seat] = /^(Self-draw|Ron) Seat (\w+), round East$/.exec(said)!;
+  const [, won, seat] = /^(Self-draw|Ron) Seat (\w+), prevalent East$/.exec(said)!;
   const winning = tiles.at(-1)!;
   expect(winning).toContain(', winning tile');
   const counted = countFuHand(

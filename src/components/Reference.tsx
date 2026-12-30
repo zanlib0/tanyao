@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import {
   DORA_EXAMPLES,
   KAN_EXAMPLE,
-  LUCK_YAKU,
+  TIMING_YAKU,
   SEVEN_PAIRS_EXAMPLE,
   shapeExample,
   THIRTEEN_ORPHANS_EXAMPLE,
@@ -38,18 +38,18 @@ function worthOfYaku(level: LevelConfig, id: YakuId): string {
   return level.scoring === 'fu' ? 'Yakuman' : 'Yakuman, 14 han';
 }
 
-/** The level's yaku by what they are worth, least first, and then those that are down to luck. */
+/** The level's yaku by what they are worth, least first, and then those that depend on when the win comes. */
 function yakuGroups(level: LevelConfig) {
   const value = (id: YakuId) => (YAKU_RULES[id]!.yakuman ? Infinity : YAKU_RULES[id]!.han);
-  const built = level.yaku.filter((id) => !LUCK_YAKU.includes(id));
+  const built = level.yaku.filter((id) => !TIMING_YAKU.includes(id));
   const byValue = [...new Set(built.map(value))]
     .sort((a, b) => a - b)
     .map((han) => {
       const ids = built.filter((id) => value(id) === han);
-      return { title: worthOfYaku(level, ids[0]!), ids, luck: false };
+      return { title: worthOfYaku(level, ids[0]!), ids, timing: false };
     });
-  const luck = level.yaku.filter((id) => LUCK_YAKU.includes(id));
-  return luck.length > 0 ? [...byValue, { title: 'Luck yaku', ids: luck, luck: true }] : byValue;
+  const timing = level.yaku.filter((id) => TIMING_YAKU.includes(id));
+  return timing.length > 0 ? [...byValue, { title: 'Timing yaku', ids: timing, timing: true }] : byValue;
 }
 
 /** The level's shape, yaku and points. Mounted only while open. */
@@ -110,7 +110,7 @@ export function Reference({
           <section>
             <h3>Winds</h3>
             <TileGroups notation={WIND_EXAMPLE} />
-            <p>Your seat changes each hand. The round is always East.</p>
+            <p>Your seat changes each hand. The prevalent wind is always East.</p>
           </section>
         )}
 
@@ -120,14 +120,14 @@ export function Reference({
               <h3>Ron</h3>
               <p>
                 When you are ready and an opponent discards a tile that completes your hand, you can win
-                with it, until you discard or declare Kan. It needs a yaku, and dora are not one.
+                with it, until you discard or declare kan. It needs a yaku, and dora are not one.
               </p>
             </section>
             <section>
               <h3>Furiten</h3>
               <p>
-                You cannot Ron while any tile that would complete your hand is among your own discards.
-                If you pass up a win after Riichi, you cannot Ron for the rest of the hand. You can
+                You cannot ron while any tile that would complete your hand is among your own discards.
+                If you pass up a win after riichi, you cannot ron for the rest of the hand. You can
                 still win by drawing.
               </p>
             </section>
@@ -166,24 +166,24 @@ export function Reference({
 
         <section>
           <h3>Yaku</h3>
-          {yakuGroups(level).map(({ title, ids, luck }) => (
+          {yakuGroups(level).map(({ title, ids, timing }) => (
             <section key={title} className="yaku-guide">
               <h4>{title}</h4>
-              {luck && <p>Any winning hand will do.</p>}
+              {timing && <p>Any winning hand will do.</p>}
               <ul>
                 {ids.map((id) => (
                   <li key={id}>
                     <h5>
                       {YAKU_RULES[id]?.name}
                       {/* No heading over these says what they are worth. */}
-                      {luck && (
+                      {timing && (
                         <>
                           {' '}
                           <span>{worthOfYaku(level, id)}</span>
                         </>
                       )}
                     </h5>
-                    {!luck && <TileGroups notation={yakuExample(level, id)} />}
+                    {!timing && <TileGroups notation={yakuExample(level, id)} />}
                     <p>{yakuExplanation(level, id)}</p>
                   </li>
                 ))}

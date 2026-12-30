@@ -48,8 +48,10 @@ p {
   margin: 0;
 }
 
-/* Ranges of han head their rows. Hinting rounds the font's thin dash away at text sizes. */
-th {
+/* Where ranges are written. Hinting rounds the font's thin dash away at text sizes. */
+th,
+p,
+li {
   text-rendering: geometricPrecision;
 }
 

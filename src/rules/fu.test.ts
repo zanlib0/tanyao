@@ -82,9 +82,9 @@ describe('the cases the requirements name', () => {
     const hand = (pair: string) => `234m567m345p666s${pair}`;
     expect(lines(hand('11z'), '2m', { seat: 'east' })).toContainEqual([
       4,
-      'Seat and round wind pair',
+      'Seat and prevalent wind pair',
     ]);
-    expect(lines(hand('11z'), '2m')).toContainEqual([2, 'Round wind pair']);
+    expect(lines(hand('11z'), '2m')).toContainEqual([2, 'Prevalent wind pair']);
     expect(lines(hand('22z'), '2m')).toContainEqual([2, 'Seat wind pair']);
     expect(lines(hand('77z'), '2m')).toContainEqual([2, 'Dragon pair']);
     expect(fuOf(hand('33z'), '2m').sum).toBe(26);

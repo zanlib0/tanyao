@@ -13,7 +13,7 @@ async function meanings(page: Page) {
     all.map((row) => [
       row.querySelector('img')!.getAttribute('src')!,
       row.querySelector('.drill__meaning')!.textContent!,
-      row.querySelector('.drill__mnemonic')!.textContent!,
+      row.querySelector('.drill__mnemonic')?.textContent ?? '',
     ]),
   );
   return new Map(rows.map(([art, meaning, mnemonic]) => [art!, { meaning: meaning!, mnemonic: mnemonic! }]));
@@ -50,6 +50,9 @@ test('each guide shows its set with meanings and mnemonics, in order, and no Sta
   await expect(page.getByText('An upside-down 7 with a bar through it.')).toBeVisible();
   await openGuide(page, 'Dragons');
   await expect(page.locator('.drill__meaning')).toHaveText(['White', 'Green', 'Red']);
+  // The Red dragon needs no mnemonic, and leaves no gap for one.
+  await expect(page.locator('.drill__tiles li').nth(1).locator('.drill__mnemonic')).toHaveCount(1);
+  await expect(page.locator('.drill__tiles li').last().locator('span > span:not(.tile *)')).toHaveText(['Red']);
   await openGuide(page, 'Winds');
   await expect(page.locator('.drill__meaning')).toHaveText(['East', 'South', 'West', 'North']);
   await expect(page.getByText('Looks a bit like a backwards N.')).toBeVisible();
@@ -138,6 +141,15 @@ test('the last tile left comes straight back when missed', async ({ page }) => {
   expect(await asked(page)).toBe(last);
   await button(page, meaning).click();
   await expect(page.getByRole('heading', { name: 'All 3 named' })).toBeVisible();
+});
+
+test('a missed Red dragon is named, with no mnemonic', async ({ page }) => {
+  const known = await openDrill(page, 'Dragons');
+  while (known.get((await asked(page))!)!.meaning !== 'Red') {
+    await button(page, known.get((await asked(page))!)!.meaning).click();
+  }
+  await button(page, 'White').click();
+  await expect(page.locator('#drill-answer > *')).toHaveText(['Red, not White']);
 });
 
 test('nothing gives the answer away while a question is open', async ({ page }) => {

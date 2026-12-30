@@ -59,7 +59,7 @@ export function JuniorTable({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="Seven pairs">
-        <p>There is one exception to the "four groups and a pair" rule: your hand can consist of seven pairs instead.</p>
+        <p>There is one exception to the “four groups and a pair” rule: your hand can consist of seven pairs instead.</p>
         <HandRow notation={SEVEN_PAIRS_EXAMPLE} />
         <p>It makes sense to consider going for seven pairs if your hand has four of them to start.</p>
       </Section>
@@ -91,7 +91,7 @@ export function JuniorTable({ next, onLeave }: PageProps) {
           a sequence, it cannot be the tile for the other end either: take 2 to join your 34, and you cannot
           discard a 2 or a 5 of that suit.
         </p>
-        <p>If you take a Riichi discard, its owner turns their next discard sideways instead.</p>
+        <p>If you take a riichi discard, its owner turns their next discard sideways instead.</p>
       </Section>
 
       <Section title="Open hands">
@@ -100,15 +100,15 @@ export function JuniorTable({ next, onLeave }: PageProps) {
         </p>
         <p>A player with an open hand:</p>
         <ul className="basics__costs">
-          <li>Cannot call riichi,</li>
-          <li>Cannot get the Seven Pairs yaku,</li>
-          <li>Cannot get the Fully Concealed Hand yaku,</li>
+          <li>Cannot call riichi.</li>
+          <li>Cannot get the Seven Pairs yaku.</li>
+          <li>Cannot get the Fully Concealed Hand yaku.</li>
           <li>Some of the Junior new yaku are worth 1 han less.</li>
         </ul>
         <p>An open hand still needs at least one yaku to win.</p>
         <h3>No yaku</h3>
         <OpenHand group={OPEN_HAND_EXAMPLES.none} />
-        <p>Complete, but it cannot win, by Tsumo or Ron: the 9s rule out All Simples.</p>
+        <p>Complete, but it cannot win, by tsumo or ron: the 9s rule out All Simples.</p>
         <h3>All Simples</h3>
         <OpenHand group={OPEN_HAND_EXAMPLES.simple} />
         <p>With 2s instead of 9s it wins, for 1 han.</p>
@@ -121,7 +121,7 @@ export function JuniorTable({ next, onLeave }: PageProps) {
         <p>In an exhaustive draw, a ready hand counts even if it is open or has no yaku.</p>
         <DrawTable />
         <p>If nobody or everybody is ready, nothing is paid.</p>
-        <p>As in Baby, Riichi sticks stay on the table and the deal passes on.</p>
+        <p>As in Baby, riichi sticks stay on the table and the deal passes on.</p>
       </Section>
     </GuidePage>
   );

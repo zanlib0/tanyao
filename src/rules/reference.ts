@@ -32,7 +32,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     short: '234m 567p 678s 44s',
   },
   'yakuhai-dragon': {
-    explanation: 'A triplet of dragons. Each one counts.',
+    explanation: 'A valued triplet of dragons. Each one counts.',
     example: '123m 456p 789s 777z 22p',
   },
   chanta: {
@@ -67,15 +67,15 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123s 567s 678s 999s 33s',
   },
   ippatsu: {
-    explanation: 'Win within a turn of Riichi, with no Kan between.',
+    explanation: 'Win within a turn of riichi, with no kan between.',
     example: '123m 456m 789p 555s 44m',
   },
   haitei: {
-    explanation: 'Win by Tsumo on the last draw.',
+    explanation: 'Win by tsumo on the last draw.',
     example: '123m 456m 789p 555s 44m',
   },
   rinshan: {
-    explanation: "Win on a Kan's replacement tile.",
+    explanation: 'Win on a kan’s replacement tile.',
     example: '123m 456m 789p 5555s 44m',
   },
   iipeiko: {
@@ -83,7 +83,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '223344m 567p 789s 55p',
   },
   'double-riichi': {
-    explanation: 'Riichi on your first turn, before any Kan. Replaces Riichi.',
+    explanation: 'Riichi on your first turn, before any kan. Replaces Riichi.',
     example: '123m 345p 678p 789s 99m',
   },
   honroutou: {
@@ -96,7 +96,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '333m 333p 333s 456m 99p',
   },
   'san-ankou': {
-    explanation: 'Three triplets, none completed by Ron.',
+    explanation: 'Three triplets, none completed by ron.',
     example: '111m 444p 777s 234m 99p',
   },
   shousangen: {
@@ -116,15 +116,15 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '234m 567m 345p 678s 22p',
   },
   'yakuhai-seat-wind': {
-    explanation: 'A triplet of your seat wind.',
+    explanation: 'A valued triplet of your seat wind.',
     example: '222z 234m 456p 789s 55m',
   },
   'yakuhai-round-wind': {
-    explanation: 'A triplet of the round wind.',
+    explanation: 'A valued triplet of the prevalent wind.',
     example: '111z 234m 456p 789s 55m',
   },
   sankantsu: {
-    explanation: 'Three Kans.',
+    explanation: 'Three kans.',
     example: '2222m 3333p 4444s 567m 99p',
   },
   tenhou: {
@@ -133,7 +133,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123m 456m 789p 555s 44m',
   },
   suuankou: {
-    explanation: 'Four triplets, none completed by Ron.',
+    explanation: 'Four triplets, none completed by ron.',
     example: '444m 999s 333p 777m 22s',
   },
   daisangen: {
@@ -174,13 +174,13 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '111z 222z 555z 666z 77z',
   },
   suukantsu: {
-    explanation: 'Four Kans and a pair.',
+    explanation: 'Four kans and a pair.',
     example: '2222m 3333p 4444s 1111z 99p',
   },
 };
 
 /** Yaku that depend on when the win comes, not on what is in the hand. Shown apart from the rest. */
-export const LUCK_YAKU: readonly YakuId[] = ['haitei', 'tenhou', 'chiihou'];
+export const TIMING_YAKU: readonly YakuId[] = ['haitei', 'tenhou', 'chiihou'];
 
 /** An example as a hand: a group of four identical tiles is a closed Kan. */
 export function exampleHand(notation: string): { concealed: TileKind[]; kans: TileKind[] } {

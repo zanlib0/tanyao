@@ -28,11 +28,11 @@ function words(kan: KanKind, from: Opponent, step: KanStep): string {
       return {
         closed: 'You have a triplet in your hand and draw the fourth tile.',
         open: `You have a triplet in your hand and ${SOURCES[from]} discards the fourth tile.`,
-        added: `You have a Pon from ${from === 'across' ? '' : 'the '}${from}, and draw the fourth.`,
+        added: `You have a pon from ${from === 'across' ? '' : 'the '}${from}, and draw the fourth.`,
       }[kan];
     case 'made': {
-      const how = { closed: 'set down all four', open: 'take it', added: 'add it to the Pon' }[kan];
-      return `Say “Kan” and ${how}. ${HAND[kanHand(kan)]}`;
+      const how = { closed: 'set down all four', open: 'take it', added: 'add it to the pon' }[kan];
+      return `Say “kan” and ${how}. ${HAND[kanHand(kan)]}`;
     }
     case 'replacement':
       return 'Draw a replacement tile from the dead wall. The last tile of the wall is moved to the dead wall.';

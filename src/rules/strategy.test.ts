@@ -16,7 +16,6 @@ import {
   PUSH_EXAMPLE,
   SHAPE_ORDER,
   SIX_BLOCKS_EXAMPLE,
-  SUJI_EXAMPLES,
   THEIR_DISCARDS,
   usefulCount,
 } from './strategy';
@@ -111,27 +110,6 @@ test('the good call leaves a ready hand with a yaku, the bad one is still far of
     expect(score!.yaku.map(({ id }) => id)).toContain('yakuhai-dragon');
   }
   expect(distanceToReady(after(slow), riichi)).toBeGreaterThanOrEqual(3);
-});
-
-test('every suji tile is safe from every two-sided shape, and from nothing else', () => {
-  const twoSided = (suit: string) => [2, 3, 4, 5, 6, 7].map((low) => `${low}${low + 1}${suit}`);
-  for (const { discarded, safer } of SUJI_EXAMPLES) {
-    const thrown = tiles(discarded);
-    for (const tile of tiles(safer)) {
-      const winning = twoSided('p').map(shapeWaits).filter((kinds) => kinds.includes(tile));
-      expect(winning.length).toBeGreaterThan(0);
-      for (const kinds of winning) expect(kinds.some((kind) => thrown.includes(kind))).toBe(true);
-    }
-  }
-  // After their 4p, a 7p can still win on an edge, a gap, a pair or a single tile.
-  for (const shape of [`89p ${PAIR}`, `68p ${PAIR}`, '77p 55z', '456p 7p']) {
-    const kinds = waits(`${GROUPS} ${shape}`);
-    expect(kinds).toContain('7p');
-    expect(kinds).not.toContain('1p');
-  }
-  // One of the two is not enough for a 4: their 1p alone leaves 56p waiting on it.
-  expect(shapeWaits('56p')).toEqual(['4p', '7p']);
-  expect(shapeWaits('23p')).toEqual(['1p', '4p']);
 });
 
 test('with four of a number seen, no sequence shape can win on the safer tiles, though a pair can', () => {

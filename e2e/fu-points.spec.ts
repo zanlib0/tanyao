@@ -57,34 +57,33 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('the guide works one hand through the method, then shows what follows, with no chart', async ({ page }) => {
+test('the guide gives the method, who pays, the rounding and the limits, with no chart of fu and han', async ({ page }) => {
   await page.goto('./');
   await button(page, 'From fu to points').click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    '30 fu, 1 han, Ron, not East',
-    'The method',
-    'Tsumo',
-    'East winning',
-    'The cap',
-  ]);
-  await expect(page.getByRole('list', { name: 'Worked example' }).getByRole('listitem')).toHaveText([
-    'Start with the fu: 30',
-    'Double twice for free: 60, 120',
-    'Double once per han: 240. This is one share',
-    'Collect the shares:East owes 2 shares, the others 1 eachDiscarder pays all 4: 960',
-    'Round up to the next 100: 1,000',
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['The method']);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([
+    'Start with the fu.',
+    'Then double it twice for free.',
+    'Then double it once per han. This is one share.',
+    'Dealer tsumo: everyone pays the winner 2 shares each.',
+    'Non-dealer tsumo: dealer pays the winner 2 shares, others pay the winner 1 share.',
+    'Dealer ron: discarder pays the winner 6 shares.',
+    'Non-dealer ron: discarder pays the winner 4 shares.',
   ]);
   for (const text of [
-    'Every winning hand gets the two free doublings.',
-    'Fu, doubled (han + 2) times, is one share.',
-    '240 is 300 from each of the others, and 480 is 500 from East.',
-    'Each of the others owes East 2 shares, 6 in all: 1,440, so 1,500 by Ron.',
-    'A share stops at 2,000. That is a mangan: by Ron, not East, it pays 8,000.',
-    'From 5 han, fu do not count. Higher limits are fixed shares past it: 3,000 from 6 han, 4,000 from 8 han, 6,000 from 11 han, 8,000 from 13 han.',
+    'The dealer pays and is paid double.',
+    'Each payment is rounded up to the next 100, never the share.',
+    'If a share exceeds 2,000, that’s a mangan',
   ]) {
     await expect(page.getByRole('main')).toContainText(text);
   }
-  await expect(page.getByRole('table')).toHaveCount(0);
+  // The only table is that of the limits, the same as in Counting han.
+  await expect(page.getByRole('table')).toHaveCount(1);
+  const limits = page.getByRole('table', { name: 'Limits' });
+  const shown = await limits.innerHTML();
+  await expect(limits.getByRole('row')).toHaveCount(6);
+  await page.goto('./scoring/han');
+  expect(await limits.innerHTML()).toBe(shown);
 });
 
 test('every missed question shows the payment and its steps, without a chart, and comes back', async ({ page }) => {

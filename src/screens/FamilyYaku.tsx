@@ -3,7 +3,7 @@ import { YakuList } from '../components/YakuList';
 import {
   addedYaku,
   getLevel,
-  LUCK_YAKU,
+  TIMING_YAKU,
   shareForHan,
   YAKU_RULES,
   YAKUMAN_HAN,
@@ -13,8 +13,8 @@ import type { PageProps } from './chapters';
 
 const family = getLevel('family');
 const ADDED = addedYaku(family);
-const LUCK = ADDED.filter((id) => LUCK_YAKU.includes(id));
-const BUILT = ADDED.filter((id) => !LUCK.includes(id));
+const TIMING = ADDED.filter((id) => TIMING_YAKU.includes(id));
+const BUILT = ADDED.filter((id) => !TIMING.includes(id));
 const ORDINARY = BUILT.filter((id) => !YAKU_RULES[id]!.yakuman);
 const YAKUMAN = BUILT.filter((id) => YAKU_RULES[id]!.yakuman);
 
@@ -25,32 +25,32 @@ const UNDER_THE_RIVER = (
       Under the River <span>1 han</span>
     </h3>
     <p className="basics__open">Same when open</p>
-    <p>Win by Ron on the last discard.</p>
+    <p>Win by ron on the last discard.</p>
   </li>
 );
 
 /** What the one-line explanations leave out at a table. */
 const NOTES: Partial<Record<YakuId, string>> = {
   ippatsu:
-    'That is, before your first discard after Riichi, by Tsumo or Ron. Any call breaks it: Pon, Chii or Kan, by anyone.',
+    'That is, before your first discard after riichi, by tsumo or ron. Any call breaks it: pon, chii or kan, by anyone.',
   iipeiko: 'Both in the same suit.',
-  'double-riichi': 'Any Pon, Chii or Kan before it, by anyone, rules it out.',
+  'double-riichi': 'Any pon, chii or kan before it, by anyone, rules it out.',
   honroutou: '1s and 9s are terminals. Here the honours are the dragons.',
-  'san-ankou': 'A triplet made with Pon does not count. A closed Kan does.',
+  'san-ankou': 'A triplet made with pon does not count. A closed kan does.',
   shousangen: 'Its two triplets also score Dragon Triplet, 1 han each.',
-  tenhou: 'Not after a Kan.',
+  tenhou: 'Not after a kan.',
   chiihou:
-    'By Tsumo only. Any Pon, Chii or Kan before it, by anyone, rules it out.',
-  suuankou: 'No Pon. A Ron may only complete the pair.',
+    'By tsumo only. Any pon, chii or kan before it, by anyone, rules it out.',
+  suuankou: 'No pon. A ron may only complete the pair.',
   ryuuiisou: 'The green tiles are 2, 3, 4, 6 and 8 of bamboo, and the Green dragon.',
-  'chuuren-poutou': 'With no Kan.',
+  'chuuren-poutou': 'With no kan.',
 };
 
 export function FamilyYaku({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Family yaku" next={next} onLeave={onLeave}>
       <p>
-        Family mahjong adds further {ORDINARY.length} yaku on top of the list in junior, plus {YAKUMAN.length} yakuman and the luck yaku.
+        Family mahjong adds a further {ORDINARY.length} yaku on top of the list in Junior, plus {YAKUMAN.length} yakuman and the timing yaku.
       </p>
 
       <Section title="Yaku">
@@ -60,14 +60,14 @@ export function FamilyYaku({ next, onLeave }: PageProps) {
       <Section title="Yakuman">
         <p>
           <strong>Yakuman</strong> are very rare hands of the maximum possible point value, {YAKUMAN_HAN} han: a share of{' '}
-          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Dora or other yaku don't add anything to them.
+          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Dora or other yaku don’t add anything to them.
         </p>
         <YakuList level={family} ids={YAKUMAN} notes={NOTES} open />
       </Section>
 
       <Section title="Timing yaku">
         <p>These depend on when you win, so any winning hand will do. The two Blessings are yakuman.</p>
-        <YakuList level={family} ids={LUCK} notes={NOTES} after={{ haitei: UNDER_THE_RIVER }} hands={false} open />
+        <YakuList level={family} ids={TIMING} notes={NOTES} after={{ haitei: UNDER_THE_RIVER }} hands={false} open />
       </Section>
     </GuidePage>
   );

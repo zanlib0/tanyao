@@ -31,14 +31,15 @@ test('says it is optional, and works one hand through to who pays what', async (
     /Closed wait\s*2 fu/,
     /34, rounded up\s*40 fu/,
   ]);
-  await expect(section(page, '2. Fu')).toContainText('From 5 han, ignore the fu');
+  await expect(section(page, 'Fu')).toContainText('From 5 han, ignore the fu');
   await expect(page.getByRole('list', { name: 'From fu to one share' }).getByRole('listitem')).toHaveText([
     'Start with the fu: 40',
     'Double twice for free: 80, 160',
     'Double once per han: 320, 640. This is one share',
   ]);
 
-  const pays = section(page, '4. Who pays');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['The hand', 'Yaku and han', 'Fu', 'Share', 'Payouts']);
+  const pays = section(page, 'Payouts');
   await expect(pays.getByRole('group', { name: 'East' })).toContainText('2 shares−1,300');
   await expect(pays.getByRole('group', { name: 'West' })).toContainText('−700');
   await expect(pays.getByRole('group', { name: 'North' })).toContainText('−700');
@@ -48,14 +49,11 @@ test('says it is optional, and works one hand through to who pays what', async (
     'Collect the shares:East pays 2 shares: 1,280Others pay 1 share each: 640',
     'Round up to the next 100:East pays 1,300Others pay 700 each',
   ]);
-  await expect(pays).toContainText('By Ron, the discarder pays all 4 shares: 2,560, rounded up to 2,600.');
+  await expect(pays).toContainText('By ron, the discarder pays all 4 shares: 2,560, rounded up to 2,600.');
 });
 
-test('each step names the later stops that teach it', async ({ page }) => {
-  await expect(section(page, '1. Yaku and han')).toContainText('Counting han teaches this.');
-  await expect(section(page, '2. Fu')).toContainText('Counting fu teaches this. Fu drill: pieces and Fu drill: hands practise it.');
-  await expect(section(page, '3. One share')).toContainText('From fu to points teaches this. Points drill practises it.');
-  await expect(section(page, '4. Who pays')).toContainText('From fu to points teaches this too, and Points drill practises it.');
+test('the first step names the stop that teaches it', async ({ page }) => {
+  await expect(section(page, 'Yaku and han')).toContainText('Counting han teaches this.');
 });
 
 test('leads on to Counting han', async ({ page }) => {

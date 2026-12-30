@@ -21,7 +21,7 @@ const handOf = (notation: string) => ({ concealed: parseTiles(notation.replaceAl
 export function Efficiency({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Tile efficiency" next={next} onLeave={onLeave}>
-      <p>Tile efficiency means choosing discards that get your hand ready quickly. It's a key skill to learn to become good at mahjong.</p>
+      <p>Tile efficiency means choosing discards that get your hand ready quickly. It’s a key skill to learn to become good at mahjong.</p>
 
       <Section title="Ready">
         <p>
@@ -32,7 +32,7 @@ export function Efficiency({ next, onLeave }: PageProps) {
         <p className="basics__waits">
           Waits <Tiles notation={formatTiles(readyExampleWaits())} />
         </p>
-        <p>You can only win from a ready hand, so get there as quickly as you can. Once you are ready your own draw can win (tsumo), as well as anyone else's discard (ron). That is three more players who can give you a wait.</p>
+        <p>You can only win from a ready hand, so get there as quickly as you can. Once you are ready your own draw can win (tsumo), as well as anyone else’s discard (ron). That is three more players who can give you a wait.</p>
       </Section>
 
       <Section title="Getting ready">

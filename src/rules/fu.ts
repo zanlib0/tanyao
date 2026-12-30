@@ -119,8 +119,8 @@ export function pairLine(pair: TileKind, seat: Wind | undefined): FuLine | null 
   if (values.length === 0) return null;
   const what =
     values.length > 1
-      ? 'Seat and round wind'
-      : { dragon: 'Dragon', seat: 'Seat wind', round: 'Round wind' }[values[0]!];
+      ? 'Seat and prevalent wind'
+      : { dragon: 'Dragon', seat: 'Seat wind', round: 'Prevalent wind' }[values[0]!];
   return { fu: values.length * 2, reason: `${what} pair`, tiles: [pair, pair] };
 }
 

@@ -1,3 +1,4 @@
+import { Link } from 'wouter';
 import { DrawTable } from '../components/DrawTable';
 import { FuPaymentDiagram } from '../components/FuPaymentDiagram';
 import { GuidePage, Section } from '../components/GuidePage';
@@ -11,13 +12,11 @@ import {
   DEALER_EXAMPLE,
   drawPayments,
   GAME_ROUNDS,
-  MANGAN_SHARE,
   RIICHI_STICK,
   RIICHI_TILES_LEFT,
   SEATS,
   STARTING_POINTS,
   windAfterPass,
-  wrongWinPayment,
 } from '../rules';
 import type { PageProps } from './chapters';
 
@@ -27,8 +26,6 @@ const amount = (count: number, word: string) => `${points(count)}\u00a0${word}`;
 
 const { fu, han } = DEALER_EXAMPLE;
 const SHARE = basePoints(fu, han, 0).points;
-const PER_PLAYER = COUNTER_POINTS / 3;
-const WRONG = { other: wrongWinPayment('south'), east: wrongWinPayment('east') };
 /** All of the draw payments, however many are ready. */
 const POOL = drawPayments(1).gets;
 
@@ -39,7 +36,7 @@ const AFTER = [
   { hand: 'Draw, East not ready', result: afterHand([], false) },
 ];
 
-/** How the hands of Riichi join into a game, and how to behave at it. */
+/** How the hands of Riichi join into a game, from the payouts to the last hand. */
 export function RiichiGame({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="A whole game" next={next} onLeave={onLeave}>
@@ -47,7 +44,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
       <p>
         When a hand is won, its value is expressed by han and fu. You should be quite familiar with han by now: you get them by completing yaku. Each hand also has fu, a second number beside its han for how it was built and won. Below 5 han, the two together determine how much a hand is worth.
       </p>
-      <p>A phone app can count fu for you. To learn it, see <a href="/scoring">Hand scoring</a> at the end of the road.</p>
+      <p>A phone app can count fu for you. To learn it, see <Link href="/scoring">Hand scoring</Link> at the end of the road.</p>
 
       <Section title="Points">
         <p>Everyone starts with {points(STARTING_POINTS)}.</p>
@@ -56,7 +53,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Payouts">
         <p>
-          Once the hand's fu and han values are determined, they have to be converted into a point share value. For example, {amount(fu, 'fu')} and {amount(han, 'han')} make a share of {points(SHARE)}. East, the dealer, counts for double when paying and being paid.
+          Once the hand’s fu and han values are determined, they have to be converted into a point share value. For example, {amount(fu, 'fu')} and {amount(han, 'han')} make a share of {points(SHARE)}. East, the dealer, counts for double when paying and being paid.
         </p>
         <PayRules />
       </Section>
@@ -93,14 +90,14 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Counters">
         <p>
-          Counters (Japanese: "honba") is a point bonus. Each honba counter adds {COUNTER_POINTS} points to a winning hand's score.
+          Counters (Japanese: “honba”) is a point bonus. Each honba counter adds {COUNTER_POINTS} points to a winning hand’s score.
         </p>
         <p>
-          The first hand starts with no honba counters. If a hand ends in a draw, or by the dealer winning, a honba counter is added. If a hand ends by a non-dealer winning, the counters are returned to their owner's point pool.</p>
-        <p>To add a counter, the dealer lays a 100-point stick on the table for each. It is only used to mark the count - the points are still in the dealer's point pool.
+          The first hand starts with no honba counters. If a hand ends in a draw, or by the dealer winning, a honba counter is added. If a hand ends by a non-dealer winning, the counters are returned to their owner’s point pool.</p>
+        <p>To add a counter, the dealer lays a 100-point stick on the table for each. It is only used to mark the count: the points are still in the dealer’s point pool.
         </p>
         <FuPaymentDiagram />
-        <p>Note that unlike shares, honba payout is not increased for being a dealer: in the case of tsumo it's split equally, and in the case of ron is paid in full by the player who dealt in.
+        <p>Note that unlike shares, honba payout is not increased for being a dealer: in the case of tsumo it’s split equally, and in the case of ron is paid in full by the player who dealt in.
         </p>
       </Section>
 
@@ -121,7 +118,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           {amount(RIICHI_TILES_LEFT, 'tiles')} still to draw in the wall. The dead wall does not count.
         </p>
         <p>
-          If someone Rons your Riichi discard, the Riichi is considered to not have occurred, and you keep your riichi stick.
+          If someone rons your riichi discard, the riichi is considered to not have occurred, and you keep your riichi stick.
         </p>
         <p>
           The next winner takes every riichi stick on the table. After a draw the sticks stay on the table and pass to the next hand.
@@ -131,8 +128,8 @@ export function RiichiGame({ next, onLeave }: PageProps) {
       <Section title="Multiple winners">
         <p>If a player deals in to two or more players (two or more players call ron on the same discarded tile), that player pays each of them in full.</p>
         <p>
-          Counters and Riichi sticks are paid out only to the first winner to the discarder’s right. If East is one
-          of the winners, the game is considered to have been won by a dealer, so the seat winds don't change and a honba counter is added.
+          Counters and riichi sticks are paid out only to the first winner to the discarder’s right. If East is one
+          of the winners, the hand is considered to have been won by a dealer, so the seat winds don’t change and a honba counter is added.
         </p>
       </Section>
 
@@ -145,7 +142,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           In the South round the prevalent wind is South. The first dealer is East again, and counters carry on.
         </p>
         <p>
-          The game ends when the dealer woud pass from the fourth player of the South round. At the end of that hand, whoever has most points wins.
+          The game ends when the dealer would pass from the fourth player of the South round. At the end of that hand, whoever has most points wins.
         </p>
       </Section>
     </GuidePage>

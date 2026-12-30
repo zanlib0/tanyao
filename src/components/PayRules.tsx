@@ -23,7 +23,7 @@ export function PayRules({ example = false }: { example?: boolean }) {
       {example && (
         <p>
           So from a share of {points(SHARE)}, South gets {points(TSUMO.fromEast!)} from East and{' '}
-          {points(TSUMO.each)} from each of the others by Tsumo, or {points(RON.total)} by Ron.
+          {points(TSUMO.each)} from each of the others by tsumo, or {points(RON.total)} by ron.
         </p>
       )}
     </>

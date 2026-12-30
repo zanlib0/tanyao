@@ -1,14 +1,8 @@
+import { LimitsTable } from '../components/LimitsTable';
 import { ShareSteps } from '../components/ShareSteps';
 import {
-  basePoints,
   dealFuPoints,
-  FREE_DOUBLINGS,
-  fuShares,
-  GUIDE_HAND,
-  LIMITS,
   paidFor,
-  ronPaymentFor,
-  shareCount,
   shareMethod,
   windName,
   withComma,
@@ -17,22 +11,8 @@ import {
 } from '../rules';
 import { TypedRound } from './TypedRound';
 
-const GUIDE = {
-  share: basePoints(GUIDE_HAND.fu, GUIDE_HAND.han, 0).points,
-  tsumo: paidFor({ ...GUIDE_HAND, won: 'self-draw' }),
-  east: paidFor({ ...GUIDE_HAND, seat: 'east' })[0]!.points,
-  eastShares: fuShares('east', false).fromDiscarder!,
-  /** How many shares each owes: by Tsumo not East, and to East. */
-  owed: fuShares(GUIDE_HAND.seat, true),
-  owedEast: fuShares('east', true).each,
-};
-const [MANGAN, ...HIGHER] = [...LIMITS].reverse();
-
 /** One method for every payment: the fu doubled into a share, and the shares collected. */
 export function PointsGuide() {
-  const { fu, han, seat } = GUIDE_HAND;
-  const { share, tsumo, east, eastShares, owed, owedEast } = GUIDE;
-  const [fromEast, others] = tsumo;
   return (
     <div className="fu-guide">
       <section>
@@ -41,8 +21,8 @@ export function PointsGuide() {
           Once we have the fu and han, calculating the exact value of the hand is relatively straightforward.
         </p>
         <ol>
-          <li>Start with the fu,</li>
-          <li>Then double it twice for free,</li>
+          <li>Start with the fu.</li>
+          <li>Then double it twice for free.</li>
           <li>Then double it once per han. This is one share.</li>
         </ol>
 
@@ -55,9 +35,11 @@ export function PointsGuide() {
           <li><strong>Non-dealer ron</strong>: discarder pays the winner 4 shares.</li>
         </ul>
 
-        <p>If a share exceeds 2,000 - that's a mangan, meaning "full score." From that point, ignore fu, and use han and the limits table instead to calculate share value.</p>
+        <p>Each payment is rounded up to the next 100, never the share.</p>
 
-        [put the limit table from /scoring/han here]
+        <p>If a share exceeds 2,000, that’s a mangan, meaning “full score.” From that point, ignore fu, and use han and the limits table instead to calculate share value.</p>
+
+        <LimitsTable />
       </section>
     </div>
   );

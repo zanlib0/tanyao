@@ -80,7 +80,7 @@ export function fuOfPiece({ type, tiles, winning, won, open, seat }: FuPiece): P
       };
     }
     case 'pair':
-      return pairLine(first, seat) ?? { fu: 0, reason: 'Not a dragon, seat wind or round wind' };
+      return pairLine(first, seat) ?? { fu: 0, reason: 'Not a valued pair' };
     case 'wait': {
       const all = [...tiles, winning!].sort((a, b) => rankOf(a) - rankOf(b));
       const win: StandardReading & { completes: number | 'pair' } =

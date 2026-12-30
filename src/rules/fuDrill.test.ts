@@ -29,10 +29,10 @@ test.each<[string, FuPiece, number, string]>([
   ['a Kan of dragons', { type: 'kan', tiles: parseTiles('5555z') }, 32, 'Closed Kan of White dragons'],
   ['a pair of dragons', pair('66z', 'west'), 2, 'Dragon pair'],
   ['a pair of the seat wind', pair('33z', 'west'), 2, 'Seat wind pair'],
-  ['a pair of the round wind', pair('11z', 'west'), 2, 'Round wind pair'],
-  ['a pair of both', pair('11z', 'east'), 4, 'Seat and round wind pair'],
-  ['a pair of another wind', pair('22z', 'west'), 0, 'Not a dragon, seat wind or round wind'],
-  ['a pair of 1s', pair('11s', 'east'), 0, 'Not a dragon, seat wind or round wind'],
+  ['a pair of the prevalent wind', pair('11z', 'west'), 2, 'Prevalent wind pair'],
+  ['a pair of both', pair('11z', 'east'), 4, 'Seat and prevalent wind pair'],
+  ['a pair of another wind', pair('22z', 'west'), 0, 'Not a valued pair'],
+  ['a pair of 1s', pair('11s', 'east'), 0, 'Not a valued pair'],
   ['a closed wait', wait('46p', '5p'), 2, 'Closed wait'],
   ['a closed wait on an 8', wait('79p', '8p'), 2, 'Closed wait'],
   ['an edge wait on a 3', wait('12p', '3p'), 2, 'Edge wait'],
@@ -54,7 +54,7 @@ test('a round covers every rule and every answer, and explains each', () => {
     const reasons = worth.map(({ reason }) => reason);
     for (const reason of [
       'Dragon pair',
-      'Seat and round wind pair',
+      'Seat and prevalent wind pair',
       'Closed wait',
       'Edge wait',
       'Single wait',

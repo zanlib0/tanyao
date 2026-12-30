@@ -15,10 +15,10 @@ const PAGES: readonly { path: string; runs: readonly (readonly [string, number])
   { path: 'tiles/dragons', runs: [['.drill__tiles > li', 3]] },
   { path: 'tiles/winds', runs: [['.drill__tiles > li', 4]] },
   { path: 'scoring', runs: [['.basics > section', 5]] },
-  { path: 'scoring/han', runs: [['.basics > section', 3], ['.scan > li', 5], ['.limits tbody tr', 5]] },
+  { path: 'scoring/han', runs: [['.basics > section', 3], ['.limits tbody tr', 5]] },
   { path: 'fu', runs: [['.fu-guide > section', 4], ['.fu-chart > li', 6], ['.fu-example > li', 4]] },
   { path: 'fu/hands', runs: [['.fu-guide > section', 4], ['.fu-chart > li', 6], ['.fu-example > li', 4]] },
-  { path: 'fu/points', runs: [['.fu-guide > section', 5], ['.share-steps > li', 5]] },
+  { path: 'fu/points', runs: [['.fu-guide > section', 1], ['.fu-guide ol > li', 3], ['.limits tbody tr', 5]] },
 ];
 
 const boxes = (page: Page, selector: string) =>

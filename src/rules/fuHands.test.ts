@@ -294,7 +294,7 @@ test('a triplet completed by Ron in an open hand', () => {
     { fu: 4, reason: 'Open triplet of White dragons', details: ['2 × 2 honour'] },
     { fu: 4, reason: 'Triplet of 9s', details: ['Completed by Ron, so not concealed', '2 × 2 for 9'] },
     { fu: 0, reason: 'Sequences', details: [] },
-    { fu: 0, reason: 'Pair', details: ['Not a dragon, seat wind or round wind'] },
+    { fu: 0, reason: 'Pair', details: ['Not a valued pair'] },
     { fu: 0, reason: 'Wait on two pairs', details: [] },
   ]);
   expect(counted).toMatchObject({ sum: 28, total: 30 });
@@ -309,7 +309,7 @@ test('an open Kan and an added Kan count alike', () => {
     '16 Open Kan of 1s',
     '4 Open triplet of Red dragons',
     '0 Sequences',
-    '2 Round wind pair',
+    '2 Prevalent wind pair',
     '0 Two-sided wait',
   ]);
   expect(kan).toMatchObject({ sum: 44, total: 50 });
@@ -335,7 +335,7 @@ test('an open hand with nothing to add counts as 30 by Ron', () => {
 
 test('a pair of both winds in an open hand', () => {
   const counted = count('234m567p78s11z', '9s', 'ron', 'east', [], [pon('7z')]);
-  expect(lines(counted)).toContain('4 Seat and round wind pair');
+  expect(lines(counted)).toContain('4 Seat and prevalent wind pair');
   expect(counted).toMatchObject({ sum: 28, total: 30 });
 });
 
@@ -375,7 +375,7 @@ test('parts that add nothing are listed too', () => {
   const { lines } = count('234678m234s99p44z', '4z', 'ron', 'south')!;
   expect(lines.filter(({ fu }) => fu === 0)).toEqual([
     { fu: 0, reason: 'Sequences', details: [] },
-    { fu: 0, reason: 'Pair', details: ['Not a dragon, seat wind or round wind'] },
+    { fu: 0, reason: 'Pair', details: ['Not a valued pair'] },
     { fu: 0, reason: 'Wait on two pairs', details: [] },
   ]);
 });

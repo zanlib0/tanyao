@@ -31,7 +31,7 @@ function circumstance({ type, winning, won, seat }: FuPiece): string | null {
     if (winning) return won === 'ron' ? 'Completed by Ron' : 'Completed by self-draw';
     return won === 'ron' ? 'Complete before the Ron' : null;
   }
-  return seat ? `Seat ${windName(seat)}, round ${windName(ROUND_WIND)}` : null;
+  return seat ? `Seat ${windName(seat)}, prevalent ${windName(ROUND_WIND)}` : null;
 }
 
 const ANSWERS = PIECE_FU.map((fu) => ({ name: String(fu), keys: String(fu) }));

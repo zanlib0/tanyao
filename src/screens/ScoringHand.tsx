@@ -18,14 +18,14 @@ export function ScoringHand({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Scoring a hand" className="basics scoring" next={next} onLeave={onLeave}>
       <p>
-        A phone app can score a hand for you at the table, so learning this is optional. Here is an example of the process, you will learn and practice this in more detail in subsequent sections.
+        A phone app can score a hand for you at the table, so learning this is optional. Here is an example of the process, you will learn and practise this in more detail in subsequent sections.
       </p>
 
       <Section title="The hand">
         <GroupedHand win={WIN} label="Example hand" still />
         <p>
-          You are South, in an East round, and have not declared Riichi. You held 4 and 6 of bamboo and drew
-          the 5 yourself: Tsumo. There is no dora.
+          You are South, in an East round, and have not declared riichi. You held 4 and 6 of bamboo and drew
+          the 5 yourself: tsumo. There is no dora.
         </p>
       </Section>
 
@@ -55,7 +55,7 @@ export function ScoringHand({ next, onLeave }: PageProps) {
         <FuTable fu={fu} />
         <ul className="basics__costs">
           <li>Base: where the count starts. Seven Pairs and Pinfu have set totals instead.</li>
-          <li>Self-draw: for Tsumo.</li>
+          <li>Self-draw: for tsumo.</li>
           <li>Concealed triplet. A triplet counts for 2, double if concealed, double again if terminal or honour.</li>
           <li>Valued pair: you are South, and the pair is South. Dragons, seat wind, or prevalent wind is valued.</li>
           <li>Closed wait: only the middle tile, the 5, finishes 4 and 6.</li>
@@ -72,10 +72,10 @@ export function ScoringHand({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="Payouts">
-        <p>By Tsumo, East owes {WORDS[owed.fromEast!]} shares and the others {WORDS[owed.each]} each.</p>
+        <p>By tsumo, East owes {WORDS[owed.fromEast!]} shares and the others {WORDS[owed.each]} each.</p>
         <ShareSteps steps={steps.slice(3)} label="From one share to payments" />
         <PaymentTable win={paid} paid />
-        <p>By Ron, the discarder pays all {byRon}.</p>
+        <p>By ron, the discarder pays all {byRon}.</p>
       </Section>
     </GuidePage>
   );

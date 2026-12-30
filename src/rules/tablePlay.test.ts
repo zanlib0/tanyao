@@ -10,7 +10,6 @@ import {
   DEALER_EXAMPLE,
   windAfterPass,
   withCounters,
-  wrongWinPayment,
 } from './tablePlay';
 import { CALL_EXAMPLES, CALLED_AT, drawPayments, OPEN_HAND_EXAMPLES, DISCARD_ROW, DISCARDS_EXAMPLE, POINT_STICKS, readyExampleWaits, RIICHI_STICK } from './tablePlay';
 import { calledAt, KAN_KIND_EXAMPLES, RIICHI_KAN_EXAMPLES, ROB_KAN_EXAMPLE } from './tablePlay';
@@ -203,9 +202,9 @@ test('the robbed Kan completes a hand with no other yaku', () => {
   }
 });
 
-test('after Riichi, one example Kan keeps the waits and the other changes them', () => {
+test('after Riichi, one example Kan keeps the waits and the other changes them, as written', () => {
   const level = getLevel('riichi');
-  for (const [{ hand, drawn }, keeps] of [
+  for (const [{ hand, drawn, waits, waitsAfter }, keeps] of [
     [RIICHI_KAN_EXAMPLES.allowed, true],
     [RIICHI_KAN_EXAMPLES.refused, false],
   ] as const) {
@@ -214,8 +213,8 @@ test('after Riichi, one example Kan keeps the waits and the other changes them',
     expect(held.filter((kind) => kind === drawn)).toHaveLength(3);
     const before = usefulKinds({ concealed: held }, level);
     const after = usefulKinds({ concealed: held.filter((kind) => kind !== drawn), kans: [drawn] }, level);
-    expect(before.length).toBeGreaterThan(0);
-    expect(after.length).toBeGreaterThan(0);
+    expect(before).toEqual(parseTiles(waits));
+    expect(after).toEqual(parseTiles(waitsAfter));
     expect(after.join() === before.join()).toBe(keeps);
   }
 });
@@ -255,9 +254,4 @@ test.each([
 
 test('when the deal passes every seat wind moves', () => {
   expect(SEATS.map(windAfterPass)).toEqual(['north', 'east', 'south', 'west']);
-});
-
-test('a wrong win pays the others a mangan', () => {
-  expect(wrongWinPayment('south')).toEqual({ fromEast: 4000, each: 2000, total: 8000 });
-  expect(wrongWinPayment('east')).toEqual({ each: 4000, total: 12000 });
 });

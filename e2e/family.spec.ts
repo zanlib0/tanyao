@@ -158,8 +158,10 @@ test('closed Kan: four in hand, how it is laid down, the replacement, and a clos
 
 test('it says where the app differs', async ({ page }) => {
   await page.goto('/family');
-  await expect(section(page, 'At a table')).toContainText('after seeing your next draw');
-  await expect(section(page, 'At a table')).toContainText('before the next player draws');
+  const main = page.getByRole('main');
+  await expect(main).toContainText('In the app, three opponents discard too, so you can ron');
+  await expect(main).toContainText('unlike a real game the opponents discard at the same time');
+  await expect(main).toContainText('At a real table, the play would proceed counter-clockwise and you would call ron before the next player drew their tile.');
 });
 
 test('a yaku stop lists what Family adds, with open values, the yakuman apart', async ({ page }) => {
@@ -184,7 +186,7 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
       ['All Green 14 han', 'Same when open'],
       ['Nine Gates 14 han', 'Closed only'],
     ],
-    'Luck yaku': [
+    'Timing yaku': [
       ['Under the Sea 1 han', 'Same when open'],
       ['Under the River 1 han', 'Same when open'],
       ['Blessing of Heaven 14 han', 'Closed only'],
@@ -198,15 +200,14 @@ test('a yaku stop lists what Family adds, with open values, the yakuman apart', 
     }
   }
   const item = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) });
-  await expect(item('Ippatsu 1 han')).toContainText('Any call breaks it: Pon, Chii or Kan');
-  await expect(item('Under the River 1 han')).toContainText('Ron on the last discard. The app does not score it.');
+  await expect(item('Ippatsu 1 han')).toContainText('Any call breaks it: pon, chii or kan, by anyone.');
+  await expect(item('Under the River 1 han')).toContainText('Win by ron on the last discard.');
   await expect(item('Blessing of Earth 14 han')).toContainText('not as dealer');
-  await expect(item('Blessing of Earth 14 han')).toContainText('you are always the dealer');
-  const luck = section(page, 'Luck yaku');
-  await expect(luck).toContainText('any winning hand will do');
-  await expect(luck.locator('.tile')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Yaku', 'Yakuman', 'Luck yaku']);
-  await expect(page.getByRole('main')).toContainText('Family adds 10 more, 5 yakuman and the luck yaku.');
+  const timing = section(page, 'Timing yaku');
+  await expect(timing).toContainText('any winning hand will do');
+  await expect(timing.locator('.tile')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Yaku', 'Yakuman', 'Timing yaku']);
+  await expect(page.getByRole('main')).toContainText('Family mahjong adds a further 10 yaku on top of the list in Junior, plus 5 yakuman and the timing yaku.');
   await expect(page.getByRole('main')).not.toContainText(/houtei/i);
   await expect(item('After a Kan 1 han').getByRole('img', down)).toHaveCount(2);
   await expect(section(page, 'Yakuman')).toContainText('14 han: a share of 8,000.');
@@ -218,16 +219,16 @@ const GUIDES = [
   ['riichi', 'Riichi', ['Under the Sea 1 han', 'Blessing of Heaven Yakuman', 'Blessing of Earth Yakuman']],
 ] as const;
 
-for (const [level, name, luck] of GUIDES) {
-  test(`the ${name} in-game guide groups the luck yaku last, under no han heading`, async ({ page, hasTouch }) => {
+for (const [level, name, timing] of GUIDES) {
+  test(`the ${name} in-game guide groups the timing yaku last, under no han heading`, async ({ page, hasTouch }) => {
     await page.goto(`/?level=${level}&seed=1`);
     const open = button(page, 'Guide');
     await (hasTouch ? open.tap() : open.click());
     const guide = page.getByRole('dialog', { name: `${name} guide` });
     const groups = guide.locator('.yaku-guide');
-    await expect(groups.locator('h4').last()).toHaveText('Luck yaku');
+    await expect(groups.locator('h4').last()).toHaveText('Timing yaku');
     const group = groups.last();
-    await expect(group.getByRole('heading', { level: 5 })).toHaveText([...luck]);
+    await expect(group.getByRole('heading', { level: 5 })).toHaveText([...timing]);
     await expect(group).toContainText('Any winning hand will do.');
     await expect(group.locator('.tile')).toHaveCount(0);
     await expect(guide).not.toContainText(/under the river|houtei/i);
@@ -246,8 +247,7 @@ test('nothing in the chapter speaks of what Family does not have', async ({ page
     const main = page.getByRole('main');
     await expect(main).toBeVisible();
     // Text only: a tile's name can be "nan".
-    // Under furiten, a real table's open Kan is named among the calls that take a discard.
-    const text = (await main.innerText()).replace('chii, pon, or open kan calls', '');
+    const text = await main.innerText();
     expect(text, path).not.toMatch(/\b(winds?|fu|seat|round|added|open kan|kan dora)\b/i);
     await expect(main.getByRole('img', { name: /\b(ton|nan|shaa|pei)$/ })).toHaveCount(0);
   }

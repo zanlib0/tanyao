@@ -10,12 +10,16 @@ test.beforeEach(async ({ page }) => {
 
 test('teaches the order to look in, and says it is not the full list', async ({ page }) => {
   await expect(page.locator('main')).toContainText('Really Weird Tiles Smell Delicious');
-  await expect(page.getByRole('list', { name: 'Order to look in' }).getByRole('listitem')).toHaveText([
-    /^Really: Riichi.*Riichi, Double Riichi, Ippatsu$/,
-    /^Weird: Win.*Tsumo \(Fully Concealed Hand\), Under the Sea, Under the River, After a Kan, Robbing a Kan$/,
-    /^Tiles.*All Simples, Dragon Triplet, Seat Wind, Round Wind, .*Half Flush, Full Flush, .*All Terminals and Honours$/,
-    /^Smell: Shape.*Pinfu, Pure Double Sequence, .*Mixed Triple Sequence, Pure Straight, All Triplets, /,
-    /^Delicious: Dora.*Dora, uradora, red fives in sets that have them$/,
+  const checklist = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Yaku checklist' }) });
+  await expect(checklist.locator('p')).toHaveText([
+    'A helpful, though stupid, mnemonic to review the most common yaku:',
+    'Really Weird Tiles Smell Delicious',
+    'Riichi, Double Riichi, Ippatsu',
+    'Win: Tsumo (Fully Concealed Hand), Under the Sea, Under the River, After a Kan, Robbing a Kan',
+    'Tiles: All Simples, Valued Triplet (dragons, seat/prevalent wind), Half Flush, Full Flush, Half Outside Hand, Fully Outside Hand',
+    'Shape: Pinfu, Pure Double Sequence, Mixed Triple Sequence, Pure Straight, All Triplets',
+    'Dora, uradora, red fives',
+    'This is an order to look in, not the full list of yaku.',
   ]);
   await expect(page.locator('main')).toContainText('This is an order to look in, not the full list of yaku.');
 });
@@ -31,7 +35,7 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     const table = page.getByRole('table', { name: 'Limits' });
     await expect(table.getByRole('row')).toHaveText([
-      /Han\s*Limit\s*Share/,
+      /Han\s*Name\s*Share/,
       /^5\s*Mangan\s*2,000$/,
       /^6, 7\s*Haneman\s*3,000$/,
       /^8, 9, 10\s*Baiman\s*4,000$/,
