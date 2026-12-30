@@ -62,7 +62,7 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
     for (const text of says) await expect(section(page, title!)).toContainText(text, { ignoreCase: true });
   }
   const points = section(page, 'Points');
-  await expect(points.getByRole('list').getByRole('listitem')).toHaveText(['100', '1000', '5000', '10000']);
+  await expect(points.getByRole('list').getByRole('listitem')).toHaveText(['100', '1,000', '5,000', '10,000']);
   await expect(points.getByRole('row')).toHaveText(HAN_ROWS);
   await expect(section(page, 'Discards').getByRole('img', { name: /sideways/ })).toHaveCount(1);
 });

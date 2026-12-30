@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { chartPlace, createRandom, dealFuPoints, explainPayment, paidFor, scoreOfPoints, type FuPoints, type Wind } from '../src/rules';
+import { createRandom, dealFuPoints, paidFor, shareMethod, type FuPoints, type Wind } from '../src/rules';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const left = (page: Page) => page.getByRole('status');
@@ -21,6 +21,10 @@ async function read(page: Page): Promise<FuPoints> {
 }
 
 const amounts = (hand: FuPoints) => paidFor(hand).map(({ points }) => points);
+const comma = (points: number) => points.toLocaleString('en');
+/** The text of each step, its lines run together as the page has them. */
+const steps = (hand: FuPoints) =>
+  shareMethod(hand).map(({ name, lines }) => (lines.length === 1 ? `${name}: ${lines[0]}` : `${name}:${lines.join('')}`));
 
 async function openPoints(page: Page) {
   await page.goto('./');
@@ -53,43 +57,37 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('the guide teaches the chart and every rule', async ({ page }) => {
+test('the guide works one hand through the method, then shows what follows, with no chart', async ({ page }) => {
   await page.goto('./');
   await button(page, 'From fu to points').click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    '1. Memorise the top row',
-    '2. Halving the fu costs one han',
-    '3. From 5 han, ignore the fu',
-    '4. A self-draw splits it',
-    '5. As East, you are paid more',
+    '30 fu, 1 han, Ron, not East',
+    'The method',
+    'Tsumo',
+    'East winning',
+    'The cap',
+  ]);
+  await expect(page.getByRole('list', { name: 'Worked example' }).getByRole('listitem')).toHaveText([
+    'Start with the fu: 30',
+    'Double twice for free: 60, 120',
+    'Double once per han: 240. This is one share',
+    'Collect the shares:East owes 2 shares, the others 1 eachDiscarder pays all 4: 960',
+    'Round up to the next 100: 1,000',
   ]);
   for (const text of [
-    'Each han roughly doubles it, up to 8000.',
-    '20 fu with 3 han pays like 40 with 2.',
-    '25 fu with 3 han pays like 50 with 2.',
-    'East pays half, the others a quarter each, rounded up to the next 100.',
-    '30 fu with 3 han is 3900: East pays 2000, the others 1000 each.',
-    'A Ron pays about 1.5 times as much, with a chart of its own.',
-    'On a self-draw everyone pays the East half, from the charts for not East.',
+    'Every winning hand gets the two free doublings.',
+    'Fu, doubled (han + 2) times, is one share.',
+    '240 is 300 from each of the others, and 480 is 500 from East.',
+    'Each of the others owes East 2 shares, 6 in all: 1,440, so 1,500 by Ron.',
+    'A share stops at 2,000. That is a mangan: by Ron, not East, it pays 8,000.',
+    'From 5 han, fu do not count. Higher limits are fixed shares past it: 3,000 from 6 han, 4,000 from 8 han, 6,000 from 11 han, 8,000 from 13 han.',
   ]) {
-    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByRole('main')).toContainText(text);
   }
-  const charts = await page
-    .getByRole('table')
-    .evaluateAll((tables) =>
-      tables.map((table) => [...table.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent).join(' '))),
-    );
-  expect(charts).toEqual([
-    ['1 han 1000 1300 1600', '2 han 2000 2600 3200', '3 han 3900 5200 6400', '4 han 7700 8000 8000'],
-    ['5 han 8000', '6–7 han 12000', '8–10 han 16000', '11–12 han 24000', '13+ han 32000'],
-    ['1 han 1500 2000 2400', '2 han 2900 3900 4800', '3 han 5800 7700 9600', '4 han 11600 12000 12000'],
-    ['5 han 12000', '6–7 han 18000', '8–10 han 24000', '11–12 han 36000', '13+ han 48000'],
-  ]);
-  // The formula is for after a miss.
-  await expect(page.getByRole('main')).not.toContainText('doubled');
+  await expect(page.getByRole('table')).toHaveCount(0);
 });
 
-test('every missed question shows its place in the chart and the calculation, and comes back', async ({ page }) => {
+test('every missed question shows the payment and its steps, without a chart, and comes back', async ({ page }) => {
   await openPoints(page);
   const missed = new Set<string>();
   for (let remaining = 10; remaining > 0; ) {
@@ -105,24 +103,10 @@ test('every missed question shows its place in the chart and the calculation, an
     missed.add(said);
     await type(page, right.map(() => 99));
     await expect(page.locator('.typed__correct')).toHaveText(
-      right.length === 1 ? `${right[0]}, not 99` : `East ${right[0]}, not 99Others ${right[1]}, not 99`,
+      right.length === 1 ? `${comma(right[0]!)}, not 99` : `East ${comma(right[0]!)}, not 99Others ${comma(right[1]!)}, not 99`,
     );
-    const place = chartPlace(hand);
-    const chart = page.getByRole('table', { name: place.east ? 'Ron, as East' : 'Ron, not East' });
-    await expect(chart.locator('[aria-current]')).toHaveCount(1);
-    const [row, column] = await chart.locator('[aria-current]').evaluate((cell) => {
-      const { parentElement, cellIndex } = cell as HTMLTableCellElement;
-      return [
-        parentElement!.querySelector('th')!.textContent,
-        cell.closest('table')!.querySelector('thead')?.rows[0]!.cells[cellIndex]!.textContent ?? null,
-      ];
-    });
-    expect(parseInt(row!)).toBe(place.han);
-    expect(column).toBe(place.fu === null ? null : `${place.fu} fu`);
-    await expect(page.locator('.points-working li')).toHaveText([
-      ...place.steps,
-      ...explainPayment(scoreOfPoints(hand), hand.seat),
-    ]);
+    await expect(page.locator('.points-working li')).toHaveText(steps(hand));
+    await expect(page.getByRole('table')).toHaveCount(0);
     await page.keyboard.press('Enter');
   }
   await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
@@ -137,7 +121,7 @@ test('only the amount that was wrong is corrected', async ({ page }) => {
   await openPoints(page);
   const [east, others] = amounts(await until(page, split));
   await type(page, [east!, 99]);
-  await expect(page.locator('.typed__correct p')).toHaveText([`East ${east}`, `Others ${others}, not 99`]);
+  await expect(page.locator('.typed__correct p')).toHaveText([`East ${comma(east!)}`, `Others ${comma(others!)}, not 99`]);
 });
 
 test('two amounts by keyboard: moving between them, and correcting one', async ({ page }) => {
@@ -219,7 +203,10 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
         ...[...main.querySelectorAll('*')].flatMap((element) => [...element.attributes].map(({ value }) => value)),
       ].join(' '),
     );
-    for (const points of right) expect(words).not.toContain(String(points));
+    for (const points of right) {
+      expect(words).not.toContain(String(points));
+      expect(words).not.toContain(comma(points));
+    }
     expect(words).not.toMatch(/half|quarter|mangan|haneman|baiman|yakuman|double/i);
     await type(page, right);
   }
@@ -240,7 +227,7 @@ const SIZES = [
 
 test('everything fits, nothing overlaps, and the controls stay put', async ({ page }) => {
   test.slow();
-  // A round with East's own chart, whose amounts are the longest, and 10 han or more.
+  // A round with East's Ron of 4 han, whose amounts are long, and 10 han or more.
   const wanted = (hands: readonly FuPoints[]) =>
     hands.some(({ han, seat, won }) => han === 4 && seat === 'east' && won === 'ron') &&
     hands.some((hand) => hand.han >= 10 && split(hand));
@@ -261,7 +248,7 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
       const at = await page.evaluate(() => {
         const rect = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
         const range = document.createRange();
-        const texts = [...document.querySelectorAll('.typed__say, .points-asked p, .typed__why :is(th, td, li, caption)')];
+        const texts = [...document.querySelectorAll('.typed__say, .points-asked p, .typed__why li')];
         return {
           head: rect('.topbar')!.bottom,
           asked: rect('.points-asked')!,
@@ -270,14 +257,14 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
           say: rect('.typed__say')!,
           other: (rect('.typed__why') ?? rect('.typed__keys'))!,
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-          // Words wider than the box they are in, or a chart wider than its column.
+          // Words wider than the box they are in, or steps wider than their column.
           spilt: texts.filter((element) => {
             if (!element.textContent) return false;
             range.selectNodeContents(element);
             const [box, words] = [element.getBoundingClientRect(), range.getBoundingClientRect()];
             return words.left < box.left - 1 || words.right > box.right + 1;
           }).map((element) => element.textContent),
-          chart: rect('.pay-chart')?.right ?? 0,
+          steps: rect('.points-working')?.right ?? 0,
         };
       });
       expect(at.overflow, size).toBe(0);
@@ -286,7 +273,7 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
       expect(at.worth, size).toBeLessThan(70);
       expect(at.say.top, size).toBeGreaterThanOrEqual(at.asked.bottom);
       expect(at.say.bottom, size).toBeLessThanOrEqual(height);
-      expect(at.chart, size).toBeLessThanOrEqual(at.other.right + 0.5);
+      expect(at.steps, size).toBeLessThanOrEqual(at.other.right + 0.5);
       if (at.other.left < at.question.right) expect(at.other.top, size).toBeGreaterThanOrEqual(at.say.bottom);
     };
     for (let remaining = 10; remaining > 0; ) {

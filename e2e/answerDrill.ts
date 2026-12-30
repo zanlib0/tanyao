@@ -45,7 +45,7 @@ export async function answerTyped(page: Page) {
       await expect(left).toHaveText(`${count - 1} left`);
     } else {
       const said = await page.locator('.typed__correct').innerText();
-      known.set(asked, [...said.matchAll(/(\d+)(?: fu)?, not/g)].map((match) => match[1]!));
+      known.set(asked, [...said.matchAll(/([\d,]+)(?: fu)?, not/g)].map((match) => match[1]!.replaceAll(',', '')));
       await button.click();
     }
   }

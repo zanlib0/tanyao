@@ -1,15 +1,17 @@
 import { GroupedHand } from '../components/GroupedHand';
 import { GuidePage, Section } from '../components/GuidePage';
 import { PaymentTable } from '../components/PaymentTable';
-import { CHART_LIMITS, scoringExample } from '../rules';
+import { ShareSteps } from '../components/ShareSteps';
+import { fuShares, LIMIT_HAN, SCORING_EXAMPLE, scoringExample } from '../rules';
 import type { PageProps } from './chapters';
 import { FuTable } from './FuWorking';
 
 const WIN = scoringExample();
-const { score, paid, worth, worthSteps } = WIN;
+const { score, paid, steps, byRon } = WIN;
 const fu = score.fu!;
-const points = (amount: number) => amount.toLocaleString('en');
-const { fromEast, each, total } = score.payment;
+const owed = fuShares(SCORING_EXAMPLE.seat, true);
+/** A count of shares, as a word. */
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'];
 
 /** One winning hand, from its yaku to what each player pays: the start of Hand scoring. */
 export function ScoringHand({ next, onLeave }: PageProps) {
@@ -60,35 +62,22 @@ export function ScoringHand({ next, onLeave }: PageProps) {
           <li>The sum is rounded up to the next 10.</li>
         </ul>
         <p>
-          From {CHART_LIMITS[0]} han, ignore the fu: the han alone set what the hand is worth.
+          From {LIMIT_HAN} han, ignore the fu: the han alone set the share.
         </p>
         <p>Counting fu teaches this. Fu drill: pieces and Fu drill: hands practise it.</p>
       </Section>
 
-      <Section title="3. What it is worth">
-        <p>
-          Double the fu twice, then once for each han. A player who is not East takes 4 times that, rounded up
-          to the next 100.
-        </p>
-        <ol className="basics__steps" aria-label="From fu and han to points">
-          {worthSteps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-        <p>
-          The hand is worth <strong>{points(worth)}</strong> points.
-        </p>
+      <Section title="3. One share">
+        <p>The fu and han make one share. Every winning hand gets the two free doublings.</p>
+        <ShareSteps steps={steps.slice(0, 3)} label="From fu to one share" />
         <p>From fu to points teaches this. Points drill practises it.</p>
       </Section>
 
       <Section title="4. Who pays">
+        <p>By Tsumo, East owes {WORDS[owed.fromEast!]} shares and the others {WORDS[owed.each]} each.</p>
+        <ShareSteps steps={steps.slice(3)} label="From one share to payments" />
         <PaymentTable win={paid} paid />
-        <p>
-          One share is the {points(score.share)} from step 3. By Tsumo, East pays two and the others one each, every
-          payment rounded up to the next 100. East pays {points(fromEast!)} and the others {points(each)} each. That is {points(total)}, a little over
-          the {points(worth)} it is worth, because of the rounding.
-        </p>
-        <p>By Ron, the discarder alone pays what a hand is worth.</p>
+        <p>By Ron, the discarder pays all {byRon}.</p>
         <p>From fu to points teaches this too, and Points drill practises it.</p>
       </Section>
     </GuidePage>

@@ -1,19 +1,14 @@
 /** The payments are checked against the standard score tables, written out here by hand. */
 import { expect, test } from 'vitest';
-import { explainPayment } from './fu';
 import {
-  CHART_FU,
-  CHART_HAN,
-  chartPlace,
   dealFuPoints,
   fewestHan,
   fuChoices,
-  GUIDE_SELF_DRAW,
+  GUIDE_HAND,
   hanChoices,
   paidFor,
   possibleHand,
-  ronPoints,
-  scoreOfPoints,
+  shareMethod,
   type FuPoints,
 } from './fuPoints';
 import { getLevel } from './levels';
@@ -70,16 +65,6 @@ test('every payment is the one in the standard tables', () => {
   for (const hand of dealt) {
     expect(paidFor(hand).map(({ points }) => points), JSON.stringify(hand)).toEqual(tableAmounts(hand));
   }
-});
-
-test('the chart to memorise is the one in the issue', () => {
-  expect(CHART_HAN.map((han) => CHART_FU.map((fu) => ronPoints(fu, han, 'south')))).toEqual([
-    [1000, 1300, 1600],
-    [2000, 2600, 3200],
-    [3900, 5200, 6400],
-    [7700, 8000, 8000],
-  ]);
-  expect(paidFor(GUIDE_SELF_DRAW).map(({ points }) => points)).toEqual([2000, 1000]);
 });
 
 test('no question has fu and han that a closed hand cannot have', () => {
@@ -142,53 +127,90 @@ test('every row of the tables turns up, in every way it can be won', () => {
   expect(new Set(dealt.map(({ seat }) => seat)).size).toBe(4);
 });
 
-test('the place in the chart leads to the payment', () => {
+const told = (hand: FuPoints) => shareMethod(hand).map(({ name, lines }) => `${name}: ${lines.join(' / ')}`);
+
+test('the method ends in the payments of every question', () => {
   for (const hand of dealt) {
-    const { east, fu, han, steps } = chartPlace(hand);
-    const inChart = ronPoints(fu ?? 0, han, east ? 'east' : 'south');
-    const paid = paidFor(hand).map(({ points }) => points);
-    expect(fu === null).toBe(hand.han >= 5);
-    if (fu !== null) expect(CHART_FU).toContain(fu);
-    if (hand.won === 'ron') expect(paid).toEqual([inChart]);
-    // Halving the rounded amount of the chart gives the same as the formula.
-    else {
-      expect(steps.join()).toContain(` ${inChart}`);
-      expect(steps.slice(-paid.length).map((step) => Number(/\d+$/.exec(step)![0]))).toEqual(paid);
-    }
-    const calculated = explainPayment(scoreOfPoints(hand), hand.seat).slice(1);
-    expect(calculated.map((step) => Number(/\d+$/.exec(step)![0]))).toEqual(paid);
+    const steps = shareMethod(hand);
+    const { name, lines } = steps.at(-1)!;
+    // With nothing to round, the shares collected are the payments.
+    const paid = (name === 'Collect the shares' && hand.won === 'ron' ? lines.slice(1) : lines).map((line) =>
+      Number(/[\d,]+(?=( each)?$)/.exec(line)![0].replaceAll(',', '')),
+    );
+    expect(paid, JSON.stringify(hand)).toEqual(paidFor(hand).map(({ points }) => points));
   }
 });
 
-test.each<[string, FuPoints, ReturnType<typeof chartPlace>]>([
-  ['Ron', { fu: 30, han: 4, seat: 'west', won: 'ron' }, { east: false, fu: 30, han: 4, steps: [] }],
-  ['Ron as East', { fu: 40, han: 2, seat: 'east', won: 'ron' }, { east: true, fu: 40, han: 2, steps: [] }],
+test.each<[string, FuPoints, string[]]>([
   [
-    '25 fu',
-    { fu: 25, han: 3, seat: 'east', won: 'ron' },
-    { east: true, fu: 50, han: 2, steps: ['25 fu with 3 han pays like 50 with 2: 4800'] },
+    'the guide’s hand',
+    GUIDE_HAND,
+    [
+      'Start with the fu: 30',
+      'Double twice for free: 60, 120',
+      'Double once per han: 240. This is one share',
+      'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 960',
+      'Round up to the next 100: 1,000',
+    ],
   ],
   [
-    '20 fu',
-    { fu: 20, han: 3, seat: 'south', won: 'self-draw' },
-    {
-      east: false,
-      fu: 40,
-      han: 2,
-      steps: [
-        '20 fu with 3 han pays like 40 with 2: 2600',
-        'East pays half of 2600: 1300',
-        'Others pay a quarter: 650, rounded up to 700',
-      ],
-    },
+    'East by Ron',
+    { fu: 30, han: 1, seat: 'east', won: 'ron' },
+    [
+      'Start with the fu: 30',
+      'Double twice for free: 60, 120',
+      'Double once per han: 240. This is one share',
+      'Collect the shares: Each of the others owes East 2 shares / Discarder pays all 6: 1,440',
+      'Round up to the next 100: 1,500',
+    ],
   ],
   [
-    'a limit as East',
-    { fu: 30, han: 7, seat: 'east', won: 'self-draw' },
-    { east: false, fu: null, han: 6, steps: ['Everyone pays half of 12000: 6000'] },
+    'a capped hand by Tsumo',
+    { fu: 70, han: 3, seat: 'south', won: 'self-draw' },
+    [
+      'Start with the fu: 70',
+      'Double twice for free: 140, 280',
+      'Double once per han: 560, 1,120, 2,240. A share stops at 2,000: a mangan',
+      'Collect the shares: East pays 2 shares: 4,000 / Others pay 1 share each: 2,000',
+    ],
   ],
-])('the place of %s', (_, hand, place) => {
-  expect(chartPlace(hand)).toEqual(place);
+  [
+    'Tsumo, not East',
+    { fu: 30, han: 1, seat: 'west', won: 'self-draw' },
+    [
+      'Start with the fu: 30',
+      'Double twice for free: 60, 120',
+      'Double once per han: 240. This is one share',
+      'Collect the shares: East pays 2 shares: 480 / Others pay 1 share each: 240',
+      'Round up to the next 100: East pays 500 / Others pay 300 each',
+    ],
+  ],
+  [
+    'Tsumo as East',
+    { fu: 40, han: 1, seat: 'east', won: 'self-draw' },
+    [
+      'Start with the fu: 40',
+      'Double twice for free: 80, 160',
+      'Double once per han: 320. This is one share',
+      'Collect the shares: Each pays 2 shares: 640',
+      'Round up to the next 100: Each pays 700',
+    ],
+  ],
+  [
+    'a limit',
+    { fu: 25, han: 6, seat: 'south', won: 'ron' },
+    [
+      'From 5 han, fu do not count: Haneman, 6 han: a share of 3,000',
+      'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 12,000',
+    ],
+  ],
+  [
+    'a yakuman',
+    { fu: 30, han: 13, seat: 'east', won: 'self-draw' },
+    ['From 5 han, fu do not count: Yakuman, 13 han: a share of 8,000', 'Collect the shares: Each pays 2 shares: 16,000'],
+  ],
+])('the steps of %s', (_, hand, steps) => {
+  expect(told(hand)).toEqual(steps);
 });
 
 const ALL_FU = [20, 25, 30, 40, 50, 60, 70];

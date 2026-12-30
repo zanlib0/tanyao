@@ -27,7 +27,7 @@ export function PointSticks() {
       {POINT_STICKS.map((value) => (
         <li key={value}>
           <PointStickArt value={value} />
-          <span>{value}</span>
+          <span>{value.toLocaleString('en')}</span>
         </li>
       ))}
     </ul>

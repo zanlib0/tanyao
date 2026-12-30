@@ -17,7 +17,7 @@ const PAGES: readonly { path: string; runs: readonly (readonly [string, number])
   { path: 'scoring', runs: [['.basics > section', 5]] },
   { path: 'fu', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
   { path: 'fu/hands', runs: [['.fu-guide > section', 3], ['.fu-example > li', 7]] },
-  { path: 'fu/points', runs: [['.fu-guide > li', 5], ['.points-guide__charts > table', 2]] },
+  { path: 'fu/points', runs: [['.fu-guide > section', 5], ['.share-steps > li', 5]] },
 ];
 
 const boxes = (page: Page, selector: string) =>

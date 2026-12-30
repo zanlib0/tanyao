@@ -3,7 +3,7 @@
  * payments are those of the standard chart, without rounding up to mangan.
  */
 import { describe, expect, test } from 'vitest';
-import { basePoints, explainPayment, ronPaymentFor } from './fu';
+import { basePoints, ronPaymentFor } from './fu';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { scoreHand, type WinContext } from './scoring';
@@ -209,15 +209,6 @@ describe('payment', () => {
     // Daisuushii and Tsuuiisou; the discard's triplet rules out Suuankou.
     expect(ids('111222333444z55z', '1z').sort()).toEqual(['daisuushii', 'tsuuiisou']);
     expect(paid('111222333444z55z', '1z')).toEqual([64000, 96000]);
-  });
-
-  test('in words', () => {
-    const words = (seat: 'east' | 'south') => explainPayment(ron(PINFU, '2m', { seat }), seat);
-    expect(words('south')).toEqual([
-      '30 fu doubled 3 times: 240',
-      'Discarder pays 4 times: 960, rounded up to 1000',
-    ]);
-    expect(words('east')[1]).toBe('Discarder pays 6 times: 1440, rounded up to 1500');
   });
 });
 

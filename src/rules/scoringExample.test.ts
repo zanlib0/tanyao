@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { formatTiles } from './notation';
 import { SCORING_EXAMPLE, scoringExample } from './scoringExample';
 
-const { winningTile, groups, score, paid, worth, worthSteps } = scoringExample();
+const { winningTile, groups, score, paid, steps, byRon } = scoringExample();
 
 test('the example is a South hand won by self-draw, with the winning tile in its sequence', () => {
   expect(SCORING_EXAMPLE.seat).toBe('south');
@@ -35,10 +35,17 @@ test('its fu, item by item, rounded up', () => {
   expect([score.fu!.sum, score.fu!.total]).toEqual([34, 40]);
 });
 
-test('what it is worth, then what each player pays', () => {
-  // 40 x 2^4 = 640; 4 x 640 = 2560.
-  expect([score.share, score.limit, worth]).toEqual([640, null, 2600]);
-  expect(worthSteps).toEqual(['40 fu doubled 4 times: 640', '4 times that: 2,560, rounded up to 2,600']);
+test('its fu and han make one share, then what each player pays', () => {
+  // 40 x 2^4 = 640.
+  expect([score.share, score.limit]).toEqual([640, null]);
+  expect(steps.map(({ name, lines }) => [name, ...lines])).toEqual([
+    ['Start with the fu', '40'],
+    ['Double twice for free', '80, 160'],
+    ['Double once per han', '320, 640. This is one share'],
+    ['Collect the shares', 'East pays 2 shares: 1,280', 'Others pay 1 share each: 640'],
+    ['Round up to the next 100', 'East pays 1,300', 'Others pay 700 each'],
+  ]);
+  expect(byRon).toBe('4 shares: 2,560, rounded up to 2,600');
   // East 1280 and the others 640, each rounded up.
   expect(score.payment).toEqual({ fromEast: 1300, each: 700, total: 2700 });
   expect(paid.seats).toEqual({ you: 'south', right: 'west', across: 'north', left: 'east' });

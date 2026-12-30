@@ -1,6 +1,6 @@
 /** Fu, section 5 of issue #1. Expected values are worked from the requirements. */
 import { describe, expect, test } from 'vitest';
-import { basePoints, explainPayment, explainShare, fuShares, paymentFor } from './fu';
+import { basePoints, explainShare, fuShares, paymentFor } from './fu';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { scoreHand, YAKU_RULES, type WinContext, type YakuTable } from './scoring';
@@ -141,7 +141,7 @@ describe('the reading with the most points', () => {
       check: ({ win }) => win.shape === 'standard' && win.melds.some((m) => m.type === 'sequence'),
     };
     const rules = { ...YAKU_RULES, 'menzen-tsumo': undefined, 'san-ankou': undefined, suuankou: undefined, chanta: undefined, junchan: undefined, iipeiko: undefined, toitoi: undefined, tanyao: triplets, pinfu: sequences };
-    // Triplets: 50 fu, 2 han, 800 a share. Sequences: 20 fu, 3 han, 640 base.
+    // Triplets: 50 fu, 2 han, 800 a share. Sequences: 20 fu, 3 han, 640 a share.
     const result = score('111222333m999p11z', '1m', {}, [], rules);
     expect(result).toMatchObject({ han: 2, share: 800, fu: { total: 50 } });
   });
@@ -204,28 +204,6 @@ describe('limits and payments', () => {
     )!;
     expect(result.fu).toBeUndefined();
     expect(result.payment).toEqual({ each: 500, total: 1500 });
-  });
-});
-
-describe('the payment in words', () => {
-  const words = (seat: Wind, ...args: Parameters<typeof score>) =>
-    explainPayment(score(...args), seat).join(' ');
-
-  test('doubling, then who pays', () => {
-    const told = words('south', THIRTY, '2m');
-    expect(told).toContain('30 fu doubled 4 times');
-    expect(told).toContain('480');
-    expect(told).toContain('East pays double: 960, rounded up to 1000');
-    expect(told).toContain('Others pay 480, rounded up to 500');
-    expect(words('east', THIRTY, '2m', { seat: 'east' })).toContain('Each pays double');
-  });
-
-  test('a limit, and a yakuman', () => {
-    expect(words('south', '234m567m111s444p88s', '2m', { doraIndicators: ['3p'] })).toContain('mangan');
-    expect(words('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] })).toContain(
-      'Baiman, 8 han',
-    );
-    expect(words('south', '111z222z333z444z99p', '9p')).toContain('2 yakuman');
   });
 });
 

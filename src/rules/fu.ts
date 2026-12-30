@@ -45,6 +45,8 @@ export interface Payment {
 
 const YAKUMAN_BASE = 8000;
 const LIMIT_BASE = 2000;
+/** The doublings every winning hand's fu get, before one for each han. */
+export const FREE_DOUBLINGS = 2;
 /** Lowest han of each fixed limit, highest first. */
 export const LIMITS: readonly { han: number; points: number; limit: Limit }[] = [
   { han: 13, points: YAKUMAN_BASE, limit: 'yakuman' },
@@ -162,7 +164,7 @@ export function basePoints(
   if (yakuman > 0) return { points: yakuman * YAKUMAN_BASE, limit: 'yakuman' };
   const fixed = LIMITS.find((entry) => han >= entry.han);
   if (fixed) return { points: fixed.points, limit: fixed.limit };
-  const points = fu * 2 ** (2 + han);
+  const points = fu * 2 ** (FREE_DOUBLINGS + han);
   return points >= LIMIT_BASE ? { points: LIMIT_BASE, limit: 'mangan' } : { points, limit: null };
 }
 
@@ -195,8 +197,8 @@ export function ronPaymentFor(share: number, seat: Wind): Payment {
 export const rounded = (exact: number, paid: number, show: (points: number) => string = String) =>
   exact === paid ? show(exact) : `${show(exact)}, rounded up to ${show(paid)}`;
 
-const withComma = (points: number) => points.toLocaleString('en');
-const capital = (limit: Limit) => limit.replace(/^./, (c) => c.toUpperCase());
+export const withComma = (points: number) => points.toLocaleString('en');
+export const capital = (limit: Limit) => limit.replace(/^./, (c) => c.toUpperCase());
 
 /**
  * How fu and han became the share, and then what each player pays, a sum to a
@@ -238,42 +240,4 @@ export function explainShare(
     step('East pays', shares.fromEast!, payment.fromEast),
     step('Others pay', shares.each, payment.each),
   ];
-}
-
-/** How fu and han became the payment, a sum to a step. Not for a hand without a yaku. */
-export function explainPayment(
-  score: {
-    readonly fu?: Pick<Fu, 'total'>;
-    readonly han: number;
-    readonly yakuman: number;
-    readonly share?: number;
-    readonly limit?: Limit | null;
-    readonly payment: Payment;
-  },
-  seat: Wind,
-): string[] {
-  const { fu, han, yakuman, limit, payment } = score;
-  const base = score.share!;
-  let first: string;
-  if (yakuman > 0) {
-    first = yakuman > 1 ? `${yakuman} yakuman: ${base}` : `Yakuman: ${base}`;
-  } else if (han >= 5) {
-    first = `${capital(limit!)}, ${han} han: ${base}`;
-  } else {
-    const doubled = fu!.total * 2 ** (2 + han);
-    first =
-      `${fu!.total} fu doubled ${2 + han} times: ${doubled}` +
-      (limit ? `, mangan caps it at ${base}` : '');
-  }
-  if (payment.fromDiscarder !== undefined) {
-    const times = fuShares(seat, false).fromDiscarder!;
-    return [first, `Discarder pays ${times} times: ${rounded(times * base, payment.fromDiscarder)}`];
-  }
-  return seat === 'east'
-    ? [first, `Each pays double: ${rounded(2 * base, payment.each)}`]
-    : [
-        first,
-        `East pays double: ${rounded(2 * base, payment.fromEast!)}`,
-        `Others pay ${rounded(base, payment.each)}`,
-      ];
 }

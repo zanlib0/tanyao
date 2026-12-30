@@ -1,5 +1,6 @@
 /** The hand that "Scoring a hand" takes from its yaku to what each player pays. */
-import { fuShares, ronPaymentFor, rounded } from './fu';
+import { fuShares, ronPaymentFor, rounded, shareCount, withComma } from './fu';
+import { shareMethod, type MethodStep } from './fuPoints';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { fuWin, type PaidWin } from './payments';
@@ -15,10 +16,10 @@ export const SCORING_EXAMPLE = {
   seat: 'south',
 } as const satisfies { hand: string; winning: TileKind; seat: Wind };
 
-/** The win: its groups, its score, what it takes by Ron and how that is reached, and who pays what. */
+/** The win: its groups, its score, the steps from its fu and han to who pays what, and the same by Ron. */
 export function scoringExample(): Pick<Win, 'winningTile' | 'groups' | 'score'> & {
-  worth: number;
-  worthSteps: string[];
+  steps: MethodStep[];
+  byRon: string;
   paid: PaidWin;
 } {
   const { hand, winning, seat } = SCORING_EXAMPLE;
@@ -32,18 +33,14 @@ export function scoringExample(): Pick<Win, 'winningTile' | 'groups' | 'score'> 
   )!;
   const { share, han } = score;
   const fu = score.fu!.total;
-  const worth = ronPaymentFor(share, seat).total;
   const times = fuShares(seat, false).fromDiscarder!;
-  const show = (points: number) => points.toLocaleString('en');
+  const won = { fu, han, seat, won: 'self-draw' } as const;
   return {
-    worth,
-    worthSteps: [
-      `${fu} fu doubled ${2 + han} times: ${show(share)}`,
-      `${times} times that: ${rounded(times * share, worth, show)}`,
-    ],
+    steps: shareMethod(won),
+    byRon: `${shareCount(times)}: ${rounded(times * share, ronPaymentFor(share, seat).total, withComma)}`,
     winningTile,
     groups: groupTiles(score.reading, tiles, winningTile).groups,
     score,
-    paid: fuWin({ fu, han, seat, won: 'self-draw' }, 0),
+    paid: fuWin(won, 0),
   };
 }

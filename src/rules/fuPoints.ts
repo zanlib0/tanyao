@@ -1,5 +1,17 @@
 /** The fu drill's third set: fu and han, and the payment they make. */
-import { basePoints, LIMITS, paymentFor, ronPaymentFor, rounded, roundUp, type Limit, type Payment } from './fu';
+import {
+  basePoints,
+  capital,
+  FREE_DOUBLINGS,
+  fuShares,
+  LIMITS,
+  paymentFor,
+  ronPaymentFor,
+  shareCount,
+  withComma,
+  type Limit,
+  type Payment,
+} from './fu';
 import { ROUND_WIND } from './levels';
 import { shuffle, type Random } from './random';
 import { WIND_TILES, type Wind } from './tiles';
@@ -18,16 +30,11 @@ export interface Paid {
   readonly points: number;
 }
 
-/** The columns and rows of the chart to memorise. */
-export const CHART_FU: readonly number[] = [30, 40, 50];
-export const CHART_HAN: readonly number[] = [1, 2, 3, 4];
-/** The lowest han of each row below it, where fu no longer count. */
-export const CHART_LIMITS: readonly number[] = LIMITS.map(({ han }) => han).reverse();
-const LIMIT_HAN = CHART_LIMITS[0]!;
-
-/** What a Ron pays: the amounts of the chart. */
-export const ronPoints = (fu: number, han: number, seat: Wind): number =>
-  ronPaymentFor(basePoints(fu, han, 0).points, seat).total;
+/** The han that are doubled for: from the first limit on, fu no longer count. */
+const COUNTED_HAN: readonly number[] = [1, 2, 3, 4];
+/** The lowest han of each limit, lowest first. */
+const LIMIT_STARTS: readonly number[] = LIMITS.map(({ han }) => han).reverse();
+export const LIMIT_HAN = LIMIT_STARTS[0]!;
 
 function score({ fu, han, seat, won }: FuPoints): { share: number; limit: Limit | null; payment: Payment } {
   const { points: share, limit } = basePoints(fu, han, 0);
@@ -45,53 +52,90 @@ export function paidFor(hand: FuPoints): Paid[] {
   ];
 }
 
-/** What `explainPayment` needs of a hand known only by its fu and han. */
-export const scoreOfPoints = (hand: FuPoints) => ({
-  ...score(hand),
-  fu: { total: hand.fu },
-  han: hand.han,
-  yakuman: 0,
-});
-
-/** Where in the charts a payment is found, and how to get from there to it. */
-export interface ChartPlace {
-  /** East has a chart for a Ron only. A self-draw is a share of the other one. */
-  readonly east: boolean;
-  /** Null in the rows where fu do not count. */
-  readonly fu: number | null;
-  /** The lowest of its row. */
-  readonly han: number;
-  /** For the player. None when the amount in the chart is the payment. */
-  readonly steps: readonly string[];
+/** A step of the method: what is done, and the sums it gives. */
+export interface MethodStep {
+  readonly name: string;
+  readonly lines: readonly string[];
 }
 
-export function chartPlace(hand: FuPoints): ChartPlace {
+/** `60, 120`: `from` doubled, and again, `times` times in all. */
+const doublings = (from: number, times: number) =>
+  Array.from({ length: times }, (_, index) => withComma(from * 2 ** (index + 1))).join(', ');
+
+/**
+ * From fu to what each player pays: the fu doubled into one share, the shares
+ * collected, and each payment rounded up, if any needs it. From the first limit
+ * the share is the limit's, and fu play no part.
+ */
+export function shareMethod(hand: FuPoints): MethodStep[] {
   const { fu, han, seat, won } = hand;
-  const east = won === 'ron' && seat === 'east';
-  const limited = han >= LIMIT_HAN;
-  const halved = !limited && !CHART_FU.includes(fu);
-  const place = {
-    east,
-    fu: limited ? null : halved ? fu * 2 : fu,
-    han: limited ? CHART_LIMITS.findLast((lowest) => han >= lowest)! : halved ? han - 1 : han,
-  };
-  const points = ronPoints(place.fu ?? fu, place.han, east ? 'east' : 'south');
-  const share = (who: string, exact: number) => `${who}: ${rounded(exact, roundUp(exact))}`;
-  return {
-    ...place,
-    steps: [
-      ...(halved ? [`${fu} fu with ${han} han pays like ${place.fu} with ${place.han}: ${points}`] : []),
-      ...(won === 'ron'
-        ? []
-        : seat === 'east'
-          ? [share(`Everyone pays half of ${points}`, points / 2)]
-          : [share(`East pays half of ${points}`, points / 2), share('Others pay a quarter', points / 4)]),
-    ],
-  };
+  const { share, limit, payment } = score(hand);
+  const toShare: MethodStep[] =
+    han >= LIMIT_HAN
+      ? [
+          {
+            name: `From ${LIMIT_HAN} han, fu do not count`,
+            lines: [`${capital(limit!)}, ${han} han: a share of ${withComma(share)}`],
+          },
+        ]
+      : [
+          { name: 'Start with the fu', lines: [String(fu)] },
+          { name: 'Double twice for free', lines: [doublings(fu, FREE_DOUBLINGS)] },
+          {
+            name: 'Double once per han',
+            lines: [
+              `${doublings(fu * 2 ** FREE_DOUBLINGS, han)}. ` +
+                (limit ? `A share stops at ${withComma(share)}: a ${limit}` : 'This is one share'),
+            ],
+          },
+        ];
+
+  const shares = fuShares(seat, won === 'self-draw');
+  // By self-draw each pays what they owe, so those counts are what is owed by Ron too.
+  const { fromEast, each } = fuShares(seat, true);
+  const owed =
+    fromEast === undefined
+      ? `Each of the others owes East ${shareCount(each)}`
+      : `East owes ${shareCount(fromEast)}, the others ${each} each`;
+  /** Who pays: how many shares, and what is handed over for them. */
+  const payers: readonly { who: string; count: number; paid: number }[] =
+    shares.fromDiscarder !== undefined
+      ? [{ who: `Discarder pays all ${shares.fromDiscarder}`, count: shares.fromDiscarder, paid: payment.fromDiscarder! }]
+      : shares.fromEast === undefined
+        ? [{ who: `Each pays ${shareCount(shares.each)}`, count: shares.each, paid: payment.each }]
+        : [
+            { who: `East pays ${shareCount(shares.fromEast)}`, count: shares.fromEast, paid: payment.fromEast! },
+            { who: `Others pay ${shareCount(shares.each)} each`, count: shares.each, paid: payment.each },
+          ];
+  const rounding = payers.some(({ count, paid }) => count * share !== paid);
+  const [first, second] = payers.map(({ paid }) => withComma(paid));
+  return [
+    ...toShare,
+    {
+      name: 'Collect the shares',
+      lines: [
+        ...(won === 'ron' ? [owed] : []),
+        ...payers.map(({ who, count }) => `${who}: ${withComma(count * share)}`),
+      ],
+    },
+    ...(rounding
+      ? [
+          {
+            name: 'Round up to the next 100',
+            lines:
+              won === 'ron'
+                ? [first!]
+                : second === undefined
+                  ? [`Each pays ${first}`]
+                  : [`East pays ${first}`, `Others pay ${second} each`],
+          },
+        ]
+      : []),
+  ];
 }
 
-/** The guide's example of a self-draw. */
-export const GUIDE_SELF_DRAW: FuPoints = { fu: 30, han: 3, seat: 'south', won: 'self-draw' };
+/** The guide's example: 30 fu, 1 han, won by Ron, not East. */
+export const GUIDE_HAND: FuPoints = { fu: 30, han: 1, seat: 'south', won: 'ron' };
 
 /**
  * The fewest han a hand of these fu can have; null if there is none. A closed
@@ -107,7 +151,7 @@ export function fewestHan(fu: number, won: FuPoints['won']): number | null {
 /** What the guide's payments can be tried with. More fu take a Kan or two and are rare. */
 const TRIED_FU: readonly number[] = [20, 25, 30, 40, 50, 60, 70];
 /** The lowest han of each size of share. */
-const TRIED_HAN: readonly number[] = [...CHART_HAN, ...CHART_LIMITS];
+const TRIED_HAN: readonly number[] = [...COUNTED_HAN, ...LIMIT_STARTS];
 
 const canBe = (fu: number, han: number, won: FuPoints['won']): boolean => {
   const fewest = fewestHan(fu, won);
@@ -144,14 +188,14 @@ interface Wanted {
 
 /** A round: mostly the usual hands, then each of the other rules. */
 const ROUND: readonly Wanted[] = [
-  { fu: USUAL, han: CHART_HAN, seats: OTHERS, won: ['ron'] },
-  { fu: USUAL, han: CHART_HAN, seats: OTHERS, won: ['ron'] },
-  { fu: USUAL, han: CHART_HAN, seats: EAST, won: ['ron'] },
-  { fu: USUAL, han: CHART_HAN, seats: OTHERS, won: ['self-draw'] },
-  { fu: USUAL, han: CHART_HAN, seats: OTHERS, won: ['self-draw'] },
-  { fu: USUAL, han: CHART_HAN, seats: EAST, won: ['self-draw'] },
-  { fu: [50], han: CHART_HAN, seats: EITHER, won: ANY_WAY },
-  { fu: [20, 25], han: CHART_HAN, seats: EITHER, won: ANY_WAY },
+  { fu: USUAL, han: COUNTED_HAN, seats: OTHERS, won: ['ron'] },
+  { fu: USUAL, han: COUNTED_HAN, seats: OTHERS, won: ['ron'] },
+  { fu: USUAL, han: COUNTED_HAN, seats: EAST, won: ['ron'] },
+  { fu: USUAL, han: COUNTED_HAN, seats: OTHERS, won: ['self-draw'] },
+  { fu: USUAL, han: COUNTED_HAN, seats: OTHERS, won: ['self-draw'] },
+  { fu: USUAL, han: COUNTED_HAN, seats: EAST, won: ['self-draw'] },
+  { fu: [50], han: COUNTED_HAN, seats: EITHER, won: ANY_WAY },
+  { fu: [20, 25], han: COUNTED_HAN, seats: EITHER, won: ANY_WAY },
   { fu: [20, 25, 30, 40, 50], han: [5, 6, 7], seats: EITHER, won: ANY_WAY },
   { fu: [20, 25, 30, 40, 50], han: [8, 9, 10, 11, 12, 13], seats: EITHER, won: ANY_WAY },
 ];

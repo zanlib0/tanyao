@@ -1,114 +1,77 @@
+import { ShareSteps } from '../components/ShareSteps';
 import {
-  CHART_FU,
-  CHART_HAN,
-  CHART_LIMITS,
-  chartPlace,
+  basePoints,
   dealFuPoints,
-  explainPayment,
-  GUIDE_SELF_DRAW,
-  hanRange,
+  FREE_DOUBLINGS,
+  fuShares,
+  GUIDE_HAND,
+  LIMITS,
   paidFor,
-  ronPoints,
-  scoreOfPoints,
+  ronPaymentFor,
+  shareCount,
+  shareMethod,
   windName,
-  type ChartPlace,
+  withComma,
   type FuPoints as Hand,
   type Paid,
 } from '../rules';
 import { TypedRound } from './TypedRound';
 
-/** What a Ron pays. The place of a payment is marked after a miss. */
-function Chart({
-  east = false,
-  rows,
-  place,
-}: {
-  east?: boolean;
-  /** By fu, or the rows from 5 han, where fu do not count. */
-  rows: 'fu' | 'limits';
-  place?: ChartPlace;
-}) {
-  const seat = east ? 'east' : 'south';
-  const cell = (han: number, fu: number | null) => {
-    const here = place?.han === han && place.fu === fu;
-    return (
-      <td key={fu} aria-current={here || undefined}>
-        {ronPoints(fu ?? 0, han, seat)}
-      </td>
-    );
-  };
-  return (
-    <table className="pay-chart">
-      <caption>{east ? 'Ron, as East' : 'Ron, not East'}</caption>
-      {rows === 'fu' && (
-        <thead>
-          <tr>
-            <td />
-            {CHART_FU.map((fu) => (
-              <th key={fu} scope="col">
-                {fu} fu
-              </th>
-            ))}
-          </tr>
-        </thead>
-      )}
-      <tbody>
-        {rows === 'fu'
-          ? CHART_HAN.map((han) => (
-              <tr key={han}>
-                <th scope="row">{han} han</th>
-                {CHART_FU.map((fu) => cell(han, fu))}
-              </tr>
-            ))
-          : CHART_LIMITS.map((han) => (
-              <tr key={han}>
-                <th scope="row">{hanRange(han)} han</th>
-                {cell(han, null)}
-              </tr>
-            ))}
-      </tbody>
-    </table>
-  );
-}
+const GUIDE = {
+  share: basePoints(GUIDE_HAND.fu, GUIDE_HAND.han, 0).points,
+  tsumo: paidFor({ ...GUIDE_HAND, won: 'self-draw' }),
+  east: paidFor({ ...GUIDE_HAND, seat: 'east' })[0]!.points,
+  eastShares: fuShares('east', false).fromDiscarder!,
+  /** How many shares each owes: by Tsumo not East, and to East. */
+  owed: fuShares(GUIDE_HAND.seat, true),
+  owedEast: fuShares('east', true).each,
+};
+const [MANGAN, ...HIGHER] = [...LIMITS].reverse();
 
-/** How fu and han become a payment, before a round and again after one. */
+/** One method for every payment: the fu doubled into a share, and the shares collected. */
 export function PointsGuide() {
-  const { fu, han } = GUIDE_SELF_DRAW;
-  const [fromEast, others] = paidFor(GUIDE_SELF_DRAW);
+  const { fu, han, seat } = GUIDE_HAND;
+  const { share, tsumo, east, eastShares, owed, owedEast } = GUIDE;
+  const [fromEast, others] = tsumo;
   return (
-    <ol className="fu-guide">
-      <li>
-        <h2>1. Memorise the top row</h2>
-        <p>Each han roughly doubles it, up to {ronPoints(0, CHART_LIMITS[0]!, 'south')}.</p>
-        <Chart rows="fu" />
-      </li>
-      <li>
-        <h2>2. Halving the fu costs one han</h2>
-        <p>20 fu with 3 han pays like 40 with 2.</p>
-        <p>25 fu with 3 han pays like 50 with 2.</p>
-      </li>
-      <li>
-        <h2>3. From 5 han, ignore the fu</h2>
-        <Chart rows="limits" />
-      </li>
-      <li>
-        <h2>4. A self-draw splits it</h2>
-        <p>East pays half, the others a quarter each, rounded up to the next 100.</p>
+    <div className="fu-guide">
+      <section>
+        <h2>
+          {fu} fu, {han} han, Ron, not East
+        </h2>
+        <ShareSteps steps={shareMethod(GUIDE_HAND)} label="Worked example" numbered />
+        <p>Every winning hand gets the two free doublings.</p>
+      </section>
+      <section>
+        <h2>The method</h2>
+        <p>Fu, doubled (han + {FREE_DOUBLINGS}) times, is one share.</p>
+      </section>
+      <section>
+        <h2>Tsumo</h2>
         <p>
-          {fu} fu with {han} han is {ronPoints(fu, han, 'south')}: East pays {fromEast!.points}, the others{' '}
-          {others!.points} each.
+          Each pays their own shares, rounded up on their own: {withComma(owed.each * share)} is {withComma(others!.points)} from
+          each of the others, and {withComma(owed.fromEast! * share)} is {withComma(fromEast!.points)} from East.
         </p>
-      </li>
-      <li>
-        <h2>5. As East, you are paid more</h2>
-        <p>A Ron pays about 1.5 times as much, with a chart of its own.</p>
-        <p>On a self-draw everyone pays the East half, from the charts for not East.</p>
-        <div className="points-guide__charts">
-          <Chart east rows="fu" />
-          <Chart east rows="limits" />
-        </div>
-      </li>
-    </ol>
+      </section>
+      <section>
+        <h2>East winning</h2>
+        <p>
+          Each of the others owes East {shareCount(owedEast)}, {eastShares} in all: {withComma(eastShares * share)}, so{' '}
+          {withComma(east)} by {GUIDE_HAND.won === 'ron' ? 'Ron' : 'Tsumo'}.
+        </p>
+      </section>
+      <section>
+        <h2>The cap</h2>
+        <p>
+          A share stops at {withComma(MANGAN!.points)}. That is a {MANGAN!.limit}: by Ron, not East, it pays{' '}
+          {withComma(ronPaymentFor(MANGAN!.points, seat).total)}.
+        </p>
+        <p>
+          From {MANGAN!.han} han, fu do not count. Higher limits are fixed shares past it:{' '}
+          {HIGHER.map(({ points, han }) => `${withComma(points)} from ${han} han`).join(', ')}.
+        </p>
+      </section>
+    </div>
   );
 }
 
@@ -122,38 +85,15 @@ const LABELS: Record<Paid['payer'], string> = {
 /** What is paid, with the amounts that were wrong. */
 function Correction({ hand, wrong }: { hand: Hand; wrong: readonly string[] }) {
   const paid = paidFor(hand);
-  if (paid.length === 1) return `${paid[0]!.points}, not ${wrong[0]}`;
+  const typed = (index: number) => withComma(Number(wrong[index]));
+  if (paid.length === 1) return `${withComma(paid[0]!.points)}, not ${typed(0)}`;
   return paid.map(({ payer, points }, index) => (
     <p key={payer}>
       {payer === 'east' ? 'East ' : 'Others '}
-      {points}
-      {wrong[index] !== String(points) && `, not ${wrong[index]}`}
+      {withComma(points)}
+      {wrong[index] !== String(points) && `, not ${typed(index)}`}
     </p>
   ));
-}
-
-function Working({ hand }: { hand: Hand }) {
-  const place = chartPlace(hand);
-  return (
-    <div className="points-working">
-      <Chart east={place.east} rows={place.fu === null ? 'limits' : 'fu'} place={place} />
-      {place.steps.length > 0 && (
-        <ul aria-label="From the chart">
-          {place.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ul>
-      )}
-      <section>
-        <h2>Calculation</h2>
-        <ol>
-          {explainPayment(scoreOfPoints(hand), hand.seat).map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </section>
-    </div>
-  );
 }
 
 /** A round of fu and han, whose payment is typed. */
@@ -176,7 +116,11 @@ export function FuPoints({ title, onDone, onLeave }: { title: string; onDone: ()
         </div>
       )}
       correct={(hand, wrong) => <Correction hand={hand} wrong={wrong} />}
-      explain={(hand) => <Working hand={hand} />}
+      explain={(hand) => (
+        <div className="points-working">
+          <ShareSteps steps={shareMethod(hand)} label="From fu to points" />
+        </div>
+      )}
       onDone={onDone}
       onLeave={onLeave}
     />

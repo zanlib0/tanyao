@@ -32,9 +32,10 @@ test('says it is optional, and works one hand through to who pays what', async (
     /34, rounded up\s*40 fu/,
   ]);
   await expect(section(page, '2. Fu')).toContainText('From 5 han, ignore the fu');
-  await expect(page.getByRole('list', { name: 'From fu and han to points' }).getByRole('listitem')).toHaveText([
-    '40 fu doubled 4 times: 640',
-    '4 times that: 2,560, rounded up to 2,600',
+  await expect(page.getByRole('list', { name: 'From fu to one share' }).getByRole('listitem')).toHaveText([
+    'Start with the fu: 40',
+    'Double twice for free: 80, 160',
+    'Double once per han: 320, 640. This is one share',
   ]);
 
   const pays = section(page, '4. Who pays');
@@ -43,13 +44,16 @@ test('says it is optional, and works one hand through to who pays what', async (
   await expect(pays.getByRole('group', { name: 'North' })).toContainText('−700');
   await expect(pays.getByRole('group', { name: 'You' })).toContainText('Share: 640');
   await expect(pays.getByRole('group', { name: 'You' })).toContainText('+2,700');
-  await expect(pays).toContainText('One share is the 640 from step 3.');
-  await expect(pays).toContainText('East pays 1,300 and the others 700 each. That is 2,700');
+  await expect(pays.getByRole('list', { name: 'From one share to payments' }).getByRole('listitem')).toHaveText([
+    'Collect the shares:East pays 2 shares: 1,280Others pay 1 share each: 640',
+    'Round up to the next 100:East pays 1,300Others pay 700 each',
+  ]);
+  await expect(pays).toContainText('By Ron, the discarder pays all 4 shares: 2,560, rounded up to 2,600.');
 });
 
 test('each step after the han names the later stops that teach it', async ({ page }) => {
   await expect(section(page, '2. Fu')).toContainText('Counting fu teaches this. Fu drill: pieces and Fu drill: hands practise it.');
-  await expect(section(page, '3. What it is worth')).toContainText('From fu to points teaches this. Points drill practises it.');
+  await expect(section(page, '3. One share')).toContainText('From fu to points teaches this. Points drill practises it.');
   await expect(section(page, '4. Who pays')).toContainText('From fu to points teaches this too, and Points drill practises it.');
 });
 
