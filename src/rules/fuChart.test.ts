@@ -6,9 +6,7 @@ import {
   CHART_EXAMPLE,
   FU_CHART,
   FU_PER_FINGER,
-  FU_STOPS,
   stepsFor,
-  TRIPLET_EXAMPLE,
   tripletFingers,
 } from './fuChart';
 import { countFuHand, dealFuHands, layFuHand, type FuHand } from './fuHands';
@@ -80,30 +78,31 @@ function followChart(
   const ron = hand.won === 'ron';
   const bare = openHand ? 'open, nothing' : 'Pinfu';
   note(`${fingers === 0 ? bare : `${openHand ? 'open' : 'closed'}, fingers up`}, ${hand.won}`);
-  if (fingers === 0) {
-    if (openHand) return { fingers, fu: FU_CHART.openBare };
-    return { fingers, fu: ron ? FU_CHART.pinfu.ron : FU_CHART.pinfu.selfDraw };
-  }
-  const ronStart = openHand ? FU_CHART.from.openRon : FU_CHART.from.ron;
-  if (ron) return { fingers, fu: ronStart + FU_CHART.step * stepsFor(fingers) };
-  fingers += FU_CHART.selfDraw;
-  return { fingers, fu: FU_CHART.from.selfDraw + FU_CHART.step * stepsFor(fingers) };
+  const pinfuTsumo = fingers === 0 && !openHand && !ron;
+  if (!ron) fingers += FU_CHART.selfDraw;
+  if (pinfuTsumo) return { fingers, fu: FU_CHART.exceptions.pinfuTsumo };
+  if (fingers === 0 && openHand) return { fingers, fu: FU_CHART.exceptions.openRon };
+  const from = ron && !openHand ? FU_CHART.from.closedRon : FU_CHART.from.other;
+  return { fingers, fu: from + FU_CHART.step * stepsFor(fingers) };
 }
 
-test('the chart gives the amounts of issues #82 and #94', () => {
+test('the chart gives the amounts of the rules', () => {
   expect(FU_CHART).toEqual({
     sevenPairs: 25,
-    pinfu: { selfDraw: 20, ron: 30 },
-    from: { selfDraw: 20, ron: 30, openRon: 20 },
-    openBare: 30,
+    exceptions: { pinfuTsumo: 20, openRon: 30 },
+    from: { closedRon: 30, other: 20 },
     step: 10,
     triplet: { start: 1, concealed: 2, outside: 2, kan: 4 },
     pair: { one: 1, both: 2 },
     wait: 1,
     selfDraw: 1,
   });
-  expect(CHART_EXAMPLE).toMatchObject({ fingers: 7, total: 40 });
-  expect(CHART_EXAMPLE.parts.map(({ fingers }) => fingers)).toEqual([4, 0, 0, 1, 1]);
+  expect(CHART_EXAMPLE).toMatchObject({
+    fingers: { win: 1, wait: 1, pair: 0, triplets: 4 },
+    triplet: [1, 2, 4],
+    sum: 6,
+    total: 40,
+  });
   expect([0, 1, 5, 6, 10, 11].map(stepsFor)).toEqual([0, 1, 1, 2, 2, 3]);
 });
 
@@ -126,10 +125,6 @@ test('the rule for triplets and Kans gives the amounts of the rules for every ki
       }
     }
   }
-});
-
-test('the example of the rule is a concealed triplet of 9s', () => {
-  expect(TRIPLET_EXAMPLE).toEqual({ rank: 9, factors: [1, 2, 2], fingers: 4 });
 });
 
 /** Every part of the chart. For triplets and Kans, 0 is 2 to 8 and 1 is 1, 9 or an honour. */
@@ -175,8 +170,8 @@ test('following the chart gives the total of the rules for every hand of the dri
       const open = reading.shape === 'standard' ? reading.melds.map((meld) => meld.open === true) : [];
       const { fingers, fu } = followChart(hand, counted.groups, add(met), open);
       if (fu !== counted.total) expect.fail(`${fu} by the chart, ${counted.total} by the rules: ${JSON.stringify(hand)}`);
-      // Closed, no fingers up is Pinfu, and nothing else is.
-      expect(fingers === 0 && hand.calls.length === 0).toBe(counted.score.yaku.some(({ id }) => id === 'pinfu'));
+      // Closed, no fingers up but for the win is Pinfu, and nothing else is.
+      expect(fingers === (hand.won === 'ron' ? 0 : FU_CHART.selfDraw) && hand.calls.length === 0).toBe(counted.score.yaku.some(({ id }) => id === 'pinfu'));
     }
   }
   // Fewer rounds must not lose a part of the chart.
@@ -259,7 +254,9 @@ test('following the chart gives the total of the rules for every reading of many
 }, 30_000);
 
 test.each<[string, string, TileKind, FuHand['won'], Wind, TileKind[], number, number]>([
-  ['the example', '111678m46p234s77z', '5p', 'self-draw', 'south', [], 7, 40],
+  ['the example', '234m678p345s555z5p', '5p', 'self-draw', 'south', [], 6, 40],
+  ['Pinfu by self-draw', '234567m34p789s22p', '5p', 'self-draw', 'south', [], 1, 20],
+  ['a two-pair wait by self-draw', '234678m234s99p44s', '4s', 'self-draw', 'south', [], 3, 30],
   ['Pinfu but for a pair of dragons, by self-draw', '234567m34p789s77z', '5p', 'self-draw', 'south', [], 2, 30],
   ['Pinfu but for a pair of dragons, by Ron', '234567m34p789s77z', '5p', 'ron', 'south', [], 1, 40],
   ['Pinfu but for a pair of both winds', '234567m34p789s11z', '5p', 'ron', 'east', [], 2, 40],
@@ -308,7 +305,7 @@ const pon = (tile: TileKind): Call => ({ type: 'pon', tile });
 
 test.each<[string, string, TileKind, FuHand['won'], Call[], TileKind[], number, number, number]>([
   ['nothing, by Ron: 20 counts as 30', '234567m34p22p', '5p', 'ron', [chii('7s')], [], 0, 30, 30],
-  ['nothing, by self-draw', '234567m34p22p', '5p', 'self-draw', [chii('7s')], [], 0, 22, 30],
+  ['nothing, by self-draw', '234567m34p22p', '5p', 'self-draw', [chii('7s')], [], 1, 22, 30],
   ['a pon of simples, by Ron', '234567m34p22p', '5p', 'ron', [pon('6s')], [], 1, 22, 30],
   ['a pon of 9s and a dragon pair', '234567m34p77z', '5p', 'ron', [pon('9s')], [], 3, 26, 30],
   // 20, self-draw 2, open 9s 4, concealed 1s 8, dragon pair 2, edge 2.
@@ -332,7 +329,6 @@ test.each<[string, string, TileKind, FuHand['won'], Call[], TileKind[], number, 
   const counts = openCounts(concealed, winning, won, 'east', calls, kans);
   expect(counts.length).toBeGreaterThan(0);
   for (const count of counts) {
-    // A self-draw adds its finger only when others are up.
     expect(count).toMatchObject({ chart: { fingers, fu: total }, sum, total });
   }
 });
@@ -357,12 +353,4 @@ test('an open hand gives up what a closed one has', () => {
   expect(score('234567m34p22p', '5p', [chii('7s')], { selfDrawn: false })).toMatchObject({ yaku: [], han: 0 });
   // By Ron an open hand with a yaku pays on 30 fu: 30 doubled three times, four times over.
   expect(score('234567m34p22p', '5p', [pon('7z')], { selfDrawn: false }).payment.total).toBe(1000);
-});
-
-test('the shortcuts below the chart hold', () => {
-  expect(FU_STOPS).toEqual({ limitHan: 5, fu: 40 });
-  // Five fingers, the self-draw among them, still make one step.
-  expect(FU_CHART.from.selfDraw + FU_CHART.step * stepsFor(5)).toBe(30);
-  expect(FU_CHART.from.ron + FU_CHART.step * stepsFor(5)).toBe(40);
-  expect(FU_CHART.from.openRon + FU_CHART.step * stepsFor(5)).toBe(30);
 });
