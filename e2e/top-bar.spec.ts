@@ -236,10 +236,10 @@ test('a drill round by keyboard: nothing goes under the bar, and the arrow leave
 test('going back up a guide by keyboard, what is reached comes out from under the bar', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 360 });
   await page.goto('./');
-  for (const [name, stops] of [['Tiles: characters', 0], ['Counting fu', 8]] as const) {
+  for (const [name, stops] of [['Tiles: characters', 0], ['A whole game', 8]] as const) {
     await button(page, name).click();
     const { seen, hidden } = await backwards(page);
-    // The steps of the fu chart. The guide to tiles has only its way on, at the end.
+    // A whole game has its replay, payment diagram and way on. The guide to tiles has only its way on, at the end.
     expect(seen.length, name).toBeGreaterThanOrEqual(stops);
     expect(hidden, name).toEqual([]);
     await page.keyboard.press('Enter');

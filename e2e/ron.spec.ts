@@ -271,7 +271,11 @@ test('the guide explains Ron and furiten, where there are opponents', async ({ p
   await expect(guide.getByRole('heading', { name: 'Ron', exact: true }).first()).toBeVisible();
   await expect(guide.getByText('needs a yaku')).toBeVisible();
   await expect(guide.getByRole('heading', { name: 'Furiten' })).toBeVisible();
-  await expect(guide.getByText('Ron: the discarder pays all of them, four or six.')).toBeVisible();
+  await expect(
+    guide.getByText(
+      'Ron: the discarding player pays four shares. When East wins by ron, the discarding player pays six shares instead.',
+    ),
+  ).toBeVisible();
   await fits(page);
 
   await page.goto('./?level=junior&seed=1');
