@@ -1,15 +1,23 @@
 /** Follows the chart of issue #82 as a player would, and compares its totals with the rules. */
 import { expect, test } from 'vitest';
 import { calledTiles, winReadings, type Call, type HandKinds } from './analysis';
-import { countFu } from './fu';
-import { CHART_EXAMPLE, FU_CHART, FU_STOPS, stepsFor } from './fuChart';
+import { countFu, meldLine } from './fu';
+import {
+  CHART_EXAMPLE,
+  FU_CHART,
+  FU_PER_FINGER,
+  FU_STOPS,
+  stepsFor,
+  TRIPLET_EXAMPLE,
+  tripletFingers,
+} from './fuChart';
 import { countFuHand, dealFuHands, layFuHand, type FuHand } from './fuHands';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { createRandom, shuffle, type Random } from './random';
 import { groupTiles } from './round';
 import { scoreHand, YAKU_RULES, type WinContext } from './scoring';
-import { ALL_KINDS, rankOf, SUITED_KINDS, type Tile, type TileKind, type Wind } from './tiles';
+import { ALL_KINDS, isTerminalOrHonour, rankOf, SUITED_KINDS, type Tile, type TileKind, type Wind } from './tiles';
 
 const SEAT_TILES: Record<Wind, string> = { east: '1z', south: '2z', west: '3z', north: '4z' };
 
@@ -34,12 +42,14 @@ function followChart(
     const called = open[index] === true;
     const kinds: string[] = group.map(({ kind }) => kind);
     const [kind] = kinds as [string];
-    const outside = /^[19]|z$/.test(kind) ? 1 : 0;
+    const outside = /^[19]|z$/.test(kind);
+    const tripletOrKan = (concealed: boolean, kan: boolean) => {
+      note(`${concealed ? '' : 'open '}${kan ? 'Kan' : 'triplet'} ${outside ? 1 : 0}`);
+      fingers += tripletFingers({ concealed, outside, kan });
+    };
     const completed = group.some(({ id }) => id === hand.winning.id);
     if (group.length === 4) {
-      const row = called ? 'openKan' : 'kan';
-      note(`${row} ${outside}`);
-      fingers += FU_CHART.triplets[row][outside]!;
+      tripletOrKan(!called, true);
     } else if (group.length === 2) {
       if (/[567]z/.test(kind)) {
         note('dragon pair');
@@ -55,9 +65,7 @@ function followChart(
         fingers += FU_CHART.wait;
       }
     } else if (kinds[1] === kind) {
-      const row = called || (completed && hand.won === 'ron') ? 'open' : 'concealed';
-      note(`${row} ${outside}`);
-      fingers += FU_CHART.triplets[row][outside]!;
+      tripletOrKan(!called && !(completed && hand.won === 'ron'), false);
     } else if (completed) {
       const ranks = kinds.map((tile) => Number(tile[0])).sort();
       const at = ranks.indexOf(Number(hand.winning.kind[0]));
@@ -89,7 +97,7 @@ test('the chart gives the amounts of issues #82 and #94', () => {
     from: { selfDraw: 20, ron: 30, openRon: 20 },
     openBare: 30,
     step: 10,
-    triplets: { open: [1, 2], concealed: [2, 4], openKan: [4, 8], kan: [8, 16] },
+    triplet: { start: 1, concealed: 2, outside: 2, kan: 4 },
     pair: { one: 1, both: 2 },
     wait: 1,
     selfDraw: 1,
@@ -99,17 +107,42 @@ test('the chart gives the amounts of issues #82 and #94', () => {
   expect([0, 1, 5, 6, 10, 11].map(stepsFor)).toEqual([0, 1, 1, 2, 2, 3]);
 });
 
+test('the rule for triplets and Kans gives the amounts of the rules for every kind', () => {
+  for (const kind of ALL_KINDS) {
+    const outside = isTerminalOrHonour(kind);
+    for (const type of ['triplet', 'kan'] as const) {
+      const tiles = Array<TileKind>(type === 'kan' ? 4 : 3).fill(kind);
+      // Drawn or held, called, and for a triplet finished by Ron.
+      const ways = [
+        { open: false, ron: false },
+        { open: true, ron: false },
+        ...(type === 'triplet' ? [{ open: false, ron: true }] : []),
+      ];
+      for (const { open, ron } of ways) {
+        const fingers = tripletFingers({ concealed: !open && !ron, outside, kan: type === 'kan' });
+        expect(fingers * FU_PER_FINGER, `${type} of ${kind}, open ${open}, Ron ${ron}`).toBe(
+          meldLine({ type, tiles, ...(open && { open }) }, !ron)!.fu,
+        );
+      }
+    }
+  }
+});
+
+test('the example of the rule is a concealed triplet of 9s', () => {
+  expect(TRIPLET_EXAMPLE).toEqual({ rank: 9, factors: [1, 2, 2], fingers: 4 });
+});
+
 /** Every part of the chart. For triplets and Kans, 0 is 2 to 8 and 1 is 1, 9 or an honour. */
 const PARTS = [
   'Seven Pairs',
-  'open 0',
-  'open 1',
-  'concealed 0',
-  'concealed 1',
-  'openKan 0',
-  'openKan 1',
-  'kan 0',
-  'kan 1',
+  'open triplet 0',
+  'open triplet 1',
+  'triplet 0',
+  'triplet 1',
+  'open Kan 0',
+  'open Kan 1',
+  'Kan 0',
+  'Kan 1',
   'dragon pair',
   'pair of one wind',
   'pair of both winds',

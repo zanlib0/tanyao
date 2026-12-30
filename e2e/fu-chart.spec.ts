@@ -31,15 +31,17 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('both addresses of Counting fu have the chart, which has every amount with nothing open', async ({ page }) => {
+test('both addresses of Counting fu have the chart, which has every amount and the rule for triplets with nothing open', async ({ page }) => {
   for (const path of ['./fu', './fu/hands']) {
     await page.goto(path);
     await closed(page);
     const chart = page.locator('.fu-chart');
-    for (const row of ['Pon or Ron made it 1 2', 'Concealed 2 4', 'Open or added Kan 4 8', 'Closed Kan 8 16']) {
-      await expect(chart.getByRole('row', { name: row })).toBeVisible();
-    }
     for (const text of [
+      'Start at 1 finger, then multiply:',
+      'Concealed, not if Ron made it ×2',
+      '1, 9 or honour ×2',
+      'Kan ×4',
+      'Concealed 9s: 1 × 2 × 2 = 4',
       'Seven Pairs?',
       '25 fu',
       'Dragon, seat or round wind 1',

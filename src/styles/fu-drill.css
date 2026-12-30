@@ -204,42 +204,6 @@
   fill: rgb(233 178 101 / 0.25);
 }
 
-.fu-amounts {
-  width: 100%;
-  /* The heads of the columns begin beside the name of the step. */
-  margin-top: -1.35em;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-  table-layout: fixed;
-}
-
-.fu-amounts :is(th, td) {
-  padding: 1px 0;
-  text-align: right;
-}
-
-.fu-amounts th {
-  color: var(--mist);
-}
-
-.fu-amounts thead th {
-  width: 4.25rem;
-  vertical-align: bottom;
-}
-
-.fu-amounts thead th:nth-child(2) {
-  width: 2rem;
-  white-space: nowrap;
-}
-
-.fu-amounts tbody th {
-  text-align: left;
-}
-
-.fu-amounts tbody td {
-  color: var(--accent);
-}
-
 .fu-amount {
   display: flex;
   justify-content: space-between;

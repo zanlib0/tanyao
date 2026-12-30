@@ -1,10 +1,13 @@
-/** The fu guide's flowchart: a hand counted on fingers. Every amount is taken from `fu.ts`. */
+/**
+ * The fu guide's flowchart: a hand counted on fingers. Every amount is taken from `fu.ts`,
+ * but for the rule for triplets and Kans, which the tests hold to it.
+ */
 import type { StandardReading } from './analysis';
 import { basePoints, countFu, LIMITS } from './fu';
 import { fuOfPiece, type FuPiece } from './fuDrill';
 import { ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
-import type { TileKind } from './tiles';
+import { rankOf, type TileKind } from './tiles';
 
 export const FU_PER_FINGER = 2;
 /** Fu goes up in tens. */
@@ -12,6 +15,24 @@ const STEP = 10;
 export const FINGERS_PER_STEP = STEP / FU_PER_FINGER;
 
 export const fingersOf = (piece: FuPiece) => fuOfPiece(piece).fu / FU_PER_FINGER;
+
+/** The fingers of a triplet or Kan: `start`, multiplied by each of the others that fits. */
+export const TRIPLET_RULE = { start: 1, concealed: 2, outside: 2, kan: 4 } as const;
+
+/** `outside`: of 1, 9 or an honour. A triplet finished by Ron is not concealed. */
+export function tripletFingers(is: { concealed: boolean; outside: boolean; kan: boolean }) {
+  return (['concealed', 'outside', 'kan'] as const).reduce(
+    (fingers, step) => (is[step] ? fingers * TRIPLET_RULE[step] : fingers),
+    TRIPLET_RULE.start as number,
+  );
+}
+
+/** The rule worked through, for a concealed triplet of 9s. */
+export const TRIPLET_EXAMPLE = {
+  rank: rankOf('9p'),
+  factors: [TRIPLET_RULE.start, TRIPLET_RULE.concealed, TRIPLET_RULE.outside],
+  fingers: tripletFingers({ concealed: true, outside: true, kan: false }),
+};
 
 /** Four groups and a pair, won on `winning`, with the seat South. `open`: the first group is called. */
 function count(
@@ -76,14 +97,8 @@ export const FU_CHART = {
   /** An open hand with no fingers up, however it is won. */
   openBare: bare(false, { open: true }),
   step: STEP,
-  /** In fingers: of 2 to 8, and of 1, 9 or an honour. */
-  triplets: {
-    /** Pon, or completed by Ron: the same amounts. */
-    open: [fingersOf(CHART_PIECES.open), fingersOf(triplet('99p', '9p'))],
-    concealed: [fingersOf(CHART_PIECES.concealed), fingersOf(CHART_PIECES.outside)],
-    openKan: [fingersOf(called(kan('5555p'))), fingersOf(called(CHART_PIECES.kan))],
-    kan: [fingersOf(kan('5555p')), fingersOf(CHART_PIECES.kan)],
-  },
+  /** The fingers of triplets and Kans. */
+  triplet: TRIPLET_RULE,
   pair: { one: fingersOf(CHART_PIECES.dragons), both: fingersOf(CHART_PIECES.bothWinds) },
   wait: fingersOf(CHART_PIECES.middle),
   selfDraw: selfDraw!.fu / FU_PER_FINGER,

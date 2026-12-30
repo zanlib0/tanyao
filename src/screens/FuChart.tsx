@@ -10,6 +10,7 @@ import {
   FU_STOPS,
   PINFU_PIECES,
   stepsFor,
+  TRIPLET_EXAMPLE,
   type FuPiece,
 } from '../rules';
 
@@ -56,13 +57,13 @@ function Pieces({ rows }: { rows: readonly (readonly [piece: FuPiece, why: React
   );
 }
 
-const { triplets, pair, wait, pinfu, openBare, from, step, selfDraw, sevenPairs } = FU_CHART;
+const { triplet, pair, wait, pinfu, openBare, from, step, selfDraw, sevenPairs } = FU_CHART;
 
 const EXPLANATIONS = {
   triplets: (
     <Pieces
       rows={[
-        [CHART_PIECES.open, `Only one kind of tile fits: ${triplets.open[0]}. Pon or Ron made it.`],
+        [CHART_PIECES.open, `Only one kind of tile fits: ${triplet.start}. Pon or Ron made it.`],
         [CHART_PIECES.concealed, 'Concealed: double, even if you Ron later.'],
         [CHART_PIECES.outside, '1, 9, honour: double. Harder to use.'],
         [CHART_PIECES.kan, 'Kan: fourth tile, four times.'],
@@ -149,6 +150,15 @@ function Amount({ name, fingers }: { name: string; fingers: number }) {
   );
 }
 
+/** What a triplet or Kan is multiplied by. */
+function Factor({ name, by }: { name: string; by: number }) {
+  return (
+    <p className="fu-amount">
+      <span>{name}</span> <b>×{by}</b>
+    </p>
+  );
+}
+
 function Chart() {
   const { open, chart, box, stepProps, buttonProps } = useExplanation<StepId>();
   const boxId = useId();
@@ -183,32 +193,18 @@ function Chart() {
           'triplets',
           'Triplets and Kans',
           'fu-raise__part',
-          <table className="fu-amounts">
-            <thead>
-              <tr>
-                <td />
-                <th scope="col">2–8</th>
-                <th scope="col">1, 9, honour</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(
-                [
-                  ['Pon or Ron made it', triplets.open],
-                  ['Concealed', triplets.concealed],
-                  ['Open or added Kan', triplets.openKan],
-                  ['Closed Kan', triplets.kan],
-                ] as const
-              ).map(([name, amounts]) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  {amounts.map((fingers, index) => (
-                    <td key={index}>{fingers}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>,
+          <>
+            <p>
+              Start at <b>{triplet.start}</b> finger, then multiply:
+            </p>
+            <Factor name="Concealed, not if Ron made it" by={triplet.concealed} />
+            <Factor name="1, 9 or honour" by={triplet.outside} />
+            <Factor name="Kan" by={triplet.kan} />
+            <p>
+              Concealed {TRIPLET_EXAMPLE.rank}s: {TRIPLET_EXAMPLE.factors.join(' × ')} ={' '}
+              <b>{TRIPLET_EXAMPLE.fingers}</b>
+            </p>
+          </>,
         )}
         {explained(
           'pair',
