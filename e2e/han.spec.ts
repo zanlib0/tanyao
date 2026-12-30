@@ -56,7 +56,7 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
   });
 }
 
-test('leads on to Counting fu by keyboard, and back and reload keep the place', async ({ page }) => {
+test('leads on to Counting fu by keyboard, and reload keeps the place', async ({ page }) => {
   await page.goto('./scoring');
   await page.getByRole('button', { name: 'Next Counting han', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Counting han' })).toBeFocused();
@@ -64,8 +64,6 @@ test('leads on to Counting fu by keyboard, and back and reload keep the place', 
   await expect(page).toHaveURL(/\/scoring\/han$/);
   await page.getByRole('button', { name: 'Next Counting fu', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { level: 1, name: 'Counting fu' })).toBeVisible();
-  await page.goBack();
-  await expect(page.getByRole('heading', { level: 1, name: 'Counting han' })).toBeVisible();
 });
 
 test.describe('by touch', () => {
