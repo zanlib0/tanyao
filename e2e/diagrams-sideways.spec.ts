@@ -128,9 +128,9 @@ for (const [width, height] of [...SIZES, [844, 390]] as const) {
     await page.evaluate(() => document.fonts.ready);
     const diagram = page.locator('.call-diagram');
     const next = '.furiten-table .call-table__corner button';
-    const parts = ['.across-hand', '.furiten-answer', '.furiten-table .call-table__hand'];
+    const parts = ['.possible-hand', '.furiten-answer', '.furiten-table .call-table__hand'];
     const discards = ['across', 'left', 'you', 'right'].map((place) => `.furiten-table .call-table__seat--${place}`);
-    const all = [...parts, ...discards, next];
+    const all = [...parts, ...discards, '.across-hand', next];
     await scrollTo(diagram);
     const still = await places(page, all);
 
@@ -157,7 +157,7 @@ for (const [width, height] of [...SIZES, [844, 390]] as const) {
       for (const [at, tile] of (await yours.all()).entries()) {
         expect((await tile.boundingBox())!.width).toBeGreaterThanOrEqual(40);
         await tile.tap();
-        await expect(page.locator(parts[1]!)).toContainText('This hand waits on');
+        await expect(page.locator(parts[1]!)).toContainText('If they had this hand, waiting on');
         await seen(`step ${step}, tile ${at + 1}`);
       }
       if (step < 4) await button(diagram, 'Next').tap();

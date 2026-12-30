@@ -21,7 +21,7 @@ export function FamilyTable({ next, onLeave }: PageProps) {
           <li>They did not call ron on it after riichi: it is safe for the rest of the hand, since their hand is locked.</li>
         </ul>
         <p>The tile is safe from that player only. The others may still call ron.</p>
-        <p>Press any tile in your hand to see if Across could call ron on it. You will see one hand they might have.</p>
+        <p>You cannot see Across’s hand, only think of what it might be. Press any tile in your hand to see an example of a hand that waits on it, and if Across could call ron with it.</p>
         <FuritenDiagram />
 
         <h3>When you are in furiten</h3>

@@ -9,13 +9,24 @@ const NAMES: Readonly<Record<Place, string>> = { you: 'You', left: 'Left', acros
 const PLACES: readonly Place[] = ['across', 'left', 'you', 'right'];
 
 /** Someone's newest discards, and where one was taken from them. */
-function Seat({ place, table, marked }: { place: Place; table: TableView; marked?: Tile }) {
+function Seat({
+  place,
+  table,
+  marked,
+  hand,
+}: {
+  place: Place;
+  table: TableView;
+  marked?: Tile;
+  hand?: ReactNode;
+}) {
   const note = place === table.next ? 'Plays next' : table.misses.includes(place) ? 'Misses a turn' : null;
   const discards = table.discards[place];
   const gap = table.group?.from === place ? (table.gapAt ?? discards.length) : undefined;
   return (
     <div className={`call-table__seat call-table__seat--${place}`} role="group" aria-label={NAMES[place]}>
       <span aria-hidden="true">{NAMES[place]}</span>
+      {hand}
       <span className="call-table__discards">
         {discards.map((tile, at) => (
           <Fragment key={tile.id}>
@@ -40,24 +51,26 @@ function Seat({ place, table, marked }: { place: Place; table: TableView; marked
  * The table seen from your seat: everyone's discards, and your hand with a called
  * group or closed Kan at its right. Each tile is a `Piece`, for `useTravel`. `corner` holds what
  * works the table, in the space beside the player across. `marked` is a discard to point out,
- * and `children` replace your hand.
+ * `acrossHand` goes beside the name of the player across, and `children` replace your hand.
  */
 export function CallTable({
   table,
   corner,
   marked,
+  acrossHand,
   children,
 }: {
   table: TableView;
   corner?: ReactNode;
   marked?: Tile;
+  acrossHand?: ReactNode;
   children?: ReactNode;
 }) {
   const { hand, drawn, group, closedKan } = table;
   return (
     <div className="call-table">
       {PLACES.map((place) => (
-        <Seat key={place} place={place} table={table} marked={marked} />
+        <Seat key={place} place={place} table={table} marked={marked} hand={place === 'across' && acrossHand} />
       ))}
       <div className="call-table__corner">{corner}</div>
       {children ?? (

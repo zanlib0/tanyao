@@ -34,8 +34,7 @@ export function Choice<T extends string>({
 
 /**
  * Something done one step at a time: what to show, a picture of it with its `Piece`s
- * travelling, and the steps in words. The picture is given the button that goes on, and
- * what to call before it moves pieces of its own.
+ * travelling, and the steps in words. The picture is given the button that goes on.
  */
 export function StepDiagram({
   choices,
@@ -48,7 +47,7 @@ export function StepDiagram({
   step: number;
   steps: readonly string[];
   onStep: (step: number) => void;
-  children: (next: ReactNode, note: () => void) => ReactNode;
+  children: (next: ReactNode) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const note = useTravel(root, { deal: false });
@@ -69,7 +68,6 @@ export function StepDiagram({
         >
           {more ? 'Next' : 'Replay'}
         </button>,
-        note,
       )}
       <ol className="basics__steps call-diagram__steps">
         {steps.map((text, at) => (

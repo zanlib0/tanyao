@@ -659,15 +659,36 @@
   justify-content: space-between;
 }
 
-/* Across's hand and what it means for the tile asked about, over a table with two rows of discards. */
+/* A hand Across might have and what it means for the tile asked about, over a table with two rows of discards. */
 .furiten-table {
   display: grid;
   gap: var(--space-3);
 }
 
-/* Thirteen tiles, and room for the gaps between six groups however the hand is made up. */
+/* Face down beside the name, and small: it is only there to be unseen. */
 .across-hand {
-  --tile-width: min(2.3rem, (var(--column) - 8px - 5 * var(--space-1)) / 13);
+  --tile-width: 0.5rem;
+
+  display: flex;
+  gap: 1px;
+  align-self: center;
+}
+
+/* Not on the table: framed apart from it. */
+.possible-hand {
+  padding: 0 var(--space-1) 7px;
+  border: 1px dashed var(--mist);
+  border-radius: 0.375rem;
+}
+
+.possible-hand__none {
+  margin: auto;
+  color: var(--mist);
+}
+
+/* Thirteen tiles, and room for the gaps between six groups however the hand is made up. */
+.possible-hand__tiles {
+  --tile-width: min(2.3rem, (var(--column) - 18px - 5 * var(--space-1)) / 13);
 
   display: flex;
   gap: var(--space-1);
@@ -675,11 +696,11 @@
 }
 
 /* The part that waits stands clear of the rest, underlined. */
-.across-hand__waiting {
+.possible-hand__waiting {
   position: relative;
 }
 
-.across-hand__waiting::after {
+.possible-hand__waiting::after {
   content: '';
   position: absolute;
   inset: calc(100% + 2px) 0 auto;
@@ -735,6 +756,11 @@
 
   .furiten-answer {
     min-height: 6.5rem;
+  }
+
+  /* Smaller discards, so that the example's name and your whole hand are in view at once. */
+  .furiten-table .call-table {
+    --tile-width: 1.5rem;
   }
 
   .furiten-table .call-table__hand {
@@ -945,7 +971,7 @@
   }
 
   /*
-   * Across's hand over its answer, everyone's discards beside them, and your hand along the
+   * The hand Across might have over its answer, everyone's discards beside them, and your hand along the
    * bottom. The steps stay below: the answer says what just happened until a tile is pressed.
    */
   .furiten-table {
@@ -961,10 +987,14 @@
     gap: var(--space-1) var(--space-3);
   }
 
-  .furiten-table > [role='group'] {
+  .furiten-table .possible-hand {
     --column: var(--left);
 
     grid-area: theirs;
+  }
+
+  .furiten-table .across-hand {
+    --tile-width: 0.375rem;
   }
 
   .furiten-answer {
@@ -979,6 +1009,6 @@
   }
 
   .furiten-table .call-table__hand {
-    --tile-width: min(2.75rem, (var(--column) - 12px) / 13);
+    --tile-width: min(2.5rem, (var(--column) - 12px) / 13);
   }
 }

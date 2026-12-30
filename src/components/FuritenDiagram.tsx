@@ -14,6 +14,7 @@ import { Tiles } from './GuidePage';
 import { Piece } from './Piece';
 import { Roving } from './Roving';
 import { StepDiagram } from './StepDiagram';
+import { Tile as TileFace } from '../tiles/Tile';
 
 /** What happens at each step, and what that makes of the 5 and the 9. */
 const STEPS = [
@@ -34,23 +35,44 @@ const SAFE: Readonly<Record<LetGo['how'], string>> = {
 };
 const WHOSE = { you: 'your', left: 'Left’s', across: 'Across’s', right: 'Right’s' } as const;
 
-/** Across's hand: face down, or turned over group by group with the part that waits marked. */
-function AcrossHand({ answer, coming }: { answer?: FuritenAnswer; coming: readonly Tile[] }) {
-  // The last places hold what they discard next, so that those tiles are seen to leave the hand.
-  const idAt = (at: number) => coming[at - (HAND.length - coming.length)]?.id ?? 1000 + at;
-  const groups = answer?.groups ?? [HAND.map(({ kind }) => kind)];
+/** The hand Across really has, never seen. */
+function AcrossHand({ coming }: { coming: readonly Tile[] }) {
   return (
-    <div role="group" aria-label="Across’s hand">
-      <span aria-hidden="true">Across’s hand</span>
-      <span className="across-hand">
-        {groups.map((group, index) => (
-          <span key={index} className={answer && index === groups.length - 1 ? 'group across-hand__waiting' : 'group'}>
-            {group.map((kind, at) => {
-              const id = idAt(groups.slice(0, index).flat().length + at);
-              return <Piece key={id} tile={{ id, kind }} faceDown={!answer} tabIndex={-1} />;
-            })}
+    <span className="across-hand" role="group" aria-label="Across’s hand">
+      {HAND.map((_, at) => {
+        // The last places hold what they discard next, so that those tiles are seen to leave the hand.
+        const tile = coming[at - (HAND.length - coming.length)] ?? { id: 1000 + at, kind: '1m' };
+        return <Piece key={tile.id} tile={tile} faceDown tabIndex={-1} />;
+      })}
+    </span>
+  );
+}
+
+/**
+ * An example of a hand that waits on the tile asked about, group by group with the part that waits
+ * marked. Its tiles are no `Piece`s: they are not on the table, and never come from Across's hand.
+ */
+function PossibleHand({ answer }: { answer?: FuritenAnswer }) {
+  return (
+    <div className="possible-hand" role="group" aria-label="A hand Across might have">
+      <span aria-hidden="true">A hand Across might have</span>
+      <span className="possible-hand__tiles">
+        {answer ? (
+          answer.groups.map((group, index) => (
+            <span
+              key={index}
+              className={index === answer.groups.length - 1 ? 'group possible-hand__waiting' : 'group'}
+            >
+              {group.map((kind, at) => (
+                <TileFace key={at} kind={kind} tabIndex={-1} />
+              ))}
+            </span>
+          ))
+        ) : (
+          <span className="possible-hand__none" aria-hidden="true">
+            ?
           </span>
-        ))}
+        )}
       </span>
     </div>
   );
@@ -59,13 +81,13 @@ function AcrossHand({ answer, coming }: { answer?: FuritenAnswer; coming: readon
 function Answer({ waits, yaku, furiten }: FuritenAnswer) {
   const hand = (
     <>
-      This hand waits on <Tiles notation={formatTiles(waits)} />
+      If they had this hand, waiting on <Tiles notation={formatTiles(waits)} />
     </>
   );
   if (!furiten) {
     return (
       <>
-        <strong>Not safe.</strong> {hand}, and Across could call ron with{' '}
+        <strong>Not safe.</strong> {hand}, they could call ron with{' '}
         {yaku.map((id) => YAKU_RULES[id]!.name).join(' and ')}.
       </>
     );
@@ -74,7 +96,7 @@ function Answer({ waits, yaku, furiten }: FuritenAnswer) {
   const it = <Tiles notation={tile.kind} />;
   return (
     <>
-      <strong>{SAFE[how]}</strong> {hand}, but Across{' '}
+      <strong>{SAFE[how]}</strong> {hand}, they would be in furiten: they{' '}
       {from ? (
         <>
           did not call ron on {WHOSE[from]} {it}
@@ -82,14 +104,15 @@ function Answer({ waits, yaku, furiten }: FuritenAnswer) {
       ) : (
         <>discarded {it}</>
       )}
-      {how === 'passed-after-riichi' && ' after riichi'}: they are in furiten.
+      {how === 'passed-after-riichi' && ' after riichi'}.
     </>
   );
 }
 
 /**
  * Whether each tile of your hand is safe from Across, as the hand goes on. Pressing one only asks:
- * a hand of theirs that waits on it is turned over. It opens on a finished example.
+ * an example of a hand that waits on it is shown, apart from the one they hold face down. It opens
+ * on a finished example.
  */
 export function FuritenDiagram() {
   const [step, setStep] = useState(FURITEN_STEPS - 1);
@@ -106,13 +129,13 @@ export function FuritenDiagram() {
         setAsked(undefined);
       }}
     >
-      {(next, note) => (
+      {(next) => (
         <div className="furiten-table">
-          <AcrossHand answer={answer} coming={table.coming} />
+          <PossibleHand answer={answer} />
           <p className="furiten-answer" aria-live="polite">
             {answer ? <Answer {...answer} /> : `${STEPS[step]!.event} Press a tile in your hand.`}
           </p>
-          <CallTable table={table} corner={next} marked={answer?.furiten?.tile}>
+          <CallTable table={table} corner={next} marked={answer?.furiten?.tile} acrossHand={<AcrossHand coming={table.coming} />}>
             <Roving className="call-table__hand" label="Your hand" count={HAND.length} start={HAND.indexOf(OPENING_TILE)}>
               {(tabIndex) =>
                 HAND.map((tile, at) => (
@@ -121,10 +144,7 @@ export function FuritenDiagram() {
                     tile={tile}
                     selected={tile === asked}
                     tabIndex={tabIndex(at)}
-                    onPress={() => {
-                      note();
-                      setAsked(tile);
-                    }}
+                    onPress={() => setAsked(tile)}
                   />
                 ))
               }

@@ -38,15 +38,18 @@ test('furiten: what is safe and for how long, then the same rule for the reader'
 const diagram = (page: Page) => page.locator('.call-diagram');
 const answer = (page: Page) => page.locator('.furiten-answer');
 const yours = (page: Page) => diagram(page).getByRole('group', { name: 'Your hand', exact: true }).getByRole('button');
+/** What they hold, and an example of what they might. */
 const across = (page: Page) => diagram(page).getByRole('group', { name: 'Across’s hand', exact: true });
+const possible = (page: Page) => diagram(page).getByRole('group', { name: 'A hand Across might have', exact: true });
 const FIVE = '(5) uu-pin';
 const NINE = '(9) kyuu-pin';
 
 test('furiten: a finished example is shown before anything is pressed', async ({ page }) => {
   await page.goto('/family');
   await expect(diagram(page).getByRole('button', { name: FIVE })).toHaveAttribute('aria-pressed', 'true');
-  await expect(across(page).getByRole('img')).toHaveCount(13);
-  await expect(across(page).getByRole('img', down)).toHaveCount(0);
+  await expect(possible(page).getByRole('img')).toHaveCount(13);
+  await expect(possible(page).getByRole('img', down)).toHaveCount(0);
+  await expect(across(page).getByRole('img', down)).toHaveCount(13);
   await expect(answer(page)).toContainText('Safe for the rest of the hand.');
   await expect(diagram(page).getByRole('listitem').filter({ visible: true })).toHaveCount(4);
   await expect(button(page, 'Replay')).toBeVisible();
@@ -77,6 +80,7 @@ test('furiten: every tile can be asked about at every step, and nothing moves', 
   await expect(yours(page)).toHaveCount(13);
   for (const [step, answers] of safe.entries()) {
     await expect(across(page).getByRole('img', down)).toHaveCount(13);
+    await expect(possible(page).getByRole('img')).toHaveCount(0);
     await expect(diagram(page).locator('.call-table__hand [aria-pressed]')).toHaveCount(0);
     await expect(answer(page)).toContainText('Press a tile in your hand.');
     expect(await places(), `step ${step}`).toEqual(still);
@@ -85,10 +89,13 @@ test('furiten: every tile can be asked about at every step, and nothing moves', 
       await press(tile);
       const name = (await tile.getAttribute('aria-label'))!;
       await expect(tile).toHaveAttribute('aria-pressed', 'true');
-      await expect(across(page).getByRole('img')).toHaveCount(13);
-      await expect(across(page).getByRole('img', down)).toHaveCount(0);
+      await expect(possible(page).getByRole('img')).toHaveCount(13);
+      await expect(possible(page).getByRole('img', down)).toHaveCount(0);
+      // An example only: what they really hold is never seen.
+      await expect(across(page).getByRole('img', down)).toHaveCount(13);
+      await expect(answer(page)).toContainText('If they had this hand');
       await expect(answer(page)).toContainText(answers[name] ?? 'Not safe.');
-      await expect(answer(page)).toContainText(answers[name] ? 'they are in furiten' : 'Across could call ron with');
+      await expect(answer(page)).toContainText(answers[name] ? 'they would be in furiten' : 'they could call ron with');
       await expect(answer(page).getByRole('img', { name }).first()).toBeVisible();
       // Only asked about: it stays in the hand and the hand does not go on.
       await expect(yours(page)).toHaveCount(13);
@@ -109,7 +116,7 @@ test('furiten: the tile let go is pointed out among the discards', async ({ page
   await expect(marked('Left')).toHaveCount(0);
 });
 
-test('furiten: with motion the hand turns over, and a discard leaves it', async ({ page }) => {
+test('furiten: with motion a discard leaves Across’s hand, which never turns over', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/family');
   await button(page, 'Replay').click();
@@ -131,10 +138,11 @@ test('furiten: with motion the hand turns over, and a discard leaves it', async 
   expect(start.y + start.height / 2).toBeCloseTo(from.y + from.height / 2, 0);
 
   await diagram(page).getByRole('button', { name: NINE }).click();
-  const turning = await across(page)
-    .locator('.tile__body')
+  await expect(possible(page).getByRole('img')).toHaveCount(13);
+  const moving = await diagram(page)
+    .locator('.across-hand .tile__body, .possible-hand .tile__body')
     .evaluateAll((all) => all.filter((body) => body.getAnimations({ subtree: true }).length > 0).length);
-  expect(turning).toBe(13);
+  expect(moving).toBe(0);
 });
 
 test('closed Kan: four in hand, how it is laid down, the replacement, and a closed hand', async ({ page }) => {
