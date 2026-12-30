@@ -31,32 +31,24 @@ export function FamilyTable({ next, onLeave }: PageProps) {
         <p>Note that this also applies to a wait that would not give you a yaku (for example, if you're waiting with a 78 shape in a hand aiming for All Simples, and only a 6 discard would let you win, if an opponent discards a 9, you'd still be in furiten even though you couldn't call ron on that tile).</p>
       </Section>
 
-      <Section title="Closed Kan">
+      <Section title="Closed kan">
         <p>
-          On your turn, after you draw, you may say “Kan” if you hold four of a tile. None of the four has to
-          be the tile you just drew.
+          On your turn, after you draw, you may call <strong>kan</strong> if you have a four of a kind in your hand. This can include the tile you've just drawn, but doesn't have to.
         </p>
         <HandRow notation={CLOSED_KAN_EXAMPLE.before} />
-        <p>Set the four to the right of your hand, the two middle ones face down.</p>
+        <p>If you call a <strong>kan</strong>, set the four to the right of your hand, the two middle ones face down.</p>
         <HandRow notation={CLOSED_KAN_EXAMPLE.before} kans />
         <p className="basics__waits">
-          Then draw a replacement tile <Tiles notation={CLOSED_KAN_EXAMPLE.replacement} />
+          Then draw a replacement tile <Tiles notation={CLOSED_KAN_EXAMPLE.replacement} />.
         </p>
-        <p>Carry on your turn: win, Kan again or discard.</p>
+        <p>Carry on with your turn: discard, call kan again if you have another four of a kind, or tsumo if you drew a winning tile.</p>
         <p>
-          A Kan counts as one triplet. Your hand stays <strong>closed</strong>, so you can still declare
-          Riichi.
+          A kan always counts as one triplet. Your hand stays <strong>closed</strong>, so you can still declare
+          riichi.
         </p>
-        <p>No Kan when no tiles are left to draw, or straight after Pon or Chii.</p>
+        <p>You cannot call kan when no tiles are left to draw, or straight after pon or chii.</p>
         <p>
-          After Riichi, you may Kan only with the tile you just drew, and only if your waits stay the same.
-        </p>
-      </Section>
-
-      <Section title="At a table">
-        <p>
-          In the app you may still take a discard after seeing your next draw. At a table you must say “Ron”
-          before the next player draws.
+          After riichi, you may kan only with the tile you just drew, and only if your waits stay the same.
         </p>
       </Section>
     </GuidePage>

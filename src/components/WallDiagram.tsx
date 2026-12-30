@@ -166,9 +166,9 @@ function WallPicture({ dice, step }: { dice: Dice; step: WallStep }) {
     side && !breakAfter && `${SEAT_NAMES[side]}’s side`,
     breakAfter && `Broken on ${SEAT_NAMES[breakAfter.side]}’s side after ${roll} stacks`,
     dead.length > 0 &&
-      `Dead wall: ${stretches(dead)
-        .map(({ side: on, from, to }) => `${to - from + 1} ${to === from ? 'stack' : 'stacks'} on ${SEAT_NAMES[on]}’s side`)
-        .join(', ')}`,
+    `Dead wall: ${stretches(dead)
+      .map(({ side: on, from, to }) => `${to - from + 1} ${to === from ? 'stack' : 'stacks'} on ${SEAT_NAMES[on]}’s side`)
+      .join(', ')}`,
     indicator && `Dora indicator ${indicator.faceUp ? 'face up' : 'still face down'}`,
     takes.length > 0 && SEATS.map((seat) => `${SEAT_NAMES[seat]} has ${held[seat]} tiles`).join(', '),
   ]
@@ -320,13 +320,13 @@ export function WallDiagram() {
       </div>
       <ol className="basics__steps wall-diagram__steps">
         {[
-          `East rolls two dice: ${roll}.`,
-          `Count ${roll} sides to the right, East’s as 1: ${SEAT_NAMES[side!]}’s.`,
-          `From ${SEAT_NAMES[side!]}’s own right, count ${roll} stacks. Break the wall there.`,
-          `The ${DEAD_WALL_STACKS} stacks before the break are the dead wall. The third is turned up after the deal.`,
-          `East takes ${DEAL_TAKE / STACK_TILES} stacks, then South, West and North. Go round ${DEAL_ROUNDS} times.`,
-          'Then one tile each, East first.',
-          'East takes one more. Now turn up the third stack of the dead wall: the dora indicator.',
+          `East rolls two dice for a total of ${roll}.`,
+          `Count ${roll} sides to the right starting with East as 1. The starting point is ${SEAT_NAMES[side!]}.`,
+          `From ${SEAT_NAMES[side!]}'s own right, count ${roll} stacks. Break the wall there.`,
+          `The ${DEAD_WALL_STACKS} stacks before the break are the dead wall. Note the third stack: this will be turned up after the deal to become the dora indicator.`,
+          `East takes ${DEAL_TAKE} tiles from the first ${DEAL_TAKE / STACK_TILES} stacks, then South, West and North. Go round ${DEAL_ROUNDS} times.`,
+          'From the next set of 4, each player takes one tile each, East first.',
+          'East takes one more as their first draw. Now turn up the third stack of the dead wall: the dora indicator.',
         ].map((text, at) => (
           <li key={at} data-ahead={at > step || undefined} aria-current={at === step ? 'step' : undefined}>
             {text}

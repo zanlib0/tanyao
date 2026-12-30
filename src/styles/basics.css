@@ -189,6 +189,15 @@
   gap: var(--space-3);
 }
 
+/* A sentence with small tiles in it. */
+.basics__inline {
+  --tile-width: 1.6rem;
+}
+
+.basics__inline .group {
+  vertical-align: middle;
+}
+
 /* The face-up indicator on the tile under it, which shows below. */
 .dora-stack {
   display: inline-grid;

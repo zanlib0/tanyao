@@ -18,7 +18,7 @@ export function Welcome({ next, onLeave }: PageProps) {
 
       <Section title="What is 'tanyao'?">
         <p>
-          The name of this course comes from the Japanese name for the "All Simples" yaku: tanyao. You will learn more about yaku in the next section:
+          The name of this course comes from the Japanese name for the "All Simples" yaku: tanyao. You will learn more about yaku in the next section.
         </p>
       </Section>
     </GuidePage>

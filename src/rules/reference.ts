@@ -71,7 +71,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '123m 456m 789p 555s 44m',
   },
   haitei: {
-    explanation: 'Win on the last draw.',
+    explanation: 'Win by Tsumo on the last draw.',
     example: '123m 456m 789p 555s 44m',
   },
   rinshan: {
@@ -141,7 +141,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '555z 666z 777z 123m 99p',
   },
   chinroutou: {
-    explanation: 'Only 1s and 9s.',
+    explanation: 'No tiles other than 1s and 9s.',
     example: '111m 999m 999s 111p 99p',
   },
   ryuuiisou: {
@@ -149,7 +149,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '222s 234s 666s 888s 66z',
   },
   'chuuren-poutou': {
-    explanation: '1112345678999 in one suit, plus any of them.',
+    explanation: '1112345678999 in one suit, and any other tile of that suit.',
     example: '1112345678999s 5s',
   },
   chiihou: {
@@ -174,7 +174,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     example: '111z 222z 555z 666z 77z',
   },
   suukantsu: {
-    explanation: 'Four Kans.',
+    explanation: 'Four Kans and a pair.',
     example: '2222m 3333p 4444s 1111z 99p',
   },
 };

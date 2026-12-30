@@ -36,40 +36,28 @@ export function PointsGuide() {
   return (
     <div className="fu-guide">
       <section>
-        <h2>
-          {fu} fu, {han} han, Ron, not East
-        </h2>
-        <ShareSteps steps={shareMethod(GUIDE_HAND)} label="Worked example" numbered />
-        <p>Every winning hand gets the two free doublings.</p>
-      </section>
-      <section>
         <h2>The method</h2>
-        <p>Fu, doubled (han + {FREE_DOUBLINGS}) times, is one share.</p>
-      </section>
-      <section>
-        <h2>Tsumo</h2>
         <p>
-          Each pays their own shares, rounded up on their own: {withComma(owed.each * share)} is {withComma(others!.points)} from
-          each of the others, and {withComma(owed.fromEast! * share)} is {withComma(fromEast!.points)} from East.
+          Once we have the fu and han, calculating the exact value of the hand is relatively straightforward.
         </p>
-      </section>
-      <section>
-        <h2>East winning</h2>
-        <p>
-          Each of the others owes East {shareCount(owedEast)}, {eastShares} in all: {withComma(eastShares * share)}, so{' '}
-          {withComma(east)} by {GUIDE_HAND.won === 'ron' ? 'Ron' : 'Tsumo'}.
-        </p>
-      </section>
-      <section>
-        <h2>The cap</h2>
-        <p>
-          A share stops at {withComma(MANGAN!.points)}. That is a {MANGAN!.limit}: by Ron, not East, it pays{' '}
-          {withComma(ronPaymentFor(MANGAN!.points, seat).total)}.
-        </p>
-        <p>
-          From {MANGAN!.han} han, fu do not count. Higher limits are fixed shares past it:{' '}
-          {HIGHER.map(({ points, han }) => `${withComma(points)} from ${han} han`).join(', ')}.
-        </p>
+        <ol>
+          <li>Start with the fu,</li>
+          <li>Then double it twice for free,</li>
+          <li>Then double it once per han. This is one share.</li>
+        </ol>
+
+        <p>The dealer pays and is paid double.</p>
+
+        <ul>
+          <li><strong>Dealer tsumo</strong>: everyone pays the winner 2 shares each.</li>
+          <li><strong>Non-dealer tsumo</strong>: dealer pays the winner 2 shares, others pay the winner 1 share.</li>
+          <li><strong>Dealer ron</strong>: discarder pays the winner 6 shares.</li>
+          <li><strong>Non-dealer ron</strong>: discarder pays the winner 4 shares.</li>
+        </ul>
+
+        <p>If a share exceeds 2,000 - that's a mangan, meaning "full score." From that point, ignore fu, and use han and the limits table instead to calculate share value.</p>
+
+        [put the limit table from /scoring/han here]
       </section>
     </div>
   );

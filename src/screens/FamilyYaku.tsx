@@ -25,7 +25,7 @@ const UNDER_THE_RIVER = (
       Under the River <span>1 han</span>
     </h3>
     <p className="basics__open">Same when open</p>
-    <p>Win by Ron on the last discard. The app does not score it.</p>
+    <p>Win by Ron on the last discard.</p>
   </li>
 );
 
@@ -33,7 +33,6 @@ const UNDER_THE_RIVER = (
 const NOTES: Partial<Record<YakuId, string>> = {
   ippatsu:
     'That is, before your first discard after Riichi, by Tsumo or Ron. Any call breaks it: Pon, Chii or Kan, by anyone.',
-  haitei: 'Only by Tsumo, and not on a replacement tile.',
   iipeiko: 'Both in the same suit.',
   'double-riichi': 'Any Pon, Chii or Kan before it, by anyone, rules it out.',
   honroutou: '1s and 9s are terminals. Here the honours are the dragons.',
@@ -41,7 +40,7 @@ const NOTES: Partial<Record<YakuId, string>> = {
   shousangen: 'Its two triplets also score Dragon Triplet, 1 han each.',
   tenhou: 'Not after a Kan.',
   chiihou:
-    'By Tsumo only. Any Pon, Chii or Kan before it, by anyone, rules it out. In the app you are always the dealer here, so it cannot come up.',
+    'By Tsumo only. Any Pon, Chii or Kan before it, by anyone, rules it out.',
   suuankou: 'No Pon. A Ron may only complete the pair.',
   ryuuiisou: 'The green tiles are 2, 3, 4, 6 and 8 of bamboo, and the Green dragon.',
   'chuuren-poutou': 'With no Kan.',
@@ -51,8 +50,7 @@ export function FamilyYaku({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Family yaku" next={next} onLeave={onLeave}>
       <p>
-        Junior’s yaku still count. Family adds {ORDINARY.length} more, {YAKUMAN.length} yakuman and the luck
-        yaku.
+        Family mahjong adds further {ORDINARY.length} yaku on top of the list in junior, plus {YAKUMAN.length} yakuman and the luck yaku.
       </p>
 
       <Section title="Yaku">
@@ -61,14 +59,13 @@ export function FamilyYaku({ next, onLeave }: PageProps) {
 
       <Section title="Yakuman">
         <p>
-          <strong>Yakuman</strong> are rare hands of the highest value, {YAKUMAN_HAN} han: a share of{' '}
-          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Other yaku and dora add nothing to them, and two at once
-          are still one share of that size.
+          <strong>Yakuman</strong> are very rare hands of the maximum possible point value, {YAKUMAN_HAN} han: a share of{' '}
+          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Dora or other yaku don't add anything to them.
         </p>
         <YakuList level={family} ids={YAKUMAN} notes={NOTES} open />
       </Section>
 
-      <Section title="Luck yaku">
+      <Section title="Timing yaku">
         <p>These depend on when you win, so any winning hand will do. The two Blessings are yakuman.</p>
         <YakuList level={family} ids={LUCK} notes={NOTES} after={{ haitei: UNDER_THE_RIVER }} hands={false} open />
       </Section>

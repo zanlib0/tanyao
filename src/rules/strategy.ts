@@ -24,16 +24,16 @@ export const SHAPE_ORDER: readonly {
   readonly waits: string;
   readonly why: string;
 }[] = [
-  { name: 'Two-sided', shape: '45s', waits: '36s', why: 'Two numbers finish it: up to 8 tiles.' },
-  {
-    name: 'Two pairs',
-    shape: '55p 88s',
-    waits: '5p8s',
-    why: 'Up to 4 tiles. Either can be the triplet, the other your pair, and Pon takes from anyone.',
-  },
-  { name: 'Gap', shape: '46s', waits: '5s', why: 'Up to 4 tiles. A 3 or a 7 makes it two-sided.' },
-  { name: 'Edge', shape: '12s', waits: '3s', why: 'Up to 4 tiles. A 4 only makes it a gap.' },
-];
+    { name: 'Two-sided', shape: '45s', waits: '36s', why: 'Two numbers finish it: up to 8 tiles.' },
+    {
+      name: 'Two pairs',
+      shape: '55p 88s',
+      waits: '5p8s',
+      why: 'Up to 4 tiles. Either can be the triplet, the other your pair, and you can pon from anyone.',
+    },
+    { name: 'Gap', shape: '46s', waits: '5s', why: 'Up to 4 tiles. A 3 or a 7 upgrades it to a two-sided block.' },
+    { name: 'Edge', shape: '12s', waits: '3s', why: 'Up to 4 tiles. A 4 only upgrades it to a gap block.' },
+  ];
 
 /** Loose tiles, the best to keep first. */
 export const LOOSE_TILES: readonly TileKind[] = ['5m', '2p', '9s', '3z'];
@@ -65,14 +65,6 @@ export const CALL_ADVICE_EXAMPLES = {
 
 /** A player's discards after their Riichi, the sideways one being the Riichi discard. */
 export const THEIR_DISCARDS = { tiles: '9m1z2s4p7z', riichi: 3 } as const;
-
-/** What their discards make safer against a two-sided shape, in one suit. */
-export const SUJI_EXAMPLES: readonly { readonly discarded: string; readonly safer: string }[] = [
-  { discarded: '4p', safer: '17p' },
-  { discarded: '5p', safer: '28p' },
-  { discarded: '6p', safer: '39p' },
-  { discarded: '17p', safer: '4p' },
-];
 
 /** All four copies seen, and the numbers that leaves fewer ways to win on. */
 export const FOUR_SEEN_EXAMPLES: readonly { readonly seen: TileKind; readonly safer: string }[] = [

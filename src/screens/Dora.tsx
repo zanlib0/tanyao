@@ -44,6 +44,10 @@ export function Dora({ next, onLeave }: PageProps) {
           If you win after declaring riichi, turn over the hidden tile under the main dora indicator. It points to the <strong>uradora</strong> (hidden dora) in the same way. Each uradora also adds 1 han.
         </p>
       </Section>
+
+      <Section title="Strategy around dora">
+        <p>Dora is often the source of most value in a hand. It can elevate point values of hands with mediocre yaku into high han values. It's a good idea to note what tile is the dora at the beginning of the hand and play around keeping or accepting the dora in the hand.</p>
+      </Section>
     </GuidePage>
   );
 }

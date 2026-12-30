@@ -18,8 +18,7 @@ export function ScoringHand({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Scoring a hand" className="basics scoring" next={next} onLeave={onLeave}>
       <p>
-        A phone app can score a hand for you at the table, so learning this is optional. Here one winning hand
-        goes through every step.
+        A phone app can score a hand for you at the table, so learning this is optional. Here is an example of the process, you will learn and practice this in more detail in subsequent sections.
       </p>
 
       <Section title="The hand">
@@ -30,7 +29,7 @@ export function ScoringHand({ next, onLeave }: PageProps) {
         </p>
       </Section>
 
-      <Section title="1. Yaku and han">
+      <Section title="Yaku and han">
         <table className="yaku" aria-label="Yaku">
           <tbody>
             {score.yaku.map(({ name, han }) => (
@@ -51,35 +50,32 @@ export function ScoringHand({ next, onLeave }: PageProps) {
         <p>Counting han teaches this.</p>
       </Section>
 
-      <Section title="2. Fu">
+      <Section title="Fu">
         <p>Fu are a second number beside han, for how the hand was built and won. Add up each part:</p>
         <FuTable fu={fu} />
         <ul className="basics__costs">
           <li>Base: where the count starts. Seven Pairs and Pinfu have set totals instead.</li>
           <li>Self-draw: for Tsumo.</li>
-          <li>Concealed triplet: three alike, none taken from a discard. Dragons, like winds, 1s and 9s, count double.</li>
-          <li>Seat wind pair: you are South, and the pair is South.</li>
+          <li>Concealed triplet. A triplet counts for 2, double if concealed, double again if terminal or honour.</li>
+          <li>Valued pair: you are South, and the pair is South. Dragons, seat wind, or prevalent wind is valued.</li>
           <li>Closed wait: only the middle tile, the 5, finishes 4 and 6.</li>
           <li>The sum is rounded up to the next 10.</li>
         </ul>
         <p>
-          From {LIMIT_HAN} han, ignore the fu: the han alone set the share.
+          From {LIMIT_HAN} han, ignore the fu: the han alone is used to score the hand.
         </p>
-        <p>Counting fu teaches this. Fu drill: pieces and Fu drill: hands practise it.</p>
       </Section>
 
-      <Section title="3. One share">
-        <p>The fu and han make one share. Every winning hand gets the two free doublings.</p>
+      <Section title="Share">
+        <p>From fu and han we can calculate the share.</p>
         <ShareSteps steps={steps.slice(0, 3)} label="From fu to one share" />
-        <p>From fu to points teaches this. Points drill practises it.</p>
       </Section>
 
-      <Section title="4. Who pays">
+      <Section title="Payouts">
         <p>By Tsumo, East owes {WORDS[owed.fromEast!]} shares and the others {WORDS[owed.each]} each.</p>
         <ShareSteps steps={steps.slice(3)} label="From one share to payments" />
         <PaymentTable win={paid} paid />
         <p>By Ron, the discarder pays all {byRon}.</p>
-        <p>From fu to points teaches this too, and Points drill practises it.</p>
       </Section>
     </GuidePage>
   );

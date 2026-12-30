@@ -13,14 +13,13 @@ export function PayRules({ example = false }: { example?: boolean }) {
   return (
     <>
       <p>
-        <strong>Tsumo</strong>: East pays two shares and the others one each, four in all. When East wins, each of
-        the three pays two, six in all.
+        <strong>Tsumo</strong>: East pays two shares and the others one share each, four in all. When East wins, each of the three opponents pays two shares, six in all.
       </p>
       <p>
-        <strong>Ron</strong>: the discarder pays all of them, four or six.
-        {!example && ' East pays nothing extra for discarding.'}
+        <strong>Ron</strong>: the discarding player pays four shares. When East wins by ron, the discarding player pays six shares instead.
+        {!example && ' East pays nothing extra for dealing in.'}
       </p>
-      <p>Each payment is rounded up to the next 100. The share itself is not.</p>
+      <p>Each payment (not share) is always rounded up to the next 100.</p>
       {example && (
         <p>
           So from a share of {points(SHARE)}, South gets {points(TSUMO.fromEast!)} from East and{' '}

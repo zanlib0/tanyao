@@ -44,22 +44,19 @@ export function RiichiGame({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="A whole game" next={next} onLeave={onLeave}>
       <p>At a table, one hand leads to the next, and the points carry over.</p>
-      <p>The app scores each hand on its own: no running score, counters or Riichi sticks.</p>
       <p>
-        Each hand also has fu, a second number beside its han for how it was built and won, such as 30. Below 5
-        han, the two together set its share of points.
+        When a hand is won, its value is expressed by han and fu. You should be quite familiar with han by now: you get them by completing yaku. Each hand also has fu, a second number beside its han for how it was built and won. Below 5 han, the two together determine how much a hand is worth.
       </p>
-      <p>A phone app can count fu for you. To learn it, see Hand scoring at the end of the road.</p>
+      <p>A phone app can count fu for you. To learn it, see <a href="/scoring">Hand scoring</a> at the end of the road.</p>
 
       <Section title="Points">
         <p>Everyone starts with {points(STARTING_POINTS)}.</p>
         <PointSticks />
       </Section>
 
-      <Section title="East counts double">
+      <Section title="Payouts">
         <p>
-          As from Baby to Family, a hand gives one share: {amount(fu, 'fu')} and {amount(han, 'han')} make a share
-          of {points(SHARE)}. East, the dealer, counts double, both paying and being paid.
+          Once the hand's fu and han values are determined, they have to be converted into a point share value. For example, {amount(fu, 'fu')} and {amount(han, 'han')} make a share of {points(SHARE)}. East, the dealer, counts for double when paying and being paid.
         </p>
         <PayRules />
       </Section>
@@ -83,9 +80,6 @@ export function RiichiGame({ next, onLeave }: PageProps) {
             ))}
           </tbody>
         </table>
-        <p>
-          In Baby to Family the deal passes after every draw. In Riichi a ready East stays.
-        </p>
         <p>When the deal passes, the player on East’s right is the new East, and every seat wind moves:</p>
         <ul className="basics__costs">
           {SEATS.map((seat) => (
@@ -99,19 +93,21 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Counters">
         <p>
-          Each counter adds {COUNTER_POINTS} to the next win: all from the discarder by Ron, or{' '}
-          {amount(PER_PLAYER, 'from')} each player by Tsumo.
+          Counters (Japanese: "honba") is a point bonus. Each honba counter adds {COUNTER_POINTS} points to a winning hand's score.
         </p>
         <p>
-          East lays a 100-point stick on the table for each. It marks the count and is still East’s. A win by
-          anyone but East clears the counters, once it is paid.
+          The first hand starts with no honba counters. If a hand ends in a draw, or by the dealer winning, a honba counter is added. If a hand ends by a non-dealer winning, the counters are returned to their owner's point pool.</p>
+        <p>To add a counter, the dealer lays a 100-point stick on the table for each. It is only used to mark the count - the points are still in the dealer's point pool.
         </p>
         <FuPaymentDiagram />
+        <p>Note that unlike shares, honba payout is not increased for being a dealer: in the case of tsumo it's split equally, and in the case of ron is paid in full by the player who dealt in.
+        </p>
       </Section>
 
-      <Section title="After a draw">
+      <Section title="Exhaustive draw">
+        <p>When the last tile before the dead wall is drawn and no one has won, the hand ends in an <strong>exhaustive draw</strong>.</p>
         <p>
-          Ready players show their hands. The others keep theirs hidden. As in Junior, the ready players share{' '}
+          Ready players show their hands. The others keep theirs hidden. The ready players share{' '}
           {amount(POOL, 'points')}:
         </p>
         <DrawTable />
@@ -125,79 +121,32 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           {amount(RIICHI_TILES_LEFT, 'tiles')} still to draw in the wall. The dead wall does not count.
         </p>
         <p>
-          If someone Rons your Riichi discard, the Riichi does not count: you pay no stick for it.
+          If someone Rons your Riichi discard, the Riichi is considered to not have occurred, and you keep your riichi stick.
         </p>
         <p>
-          The next winner takes every stick on the table. After a draw they stay there.
+          The next winner takes every riichi stick on the table. After a draw the sticks stay on the table and pass to the next hand.
         </p>
       </Section>
 
-      <Section title="Two winners">
-        <p>If two or three players Ron the same discard, the discarder pays each of them in full.</p>
+      <Section title="Multiple winners">
+        <p>If a player deals in to two or more players (two or more players call ron on the same discarded tile), that player pays each of them in full.</p>
         <p>
-          Counters and Riichi sticks go to only one: the first winner to the discarder’s right. If East is one
-          of the winners, East stays and a
-          counter is added.
+          Counters and Riichi sticks are paid out only to the first winner to the discarder’s right. If East is one
+          of the winners, the game is considered to have been won by a dealer, so the seat winds don't change and a honba counter is added.
         </p>
       </Section>
 
       <Section title="The end of the game">
         <p>
-          A round lasts until each player has been East and lost the deal. A game is{' '}
+          A round lasts until each player has been East and lost the deal. A standard game length is{' '}
           {GAME_ROUNDS.length} rounds: an East round, then a South round.
         </p>
         <p>
-          In the South round the round wind is South. The first dealer is East again, and counters carry on.
+          In the South round the prevalent wind is South. The first dealer is East again, and counters carry on.
         </p>
         <p>
-          The game ends when the deal passes from the fourth East of the South round. While that East stays,
-          play goes on. Most points wins. Sticks left on the table go to nobody.
+          The game ends when the dealer woud pass from the fourth player of the South round. At the end of that hand, whoever has most points wins.
         </p>
-      </Section>
-
-      <Section title="Mistakes">
-        <h3>A wrong win</h3>
-        <p>
-          You say “Ron” or “Tsumo” and cannot win: the hand is not complete, has no yaku, or is furiten for that
-          Ron. The app lets this go. A table does not.
-        </p>
-        <p>
-          You pay the others a mangan, a 5{'\u00a0'}han hand, split as by Tsumo. It is a share of{' '}
-          {points(MANGAN_SHARE)}: {amount(WRONG.other.fromEast!, 'to East')} and {amount(WRONG.other.each, 'to each')}{' '}
-          other player. If you are East, it is {amount(WRONG.east.each, 'to each')}.
-        </p>
-        <p>
-          Deal the hand again, with the same East and counters. Riichi sticks put down in it go back. The same
-          happens if your hand after Riichi turns out not to be ready at a draw.
-        </p>
-        <h3>A wrong call</h3>
-        <p>
-          You say “Pon”, “Chii” or “Kan” and cannot make that group. There is no payment, but you cannot win this
-          hand. Make no more calls and no Riichi. At a draw you are not ready. If you had
-          already declared Riichi, you pay no mangan for that.
-        </p>
-      </Section>
-
-      <Section title="Say aloud">
-        <ul className="basics__costs">
-          <li>“Riichi”, as you discard</li>
-          <li>“Tsumo”, to win on your draw</li>
-          <li>“Ron”, to win on a discard</li>
-          <li>“Pon”, “Chii” or “Kan”, to make a group</li>
-        </ul>
-      </Section>
-
-      <Section title="Good manners">
-        <ul className="basics__costs">
-          <li>For a win or a call, say the word clearly, then show the tiles.</li>
-          <li>Keep the tile you drew apart until you discard.</li>
-          <li>Set your discard down so that all see it at once.</li>
-          <li>Give the others a moment to call before you draw.</li>
-          <li>Draw and discard with one hand.</li>
-          <li>Leave other players’ tiles and sticks alone.</li>
-          <li>Put payments on the table where everyone can see.</li>
-          <li>Do not talk about anyone’s hand during play.</li>
-        </ul>
       </Section>
     </GuidePage>
   );

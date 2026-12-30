@@ -21,12 +21,12 @@ const KAN_STACKS = [1, 2, 3, 4].map((kan) => INDICATOR_STACK + kan);
 
 /** A ready hand after Riichi, and the tile it draws. */
 function AfterRiichi({ example }: { example: keyof typeof RIICHI_KAN_EXAMPLES }) {
-  const { hand, drawn } = RIICHI_KAN_EXAMPLES[example];
+  const { hand, drawn, waits } = RIICHI_KAN_EXAMPLES[example];
   return (
     <>
       <HandRow notation={hand} />
-      <p className="basics__waits">
-        You draw <Tiles notation={drawn} />
+      <p className="basics__inline">
+        You wait for <Tiles notation={waits} />. You draw <Tiles notation={drawn} />.
       </p>
     </>
   );
@@ -36,28 +36,25 @@ function AfterRiichi({ example }: { example: keyof typeof RIICHI_KAN_EXAMPLES })
 export function RiichiKan({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Kan" next={next} onLeave={onLeave}>
-      <p>Riichi adds two kinds of Kan to the closed Kan: open and added.</p>
-      <p>The app has only closed Kan.</p>
+      <p>Riichi mahjong adds two kinds of Kan to the closed Kan: open and added.</p>
+      <p>This app has only closed Kan.</p>
 
       <Section title="Making a Kan">
         <KanDiagram />
         <p>
-          The sideways tile shows who discarded it: first for left, second for across, last for right. An
-          added tile lies just beyond it.
+          The sideways tile shows who discarded it: first for left, second for across, last for right.
         </p>
         <p>
-          Every Kan counts as one triplet. After the replacement tile you may also win or Kan again. No Kan
-          straight after Pon or Chii.
+          Every Kan counts as one triplet. After the replacement tile you may call Kan again, or call a win. You cannot call kan after a pon or a chii.
         </p>
         <p>
-          A closed Kan leaves your hand closed. An open or added Kan is not a concealed triplet, and your hand
-          is open, as after Pon.
+          A hand with a closed kan is considered closed. An open or added Kan is not a concealed triplet, and your hand is open, as after Pon.
         </p>
       </Section>
 
       <Section title="Open Kan">
         <p>
-          Take anyone’s discard when you hold the other three. Like Pon, it is a call: Ron comes first, then
+          Take anyone’s discard when you have the other three in your hand. Like Pon, it is a call: Ron comes first, then
           Pon or Kan, then Chii. You cannot call it after Riichi, or on the last discard.
         </p>
       </Section>
@@ -65,25 +62,26 @@ export function RiichiKan({ next, onLeave }: PageProps) {
       <Section title="Added Kan">
         <p>
           On your turn, after you draw, add the fourth tile to your own Pon. It may be the tile you just drew
-          or one you kept, but never a discard.
+          or one you kept.
         </p>
       </Section>
 
       <Section title="At the dead wall">
         <p>
-          Replacement tiles come from the end at the break: the top tile of stack 1, then the one under it,
-          then stack 2 the same way.
+          Replacement tiles are taken from the end of the wall at the break: the top tile of the first stack, then the one after it, then the second stack, and the last tile before the dora indicator. At most four kans can be called in a hand.
         </p>
         <p>
-          Each Kan turns up the top tile of the next stack: {KAN_STACKS[0]}, then{' '}
+          Each Kan reveals the top tile of another stack: {KAN_STACKS[0]}, then{' '}
           {KAN_STACKS.slice(1, -1).join(', ')} and {KAN_STACKS.at(-1)}. The tile under each is another uradora
           indicator.
         </p>
-        <p>The dead wall stays at 14 tiles, so each Kan leaves one draw fewer.</p>
-        <h3>When to turn it up</h3>
-        <p>Closed Kan: at once.</p>
+        <p>The dead wall must always be 14 tiles, so each Kan leaves one draw fewer.</p>
+      </Section>
+
+      <Section title="When to reveal dora">
+        <p>Closed Kan: immediately after the call.</p>
         <p>
-          Open or added Kan: after your discard. If you win on the replacement tile, or Kan again first, turn
+          Open or added Kan: after your discard. If you win on the replacement tile, turn
           it up then.
         </p>
       </Section>
@@ -101,23 +99,23 @@ export function RiichiKan({ next, onLeave }: PageProps) {
           Waits <Tiles notation={ROB_WAITS} />
         </p>
         <p>
-          It is a Ron: they pay it all, and furiten rules it out. If you let it go, you are furiten as if you
-          had passed up a discard.
+          You can (and should) call ron. If you don't, it counts as a furiten.
         </p>
-        <p>Their Kan is not made, so it turns up no indicator. A closed Kan cannot be robbed.</p>
-        <p>The app does not score it.</p>
+        <p>The Kan is not considered finished, so another dora indicator is not revealed. A closed Kan cannot be robbed.</p>
       </Section>
 
-      <Section title="After Riichi">
+      <Section title="Kan after Riichi">
         <p>
-          No open or added Kan. A closed Kan only with the tile you just drew, and only if your waits stay the
-          same.
+          You cannot call an open kan after calling riichi. A closed Kan can only be called with the tile you just drew, and only if the waits are unchanged.
         </p>
         <h3>You may</h3>
         <AfterRiichi example="allowed" />
+        <p>Your waits don't change, so you can call kan.</p>
         <h3>You may not</h3>
         <AfterRiichi example="refused" />
-        <p>It would change your waits.</p>
+        <p className="basics__inline">
+          It would change your waits to <Tiles notation="4m" />, so you cannot kan.
+        </p>
       </Section>
 
       <Section title="Four at most">

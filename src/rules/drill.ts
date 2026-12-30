@@ -52,7 +52,9 @@ export const DRILL_SETS = {
   },
   winds: {
     name: 'Winds',
-    notes: [],
+    notes: [
+      'Tiles representing cardinal directions are usually called "winds," they\'re usually printed in blue or black.'
+    ],
     tiles: [
       { kind: '1z', meaning: 'East', mnemonic: 'Three prongs at the bottom: an E on its side.' },
       { kind: '2z', meaning: 'South', mnemonic: 'The other one: not an E, W or N.' },

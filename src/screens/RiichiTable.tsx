@@ -28,7 +28,7 @@ const DEAD_TILES = DEAD_WALL_STACKS * STACK_TILES;
 export function RiichiTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Riichi" next={next} onLeave={onLeave}>
-      <p>Riichi is Family with the winds, a wall, two more kinds of Kan, more yaku and finer scoring.</p>
+      <p>Riichi is the full mahjong ruleset, building on family mahjong and adding the winds, a wall, two more kinds of Kan, more yaku and finer scoring.</p>
       <p>The app builds no wall.</p>
 
       <Section title="Winds">
@@ -41,22 +41,23 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           ))}
         </ul>
         <p>
-          Play with {TILES} tiles: add the winds, four of each. Like dragons, they make triplets and pairs,
-          never sequences.
+          Play with {TILES} tiles: add the winds, four of each. Like dragons, they don't make up sequences - only triplets or pairs.
         </p>
         <p>
-          Winds and dragons are the <strong>honours</strong>. All Simples has neither, and wherever another
-          yaku takes a dragon as an honour, a wind does too.
+          Winds and dragons together are called <strong>honours</strong>. They cannot be a part of an All Simples yaku.
         </p>
-        <h3>Seat wind and round wind</h3>
+      </Section>
+
+      <Section title="Seat and round winds">
         <p>
-          Your seat has a wind, your <strong>seat wind</strong>. The whole table shares the{' '}
-          <strong>round wind</strong>, East when a game starts.
+          In each hand everyone is assigned a <strong>seat wind</strong> - the dealer is East, the player on the right of the dealer is South, the player across is West, and the last one is North. The whole table shares the <strong>prevalent wind</strong>.
         </p>
+        <p>A standard game length of riichi mahjong ("South game" or hanchan) is two rounds. During the first round the prevalent wind is East. When each player had their turn being dealer and lost it, the prevalent wind becomes South, and another round is played. When the fourth player is dealer during a South round, that's called <strong>all last</strong>. After all last, the game ends.</p>
+        <p>Sometimes a shorter game ("East game") is played - in that case, the dealer only goes around the table once and the prevalent wind is always East.</p>
         <p>In the app you get a seat each hand, and the round wind is always East.</p>
+        <p>Wind that is neither your seat wind nor the prevalent wind is called a <strong>guest wind</strong>.</p>
         <p>
-          A triplet or Kan of either is a yaku worth {YAKU_RULES['yakuhai-seat-wind']!.han} han. A wind that
-          is both counts twice. Any other wind is not a yaku.
+          A triplet or Kan of either the seat wind or the prevalent wind is a yaku worth {YAKU_RULES['yakuhai-seat-wind']!.han} han. A wind that is both counts twice. A triplet or kan of a guest wind is not a yaku.
         </p>
         <p>In an East round:</p>
         <ul className="wind-examples">
@@ -75,21 +76,22 @@ export function RiichiTable({ next, onLeave }: PageProps) {
             }),
           )}
         </ul>
-        <h3>Wind dora</h3>
+      </Section>
+      <Section title="Wind order">
+        <p>For the purposes of dora indicators, wind tiles are arranged in the seating order: east, south, west, north, and back to east.</p>
         <div className="wind-dora">
           <DoraOrder label="Winds" first={WIND_TILES.east} />
-          <p>East, South, West, North, then East again. Press any wind to try it.</p>
+          <p>Press any wind to try it.</p>
         </div>
       </Section>
 
       <Section title="Seats">
         <p>
           Sit round the table. One player rolls two dice and counts that many players to the right, starting
-          with themselves. Whoever is reached is the first dealer.
+          with themselves. Whoever the count lands on is the first dealer.
         </p>
         <p>
-          The dealer is <strong>East</strong>. South sits on East’s right, West opposite, North on East’s
-          left.
+          As mentioned before, the dealer is <strong>East</strong>. South sits on East’s right, West opposite, North on East’s left.
         </p>
         <ul className="seats" aria-label="Seats from above">
           {SEATS.map((seat) => (
@@ -104,52 +106,54 @@ export function RiichiTable({ next, onLeave }: PageProps) {
             </svg>
           </li>
         </ul>
-        <p>This is not how a compass runs: on a map, East, South, West and North go clockwise.</p>
-        <p>Turns pass the same way, to the right.</p>
+        <p>(Note that somewhat confusingly, this is not the way cardinal directions appear on a compass.)</p>
+        <p>As before, turn order always passes to the right.</p>
       </Section>
 
       <Section title="The wall">
         <p>
-          Shuffle the tiles face down. Each player builds a row of {SIDE_STACKS} stacks, {STACK_TILES} tiles
-          high, and pushes it forward so that the four rows make a square: {TILES} tiles.
+          Before, we made no requirements as to how the tiles to be drawn are laid out. However, in riichi mahjong, customarily the tiles to draw are arranged in walls. This is done to prevent cheating, as well as to give everyone a predictable draw order.
+        </p>
+        <p>
+          To arrange the walls, first shuffle the tiles face down. Each player builds a row of {SIDE_STACKS} stacks, {STACK_TILES} tiles
+          high, and pushes it forward so that the four rows make a square: {TILES} tiles. Then:
         </p>
         <WallDiagram />
       </Section>
 
       <Section title="The dead wall">
         <p>
-          The <strong>dead wall</strong> is always {DEAD_TILES} tiles, round a corner if the side runs out.
-          They are never drawn in turn.
+          The <strong>dead wall</strong> is always {DEAD_TILES} tiles, going around a corner if the side runs out.
+          They are never drawn during a normal turn order.
         </p>
         <p>
           After the deal, turn up the top tile of the third stack, counting from the break: the dora
           indicator. The uradora indicator is the tile under it. This replaces the stack you set aside for
           dora. Kans draw their replacement tiles from here.
         </p>
+        <p>
+          The dead wall exists to provide some unpredictability to the game: without it, you could always be sure that four copies of a tile are in the draw pool.
+        </p>
       </Section>
 
       <Section title="The deal">
         <p>
-          From the break, tiles leave the wall clockwise, the opposite way to the turns, and the top tile of
-          a stack before the bottom one.
+          From the break, tiles are drawn from the wall clockwise (unlike the turn order, which goes counterclockwise). The top tile of a stack is drawn before the bottom one.
         </p>
         <p>
-          East has {riichi.handSize + 1} tiles and starts by discarding, without a draw. Everyone else has{' '}
-          {riichi.handSize}.
+          East has {riichi.handSize + 1} tiles and starts by discarding, without a draw. Everyone else starts with {riichi.handSize} tiles.
         </p>
         <p>
-          South draws next, from where the deal stopped. If nobody has won when only the dead wall is left, the
-          hand is a draw.
+          If all tiles are drawn and only the dead wall is left, the hand is a draw.
         </p>
       </Section>
 
       <Section title="Red fives">
         <p>
-          Many sets have <strong>red fives</strong>: one five in each suit is red. If you use them, each
-          takes the place of an ordinary five.
+          Riichi mahjong tile sets typically include a set of <strong>red fives</strong>: one five in each suit is replaced with the red variant.
         </p>
-        <p>Each red five in your winning hand is worth 1 han, like a dora. It is not a yaku.</p>
-        <p>The app does not have them.</p>
+        <p>Each red five in your winning hand is worth 1 han, like a dora. Also like a dora, it is not considered a yaku - a hand with a red five and no other yaku cannot call ron or tsumo.</p>
+        <p>Red fives do not appear in this app.</p>
       </Section>
     </GuidePage>
   );

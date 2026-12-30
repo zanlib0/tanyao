@@ -71,8 +71,8 @@ export const ROB_KAN_EXAMPLE = {
 
 /** Ready hands after Riichi, each drawing the fourth of a tile it holds three of. */
 export const RIICHI_KAN_EXAMPLES = {
-  allowed: { hand: '222m 456p 789s 34s 55p', drawn: '2m' },
-  refused: { hand: '3334m 567p 789s 222z', drawn: '3m' },
+  allowed: { hand: '222m 456p 789s 34s 55p', waits: '25s', drawn: '2m' },
+  refused: { hand: '3334m 567p 789s 222z', waits: '245m', drawn: '3m' },
 } as const;
 
 /** What the players who are not ready pay, all together, to those who are. */

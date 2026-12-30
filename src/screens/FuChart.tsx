@@ -74,21 +74,24 @@ function Chart() {
   return (
     <ol className="fu-chart">
       <Look name="Win">
-        <Ask yes={worth(selfDraw)}>Tsumo?</Ask>
-        <p className="fu-look__no">Ron is 0.</p>
+        <Ask yes={worth(0)}>Pinfu tsumo or ron?</Ask>
+        <Down />
+        <Ask yes={worth(selfDraw)}>Non-pinfu tsumo?</Ask>
       </Look>
       <Look name="Wait">
-        <Ask yes={worth(wait)}>Closed, edge or pair wait?</Ask>
-        <p className="fu-look__no">Two-sided or two-pair is 0.</p>
+        <Ask yes={worth(0)}>Two-sided or two-pair wait?</Ask>
+        <Down />
+        <Ask yes={worth(wait)}>Closed, edge or single pair wait?</Ask>
       </Look>
       <Look name="Pair">
-        <Ask yes={worth(pair.one)}>Dragons, your seat wind or the round wind?</Ask>
-        <p className="fu-look__no">Anything else is 0.</p>
+        <Ask yes={worth(pair.both)}>Wind that is both seat and prevalent</Ask>
+        <Down />
+        <Ask yes={worth(pair.one)}>Dragon, seat wind or prevalent wind?</Ask>
       </Look>
       <Look name="Triplets">
         <div className="fu-nested">
           <p>
-            Start at <b>{triplet.start}</b>
+            For each triplet, start at <b>{triplet.start}</b>
           </p>
           {triplets.map(({ ask, yes, by }) => (
             <Fragment key={ask}>
@@ -105,10 +108,10 @@ function Chart() {
             </Fragment>
           ))}
         </div>
-        <p className="fu-look__no">Kan = 4 tiles = 4 times the score.</p>
+        <p className="fu-look__no">Common pitfalls: Kan = 4 tiles = 4 times the score. <Initial>Terminals</Initial> only score for <Initial>Triplets</Initial>, not pairs. Triplet completed by ron counts as open, even in a closed hand.</p>
       </Look>
       <li className="fu-look">
-        <h3>Round up</h3>
+        <h3>Round up to 10</h3>
         <p>
           Five fingers is {FU_PER_FINGER * FINGERS_PER_STEP} fu, and you always round up. So every hand you start
           counting on adds {step}:
@@ -139,7 +142,7 @@ function Chart() {
 /** What Pinfu needs, and what to look for where a hand lacks it. */
 const CHECKLIST = [
   ['All sequences', 'Triplets and kans'],
-  ['A worthless pair', 'A value pair'],
+  ['A worthless pair', 'A valued pair'],
   ['A two-sided wait', 'A closed, edge or pair wait'],
 ] as const;
 
@@ -206,8 +209,7 @@ export function FuChart() {
       <section>
         <h2>Pinfu is the checklist</h2>
         <p>
-          Pinfu is the “no fu” hand, so its requirements are a list of everything that earns fu. Each way a hand fails
-          pinfu is a place to look:
+          At this point you should be familiar with the Pinfu yaku. Pinfu is the “no fu” hand, so its requirements are a checklist of everything that earns fu. Each way a hand fails pinfu is a place to look:
         </p>
         <Checklist />
         <p>Add how you won, and you have a scan order:</p>
@@ -237,20 +239,13 @@ export function FuChart() {
         <h2>The exceptions</h2>
         <ul className="fu-exceptions">
           <li>
-            <b>Pinfu tsumo:</b> {exceptions.pinfuTsumo} fu. The tsumo finger is waived, so the hand stays “no fu”.
+            <b>Seven Pairs</b> is <strong>always</strong> {sevenPairs}. Don't count anything.
           </li>
           <li>
-            <b>Open ron with zero fingers:</b> {exceptions.openRon} fu. It looks like pinfu, but open hands can't have
-            pinfu, so it gets bumped up instead.
+            <b>Pinfu tsumo:</b> {exceptions.pinfuTsumo} fu. The tsumo finger is waived, instead replaced by 1 han from the yaku, so the hand stays “no fu”.
           </li>
           <li>
-            <b>Chiitoitsu:</b> always {sevenPairs}. Don't count anything.
-          </li>
-          <li>
-            <b>Triplet completed by ron:</b> counts as open, even in a closed hand.
-          </li>
-          <li>
-            <b>Pair of both your seat wind and the round wind:</b> {pair.both} fingers.
+            <b>Open ron with zero fingers:</b> {exceptions.openRon} fu. This is a so-called "open pinfu" hand, which is not a yaku, but it gets +2 fu that is rounded up to 30.
           </li>
         </ul>
       </section>

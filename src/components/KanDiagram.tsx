@@ -26,8 +26,8 @@ function words(kan: KanKind, from: Opponent, step: KanStep): string {
   switch (step) {
     case 'ready':
       return {
-        closed: 'You draw the fourth.',
-        open: `${SOURCES[from]} discards the fourth.`,
+        closed: 'You have a triplet in your hand and draw the fourth tile.',
+        open: `You have a triplet in your hand and ${SOURCES[from]} discards the fourth tile.`,
         added: `You have a Pon from ${from === 'across' ? '' : 'the '}${from}, and draw the fourth.`,
       }[kan];
     case 'made': {
@@ -35,11 +35,11 @@ function words(kan: KanKind, from: Opponent, step: KanStep): string {
       return `Say “Kan” and ${how}. ${HAND[kanHand(kan)]}`;
     }
     case 'replacement':
-      return 'Draw a replacement tile from the dead wall. The last tile of the wall joins the dead wall.';
+      return 'Draw a replacement tile from the dead wall. The last tile of the wall is moved to the dead wall.';
     case 'discarded':
-      return 'Discard.';
+      return 'Discard another tile.';
     case 'indicator':
-      return `Turn up a new dora indicator${kan === 'closed' ? ' at once' : ''}.`;
+      return `Turn up a new dora indicator${kan === 'closed' ? ' before drawing' : ''}.`;
   }
 }
 

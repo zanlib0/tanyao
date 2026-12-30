@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { CalledGroup } from '../components/CalledGroup';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import {
@@ -16,7 +15,6 @@ import {
   PUSH_EXAMPLE,
   SHAPE_ORDER,
   SIX_BLOCKS_EXAMPLE,
-  SUJI_EXAMPLES,
   THEIR_DISCARDS,
   type TileKind,
   usefulCount,
@@ -56,29 +54,21 @@ function AfterPon({ concealed, called, own }: { concealed: string; called: TileK
   );
 }
 
-function Warning({ children }: { children: ReactNode }) {
-  return (
-    <p>
-      <strong>Only safer:</strong> {children}
-    </p>
-  );
-}
-
 /** A few ideas beyond tile efficiency, for once the rules are known. */
 export function Strategy({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Strategy" next={next} onLeave={onLeave}>
-      <p>This page is extra. Tile efficiency is the only strategy you need.</p>
+      <p>This page is extra - it will be useful to you once you master basic tile efficiency.</p>
 
       <Section title="Building a hand">
-        <h3>Five blocks</h3>
+        <h3>The five blocks method</h3>
         <p>
           Four groups and a pair are five <strong>blocks</strong>. A block is a group, a pair, or two tiles
-          that can become a group.
+          that can potentially become a group.
         </p>
         <HandRow notation={SIX_BLOCKS_EXAMPLE} />
-        <p>That is six. Let the weakest go: here the edge, 89.</p>
-        <p>Use the room to improve a weak block. Add a 7 to this gap and a 5 or an 8 finishes it.</p>
+        <p>An example of a hand with six blocks. Note that the weakest block is the 89 - it should be prioritised for discard.</p>
+        <p>Use the room to improve a weak block. For example, this gap block can become a sequence when you draw a 5, or a two-sided wait when you draw an 8.</p>
         <Leads from={BETTER_BLOCK_EXAMPLE.before} meaning="becomes" to={BETTER_BLOCK_EXAMPLE.after} />
 
         <h3>Shapes to keep</h3>
@@ -126,6 +116,7 @@ export function Strategy({ next, onLeave }: PageProps) {
             <HandRow notation={hand} />
           </div>
         ))}
+        <p>Starting from four pairs and no other interesting blocks you should consider Seven Pairs.</p>
       </Section>
 
       <Section title="Riichi">
@@ -135,11 +126,14 @@ export function Strategy({ next, onLeave }: PageProps) {
         <p className="basics__waits">
           Waits <Tiles notation={DECLARE_WAITS} />
         </p>
+        <p>
+          Calling riichi will typically make other players at the table play more defensively - if your hand already has a yaku, and you only need a small amount of points to win (usually during all last) you might consider keeping quiet about having a closed ready hand. This tactic is called silent tenpai, or<strong>damaten</strong>.
+        </p>
       </Section>
 
       <Section title="Calling">
         <p>Call when it makes your hand fast or valuable, not when it stays slow and cheap.</p>
-        <p>Know your yaku first: an open hand needs one to win, and has no Riichi.</p>
+        <p>Know your yaku first: with a closed hand you always have riichi, with an open one you need something more.</p>
         <h3>Call</h3>
         <AfterPon {...CALL_ADVICE_EXAMPLES.fast} />
         <p>After this Pon you are ready, with a yaku.</p>
@@ -165,15 +159,7 @@ export function Strategy({ next, onLeave }: PageProps) {
           A two-sided shape waits on two numbers three apart: 23 waits on 1 and 4. So their 4 makes 1 and 7 of
           that suit safer. This is <strong>suji</strong>.
         </p>
-        <ul>
-          {SUJI_EXAMPLES.map(({ discarded, safer }) => (
-            <li key={discarded}>
-              <Leads from={discarded} meaning="makes safer" to={safer} />
-            </li>
-          ))}
-        </ul>
-        <p>A 4, 5 or 6 needs both: the tiles three below and three above.</p>
-        <Warning>a gap, an edge, a pair or a single tile can still win on them.</Warning>
+        <p>Note that suji does not guarantee safety, but many experienced players will try to go for most likely waits, meaning two-sided ones.</p>
 
         <h3>All four seen</h3>
         <p>
@@ -188,12 +174,12 @@ export function Strategy({ next, onLeave }: PageProps) {
             </li>
           ))}
         </ul>
-        <Warning>a pair or a single tile can still win on them.</Warning>
+        <p>Note that, like with suji, this does not guarantee safety: an opponent might still be waiting for a pair or a single tile.</p>
       </Section>
 
       <Section title="Push or fold">
         <p>
-          <strong>Push</strong>, playing on to win, when your hand is fast or valuable. Otherwise{' '}
+          <strong>Push</strong>, meaning play to win, when your hand is fast or valuable. Otherwise{' '}
           <strong>fold</strong>: give up this hand and discard your safest tiles.
         </p>
         <h3>Push</h3>
