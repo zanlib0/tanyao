@@ -3,7 +3,7 @@
  * but for the rule for triplets and Kans, which the tests hold to it.
  */
 import type { StandardReading } from './analysis';
-import { basePoints, countFu, LIMITS } from './fu';
+import { countFu } from './fu';
 import { fuOfPiece, type FuPiece } from './fuDrill';
 import { ROUND_WIND } from './levels';
 import { parseTiles } from './notation';
@@ -14,7 +14,7 @@ export const FU_PER_FINGER = 2;
 const STEP = 10;
 export const FINGERS_PER_STEP = STEP / FU_PER_FINGER;
 
-export const fingersOf = (piece: FuPiece) => fuOfPiece(piece).fu / FU_PER_FINGER;
+const fingersOf = (piece: FuPiece) => fuOfPiece(piece).fu / FU_PER_FINGER;
 
 /** The fingers of a triplet or Kan: `start`, multiplied by each of the others that fits. */
 export const TRIPLET_RULE = { start: 1, concealed: 2, outside: 2, kan: 4 } as const;
@@ -57,27 +57,7 @@ const bare = (selfDrawn: boolean, how: { pinfu?: boolean; open?: boolean }) =>
 const [base, selfDraw] = example(true).lines;
 const [, closedRon] = example(false).lines;
 
-const triplet = (tiles: string, winning?: TileKind): FuPiece => ({
-  type: 'triplet',
-  tiles: parseTiles(tiles),
-  won: 'ron',
-  winning,
-});
-const kan = (tiles: string): FuPiece => ({ type: 'kan', tiles: parseTiles(tiles) });
-const called = (piece: FuPiece): FuPiece => ({ ...piece, open: true });
-
-/** A piece for each explanation on the chart. */
-export const CHART_PIECES = {
-  open: called({ type: 'triplet', tiles: parseTiles('555p') }),
-  concealed: triplet('555p'),
-  outside: triplet('999p'),
-  kan: kan('9999p'),
-  dragons: { type: 'pair', tiles: parseTiles('77z'), seat: 'south' },
-  bothWinds: { type: 'pair', tiles: parseTiles('11z'), seat: ROUND_WIND },
-  middle: { type: 'wait', tiles: parseTiles('46p'), winning: '5p' },
-  edge: { type: 'wait', tiles: parseTiles('12s'), winning: '3s' },
-  single: { type: 'wait', tiles: parseTiles('8m'), winning: '8m' },
-} as const satisfies Record<string, FuPiece>;
+const pairOf = (tiles: string): FuPiece => ({ type: 'pair', tiles: parseTiles(tiles), seat: ROUND_WIND });
 
 /** Every amount on the chart. */
 export const FU_CHART = {
@@ -93,21 +73,13 @@ export const FU_CHART = {
   step: STEP,
   /** The fingers of triplets and Kans. */
   triplet: TRIPLET_RULE,
-  pair: { one: fingersOf(CHART_PIECES.dragons), both: fingersOf(CHART_PIECES.bothWinds) },
-  wait: fingersOf(CHART_PIECES.middle),
+  pair: { one: fingersOf(pairOf('77z')), both: fingersOf(pairOf('11z')) },
+  wait: fingersOf({ type: 'wait', tiles: parseTiles('46p'), winning: '5p' }),
   selfDraw: selfDraw!.fu / FU_PER_FINGER,
 } as const;
 
 /** The end of the chart: the hands started counting on, each worth ten. */
 export const stepsFor = (fingers: number) => Math.ceil(fingers / FINGERS_PER_STEP);
-
-const limitHan = LIMITS.find(({ limit }) => limit === 'mangan')!.han;
-
-/** When to stop counting: from `limitHan` fu change nothing, and one han below it from `fu`. */
-export const FU_STOPS = {
-  limitHan,
-  fu: [20, 30, 40, 50, 60, 70].find((fu) => basePoints(fu, limitHan - 1, 0).limit)!,
-} as const;
 
 /** The example's tiles as they were held, won by self-draw on the pair. */
 const EXAMPLE_TRIPLET: FuPiece = { type: 'triplet', tiles: parseTiles(EXAMPLE_GROUPS[0]), won: 'self-draw' };

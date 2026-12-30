@@ -44,387 +44,165 @@
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * The flowchart. Its spine is in the first column, with the hands that end early in
- * the last. The two starts are under the outer columns, or share the spine where it is wide.
- */
+/* The flowchart: the places to look, one under another, each with an arrow to the next. */
 .fu-chart {
-  --across: 2.75rem;
-  --down: 1.75rem;
-  --between: var(--across);
-  /* From the left: the spine, and the middles of the two starts. */
-  --left: calc((100% - var(--between)) / 4);
-  --right: calc(100% - var(--left));
-  --spine: var(--left);
   --line: var(--mist);
 
+  display: grid;
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0;
+  line-height: 1.35;
+  list-style: none;
+}
+
+.fu-look {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr var(--across) 1fr;
-  align-items: center;
-  margin-top: var(--space-2);
-  line-height: 1.35;
-}
-
-.fu-chart > :is(.fu-raise, .fu-way--split, .fu-starts, .fu-way--join, .fu-last) {
-  grid-column: 1 / -1;
-}
-
-.fu-chart > :is(.fu-ask, .fu-way--down) {
-  grid-column: 1;
-}
-
-@container (min-width: 28rem) {
-  .fu-chart {
-    --between: var(--space-3);
-    --across: 2.25rem;
-    --spine: 50%;
-
-    grid-template-columns: 19rem var(--across) 1fr;
-  }
-
-  .fu-chart > :is(.fu-raise, .fu-way--split, .fu-starts, .fu-way--join, .fu-last) {
-    grid-column: 1;
-  }
-}
-
-/* A question is round, a step is square, and a hand that ends early is outlined in brass. */
-.fu-ask,
-.fu-end,
-.fu-box {
+  gap: var(--space-2);
+  padding: var(--space-3);
   border: 1px solid var(--line);
-  text-align: center;
-}
-
-/* As high as what is beside it, so that the lines above and below reach it. */
-.fu-ask {
-  display: grid;
-  align-self: stretch;
-  place-content: center;
-  padding: var(--space-3) var(--space-2);
-  border-radius: 99rem;
-}
-
-.fu-end,
-.fu-box {
-  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius);
-}
-
-.fu-end {
-  padding-inline: var(--space-2);
-  border: 2px solid var(--accent);
-}
-
-.fu-box {
   background: rgb(243 236 217 / 0.06);
 }
 
-.fu-raise {
-  padding: 0;
-  text-align: left;
-}
-
-.fu-raise__title {
-  padding: var(--space-2) var(--space-3);
-}
-
-.fu-raise__part {
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--hairline);
-}
-
-/* The whole step answers to the button in it. */
-.fu-step {
-  position: relative;
-}
-
-.fu-step__name {
-  display: inline-flex;
-  gap: var(--space-2);
-  align-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
+.fu-look h3 {
+  margin: 0;
   font: inherit;
-  text-align: left;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
-.fu-step__name::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  touch-action: manipulation;
-}
-
-.fu-step__name:focus-visible {
-  outline: none;
-}
-
-.fu-step:has(:focus-visible),
-.fu-step[data-open] {
-  outline: 2px solid var(--accent);
-  outline-offset: -1px;
-}
-
-.fu-step[data-open] {
-  background: rgb(243 236 217 / 0.12);
-}
-
-.fu-why {
-  flex: none;
-  width: 1.25rem;
-  height: 1.25rem;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  vertical-align: -0.3em;
-}
-
-.fu-step[data-open] .fu-why circle {
-  fill: rgb(233 178 101 / 0.25);
-}
-
-.fu-amount {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: 1px 0;
+.fu-look__no {
   color: var(--mist);
 }
 
-/* The triplets' own chart, smaller, inside its step. */
-.fu-nested {
-  --down: 1.125rem;
-
+/* A question is round, and its yes points at what it is worth. */
+.fu-ask {
   display: grid;
-  grid-template-columns: 1fr 2.75rem 2.5rem;
+  grid-template-columns: 1fr 2.5rem var(--worth, 4.5rem);
   align-items: center;
-  margin-top: var(--space-2);
 }
 
-.fu-nested :is(.fu-ask, .fu-way--down, .fu-nested__start) {
-  grid-column: 1;
-}
-
-.fu-nested .fu-ask {
-  padding: var(--space-1) var(--space-2);
-}
-
-.fu-nested__start,
-.fu-nested__by {
+.fu-ask__question,
+.fu-ask__worth {
+  border: 1px solid var(--line);
   text-align: center;
 }
 
-.fu-nested__by {
-  padding: var(--space-1) 0;
-  border: 1px solid var(--line);
+.fu-ask__question {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 1.5rem;
+}
+
+.fu-ask__worth {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2) 0;
+  border-color: var(--accent);
   border-radius: var(--radius);
 }
 
-/* The lines between steps, each with an arrowhead where it ends. */
-.fu-way {
+.fu-ask__yes {
   position: relative;
   align-self: stretch;
+  display: grid;
+  place-content: center;
+  padding-bottom: 1.6em;
   color: var(--mist);
 }
 
-.fu-way::before,
-.fu-way::after,
-.fu-way--join > span::before {
-  content: '';
-  position: absolute;
-  border: 0 solid var(--line);
+.fu-nested {
+  --worth: 8.5rem;
+
+  display: grid;
 }
 
-.fu-way--down {
-  height: var(--down);
-}
-
-.fu-way--down::before {
-  top: 0;
-  bottom: 1px;
-  left: 50%;
-  border-left-width: 2px;
-  transform: translateX(-50%);
-}
-
-.fu-way--down > span {
-  position: absolute;
-  top: 50%;
-  left: calc(50% + var(--space-3));
-  transform: translateY(-50%);
-}
-
-.fu-way--across::before {
-  top: 50%;
-  right: 1px;
-  left: 0;
-  border-top-width: 2px;
-  transform: translateY(-50%);
-}
-
-.fu-way--across > span {
-  position: absolute;
-  right: 0;
-  bottom: calc(50% + 2px);
-  left: 0;
+/* The first column's width, to stand over the middle of the questions. */
+.fu-nested > :is(p, .fu-down) {
+  width: calc(100% - 2.5rem - var(--worth));
   text-align: center;
 }
 
-/* Arrowheads: a corner turned to point the way. */
-.fu-way--down::after,
-.fu-way--across::after {
+/* Lines, and arrowheads: a corner turned to point the way. */
+.fu-down {
+  position: relative;
+  height: 1.25rem;
+}
+
+.fu-look + .fu-look::before,
+.fu-down::before,
+.fu-ask__yes::before {
+  content: '';
+  position: absolute;
+  background: var(--line);
+}
+
+.fu-look + .fu-look::after,
+.fu-down::after,
+.fu-ask__yes::after {
+  content: '';
+  position: absolute;
   width: 9px;
   height: 9px;
+  border: solid var(--line);
   border-width: 0 2px 2px 0;
 }
 
-.fu-way--down::after {
+.fu-look + .fu-look::before {
+  bottom: calc(100% + 2px);
+  left: calc(50% - 1px);
+  width: 2px;
+  height: calc(1.75rem - 3px);
+}
+
+.fu-look + .fu-look::after {
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.fu-down::before {
+  top: 0;
+  bottom: 1px;
+  left: calc(50% - 1px);
+  width: 2px;
+}
+
+.fu-down::after {
   bottom: 2px;
   left: 50%;
   transform: translateX(-50%) rotate(45deg);
 }
 
-.fu-way--across::after {
+.fu-ask__yes::before {
+  top: calc(50% - 1px);
+  right: 1px;
+  left: 0;
+  height: 2px;
+}
+
+.fu-ask__yes::after {
   top: 50%;
   right: 2px;
   transform: translateY(-50%) rotate(-45deg);
 }
 
-/* One line becomes two, then two become one. */
-.fu-way--split {
-  height: 2.75rem;
-}
-
-.fu-way--split::before {
-  top: 0;
-  left: var(--spine);
-  height: 1.75rem;
-  border-left-width: 2px;
-  transform: translateX(-50%);
-}
-
-.fu-way--split > span {
-  position: absolute;
-  top: 1px;
-  left: calc(var(--spine) + var(--space-3));
-}
-
-.fu-way--split::after,
-.fu-way--join::before {
-  right: calc(100% - var(--right) - 1px);
-  left: calc(var(--left) - 1px);
-}
-
-.fu-way--split::after {
-  top: 1.625rem;
-  bottom: 1px;
-  border-width: 2px 2px 0;
-}
-
-.fu-way--join {
-  height: 2rem;
-}
-
-.fu-way--join::before {
-  top: 0;
-  height: 0.75rem;
-  border-width: 0 2px 2px;
-}
-
-.fu-way--join::after {
-  top: 0.625rem;
-  bottom: 1px;
-  left: var(--spine);
-  border-left-width: 2px;
-  transform: translateX(-50%);
-}
-
-.fu-starts {
+/* Two amounts, side by side. */
+.fu-pair-of {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: var(--between);
-}
-
-.fu-start {
-  position: relative;
-  padding-inline: var(--space-1);
-}
-
-.fu-start::before,
-.fu-way--join > span::before {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  left: var(--spine);
-  width: 9px;
-  height: 9px;
-  border: solid var(--line);
-  border-width: 0 2px 2px 0;
-  transform: translateX(-50%) rotate(45deg);
-}
-
-.fu-start::before {
-  bottom: calc(100% + 3px);
-  left: 50%;
-}
-
-/* What a step explains, laid over the chart. It goes under the pinned bar, never over it. */
-.fu-explanation {
-  --tile-width: 1.25rem;
-
-  position: absolute;
-  z-index: 5;
-  display: grid;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  overflow-y: auto;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--tooltip);
-  box-shadow: var(--shadow-float);
-  line-height: 1.3;
-}
-
-/* The mouse passes through to the steps under it. */
-.fu-explanation[data-by='mouse'] {
-  pointer-events: none;
-}
-
-.fu-reasons {
-  display: grid;
-  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.fu-reasons li {
-  display: grid;
-  grid-template-columns: calc(1.25rem * 3.3 + 2px) 1fr;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-/* A Kan is no wider than a triplet with its last tile apart. */
-.fu-reasons li:has(.group > :nth-child(4)) {
-  --tile-width: 1rem;
-}
-
-.fu-reasons .fu-piece:not(:has(.tile--winning)) {
-  padding-bottom: 0;
-}
-
-.fu-reasons__sum {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
+.fu-pair-of li {
+  padding: var(--space-2) var(--space-1);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  text-align: center;
 }
 
 /* Hands with fingers up, the rest of them folded. */
@@ -467,39 +245,38 @@
   color: var(--mist);
 }
 
-/* The example, a place to look to a row, with its fingers. */
+/* The order to look in, and the example, a place to look to a row. */
+.fu-order,
 .fu-example,
-.fu-tips {
+.fu-exceptions {
   display: grid;
   gap: var(--space-2);
   margin: 0;
+}
+
+.fu-order {
+  gap: var(--space-1);
+  padding-left: 1.5em;
+}
+
+.fu-example,
+.fu-exceptions {
   padding: 0;
   list-style: none;
 }
 
 .fu-example li {
-  display: grid;
-  grid-template-columns: 1fr auto 1ch;
-  gap: var(--space-3);
+  display: flex;
+  justify-content: space-between;
   align-items: center;
 }
 
-.fu-example b {
-  text-align: right;
-}
-
-.fu-example__sum {
-  white-space: nowrap;
-}
-
-.fu-example .fu-example__total {
-  display: block;
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--hairline);
-}
-
-.fu-tips {
+.fu-exceptions {
   gap: var(--space-3);
+}
+
+.fu-total {
+  white-space: nowrap;
 }
 
 .fu-asked {

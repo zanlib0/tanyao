@@ -6,7 +6,6 @@ import {
   CHART_EXAMPLE,
   FU_CHART,
   FU_PER_FINGER,
-  FU_STOPS,
   stepsFor,
   tripletFingers,
 } from './fuChart';
@@ -354,11 +353,4 @@ test('an open hand gives up what a closed one has', () => {
   expect(score('234567m34p22p', '5p', [chii('7s')], { selfDrawn: false })).toMatchObject({ yaku: [], han: 0 });
   // By Ron an open hand with a yaku pays on 30 fu: 30 doubled three times, four times over.
   expect(score('234567m34p22p', '5p', [pon('7z')], { selfDrawn: false }).payment.total).toBe(1000);
-});
-
-test('the shortcuts below the chart hold', () => {
-  expect(FU_STOPS).toEqual({ limitHan: 5, fu: 40 });
-  // Five fingers, the self-draw among them, still make one step.
-  expect(FU_CHART.from.other + FU_CHART.step * stepsFor(5)).toBe(30);
-  expect(FU_CHART.from.closedRon + FU_CHART.step * stepsFor(5)).toBe(40);
 });
