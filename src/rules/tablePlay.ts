@@ -46,16 +46,6 @@ export const CALL_EXAMPLES: Readonly<Record<'pon' | 'chii', { called: TileKind; 
 /** The same open hand with two different called groups: only one can win. */
 export const OPEN_HAND_EXAMPLES = { concealed: '456p 678s 234s 55p', none: '999m', simple: '222m' };
 
-/**
- * A ready hand in furiten: one of its waits is among its own discards. The other
- * is among the tiles that could be discarded too.
- */
-export const FURITEN_EXAMPLE = {
-  hand: '234m 567p 456p 88m 67s',
-  discards: '9m1p5s9s7z',
-  others: '8s',
-} as const;
-
 /** Four of a tile in the hand after a draw, and the rest of it: before and after the closed Kan. */
 export const CLOSED_KAN_EXAMPLE = {
   before: '234m 567p 88p 45s 7777z',

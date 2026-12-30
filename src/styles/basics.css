@@ -659,57 +659,6 @@
   justify-content: space-between;
 }
 
-/* A ready hand, the tiles to discard or not, and how each wait can be won. */
-.furiten-diagram {
-  display: grid;
-  gap: var(--space-3);
-}
-
-/* Each row has room for all six tiles, so nothing else moves as they change places. */
-.furiten-diagram__rows {
-  --label: 5.25rem;
-  --tile-width: min(2.5rem, (var(--column) - var(--label) - var(--space-2) - 5px) / 6);
-
-  display: grid;
-  grid-template-columns: var(--label) 1fr;
-  gap: var(--space-2);
-  align-items: center;
-  line-height: 1.25;
-}
-
-.furiten-diagram__tiles {
-  min-height: calc(var(--tile-width) * 1.43);
-}
-
-.furiten-diagram__waits {
-  --tile-width: 1.75rem;
-
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.furiten-diagram__waits :is(th, td) {
-  padding: var(--space-1) var(--space-2) var(--space-1) 0;
-  border-bottom: 1px solid var(--hairline);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.furiten-diagram__waits thead th {
-  color: var(--mist);
-}
-
-/* As wide whatever the answers say. */
-.furiten-diagram__waits :is(th:first-child, th:last-child) {
-  width: 3.75rem;
-}
-
-.furiten-diagram__why {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 /* Which tiles to show, and one row of them with the indicator picked. */
 .dora-diagram {
   display: grid;

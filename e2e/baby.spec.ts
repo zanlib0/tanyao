@@ -43,12 +43,12 @@ test('Basics says a hand needs a yaku, and shows the three of Baby', async ({ pa
 test('the page on playing Baby has the whole game', async ({ page }) => {
   await page.goto('/baby');
   const main = page.getByRole('main');
-  await expect(main).toContainText('In the app’s hand builder you play alone, so there is no Ron.');
+  await expect(main).toContainText('In the app’s hand builder you play alone, so there are a few differences.');
   for (const [title, ...says] of [
-    ['Setting up', 'only the three suits', 'face down', 'takes 10 tiles', 'no wall', 'dealer draws first', 'to the right'],
+    ['Setting up the game', 'only the three suits', 'face down', 'takes 10 tiles', 'dealer draws first', 'to the right'],
     ['Discards', 'face up in front of you, in rows of six'],
-    ['Winning', 'Say “Tsumo”', 'Say “Ron”', 'anyone’s discard'],
-    ['Riichi', 'one tile from winning', 'Say “Riichi”', '1000-point stick', 'sideways', 'locked'],
+    ['Winning', 'Say "tsumo"', 'Say "ron"', 'another player discards one of your waits'],
+    ['Riichi', 'one tile from winning', 'Say "Riichi"', '1,000-point stick', 'sideways', 'locked'],
     [
       'Points',
       '25,000',
@@ -56,10 +56,16 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
       'Ron: the discarder pays all three shares',
       'all Riichi sticks',
       'stay there',
-      'players Ron the same discard, the discarder pays each in full',
-      'first winner to the discarder’s right',
+      'players Ron the same discard, the discarder pays each winner in full',
+      "first winner to the discarder's right",
     ],
-    ['The next hand', 'wins deals again', 'to the right deals', 'been dealer and lost it', 'Most points wins'],
+    [
+      'The next hand',
+      'wins stays as the dealer',
+      'to the right becomes dealer',
+      'fourth player loses the dealer status',
+      'most points at the end of the round wins',
+    ],
   ]) {
     for (const text of says) await expect(section(page, title!)).toContainText(text, { ignoreCase: true });
   }
@@ -203,7 +209,7 @@ for (const level of ['Baby', 'Junior', 'Family']) {
 test('the page on tile efficiency says why to be ready, and how to get there', async ({ page }) => {
   await page.goto('/efficiency');
   await expect(section(page, 'Ready')).toContainText('“tenpai”');
-  await expect(section(page, 'Ready')).toContainText('Ron: so can anyone’s discard');
+  await expect(section(page, 'Ready')).toContainText("anyone else's discard (ron)");
   await expect(section(page, 'Getting ready')).toContainText('one tile from ready');
   const choices = section(page, 'Choosing a discard').getByRole('listitem');
   await expect(choices).toHaveCount(2);

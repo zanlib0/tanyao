@@ -17,10 +17,10 @@ test('a stop shows what changes from Baby', async ({ page }) => {
   await page.goto('/junior');
   await expect(section(page, 'Add the dragons')).toContainText('120 tiles');
   await expect(section(page, 'Add the dragons').getByRole('img')).toHaveCount(3);
-  await expect(section(page, 'Longer hands')).toContainText('takes 13 tiles');
+  await expect(section(page, 'Longer hands')).toContainText('draws 13 tiles');
   await expect(section(page, 'Longer hands')).toContainText('four groups and a pair');
   await expect(section(page, 'Longer hands').getByRole('img')).toHaveCount(14);
-  await expect(section(page, 'Seven pairs')).toContainText('Seven different pairs');
+  await expect(section(page, 'Seven pairs')).toContainText('can consist of seven pairs instead');
   await expect(section(page, 'Seven pairs').getByRole('img')).toHaveCount(14);
 });
 
@@ -28,9 +28,9 @@ test('calls: who can be taken from, and what follows', async ({ page }) => {
   await page.goto('/junior');
   await expect(page.getByRole('main')).toContainText('The app has no calls and no draw payments');
   const calling = section(page, 'Calling a discard');
-  await expect(calling).toContainText('Pon: anyone’s discard, to make a triplet with two you hold');
-  await expect(calling).toContainText('Chii: only the discard of the player on your left, to finish a sequence');
-  await expect(calling).toContainText('Ron comes first, then Pon, then Chii');
+  await expect(calling).toContainText('any other player discards a tile that can complete a triplet in your hand, you may call pon');
+  await expect(calling).toContainText('the player to your left discards a tile that can complete a sequence in your hand, you may call chii');
+  await expect(calling).toContainText('ron comes first, then pon, then chii');
   const making = section(page, 'Making the call');
   await expect(making).toContainText('face up to the right of your hand');
   await expect(making).toContainText('first for left, middle for across, last for right');
@@ -159,10 +159,10 @@ test('open hands: what they give up, and a hand that cannot win beside one that 
   await page.goto('/junior');
   const open = section(page, 'Open hands');
   await expect(open.getByRole('listitem')).toHaveText([
-    'Riichi',
-    'Fully Concealed Hand',
-    'Seven Pairs',
-    '1 han from some of Junior’s new yaku',
+    'Cannot call riichi,',
+    'Cannot get the Seven Pairs yaku,',
+    'Cannot get the Fully Concealed Hand yaku,',
+    'Some of the Junior new yaku are worth 1 han less.',
   ]);
   await expect(open.getByRole('heading', { level: 3 })).toHaveText(['No yaku', 'All Simples']);
   await expect(open).toContainText('cannot win, by Tsumo or Ron');
@@ -172,7 +172,7 @@ test('open hands: what they give up, and a hand that cannot win beside one that 
 
 test('draws: what one, two and three ready players get', async ({ page }) => {
   await page.goto('/junior');
-  const draws = section(page, 'Draws');
+  const draws = section(page, 'Exhaustive draw');
   await expect(draws.locator('tbody tr')).toHaveText(['13,0001,000', '21,5001,500', '31,0003,000']);
   await expect(draws).toContainText('nobody or everybody is ready, nothing is paid');
 });
@@ -182,15 +182,15 @@ test('a stop on dora: the stack, the indicator, what it is worth and uradora', a
   await expect(section(page, 'Setting up')).toContainText('stack of two');
   await expect(section(page, 'Setting up').getByRole('img', { name: 'face-down tile' })).toHaveCount(1);
   const reading = section(page, 'Reading the indicator');
-  await expect(reading).toContainText('After 9 comes 1');
-  await expect(reading).toContainText('Green, Red, White, then Green again');
+  await expect(reading).toContainText('If the indicator is a 9, 1 is the dora');
+  await expect(reading).toContainText('the order is green, red, and white');
   // A whole example before anything is pressed: a 9, whose dora is the 1.
   await expect(reading.getByRole('button', { name: '(9) kyuu-man' })).toHaveAttribute('aria-pressed', 'true');
   await expectDoraUnder(reading, 0);
-  await expect(section(page, 'What they are worth')).toContainText('adds 1 han');
-  await expect(section(page, 'What they are worth')).toContainText('not yaku');
-  await expect(section(page, 'Uradora')).toContainText('after declaring Riichi');
-  await expect(section(page, 'Uradora')).toContainText('under the indicator');
+  await expect(section(page, 'Dora value')).toContainText('adds 1 han');
+  await expect(section(page, 'Dora value')).toContainText('not yaku');
+  await expect(section(page, 'Uradora')).toContainText('after declaring riichi');
+  await expect(section(page, 'Uradora')).toContainText('under the main dora indicator');
 });
 
 for (const { choice: name, tiles } of [
@@ -237,7 +237,7 @@ test('the choices of dora stand on one line inside the page', async ({ page }) =
 
 test('a yaku stop lists what Junior adds, each with an example, its han and its open value', async ({ page }) => {
   await page.goto('/junior/yaku');
-  await expect(page.getByRole('main')).toContainText('A hand is open once you take');
+  await expect(page.getByRole('main')).toContainText('A hand is open once you call chii or pon');
   const expected = [
     ['Dragon Triplet 1 han', 'Same when open'],
     ['Half Outside Hand 2 han', '1 han when open'],

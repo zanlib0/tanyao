@@ -74,13 +74,18 @@
   animation: lay-down var(--motion-travel) var(--ease-settle);
 }
 
+/* The dragons' mnemonics are the longest, and their three answers leave room below. */
+.drill--round:has(.drill__answers[data-count='3']) {
+  --say-room: 11rem;
+}
+
 /* Room for the correction, so that the answers never move. */
 .drill__say {
   display: grid;
   gap: var(--space-3);
   place-content: center;
   justify-items: center;
-  min-height: 8.5rem;
+  min-height: var(--say-room, 8.5rem);
   text-align: center;
 }
 

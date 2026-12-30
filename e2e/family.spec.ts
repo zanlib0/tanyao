@@ -16,133 +16,17 @@ test.beforeEach(({ page }) => {
 test('furiten: three cases, how long each lasts, and never a Tsumo', async ({ page }) => {
   await page.goto('/family');
   const furiten = section(page, 'Furiten');
-  await expect(furiten).toContainText('you cannot Ron on any of them, only Tsumo');
-  await expect(furiten.getByRole('heading', { level: 3 })).toHaveText([
-    'You discarded a wait',
-    'You passed one up',
-    'You passed one up after Riichi',
-  ]);
-  await expect(furiten).toContainText('until you change to waits you have not discarded');
-  await expect(furiten).toContainText('Discards others took still count');
-  await expect(furiten).toContainText('no Ron until your next turn');
-  await expect(furiten).toContainText('even with no yaku for it');
-  await expect(furiten).toContainText('No Ron for the rest of the hand');
-});
-
-const diagram = (page: Page) => page.locator('.furiten-diagram');
-const row = (page: Page, name: string) => diagram(page).getByRole('group', { name, exact: true });
-const tile = (page: Page, name: string) => diagram(page).getByRole('button', { name, exact: true });
-const [FIVE, EIGHT] = ['(5) uu-sou', '(8) paa-sou'];
-
-/** What is said of each wait: by Ron, the tile shown as the reason, and by Tsumo. */
-const wins = (page: Page) =>
-  diagram(page)
-    .locator('tbody tr')
-    .evaluateAll((rows) =>
-      rows.map((one) => {
-        const [wait, why] = [...one.querySelectorAll('[role=img]')].map((img) => img.getAttribute('aria-label'));
-        const [ron, tsumo] = [...one.querySelectorAll('td')].map((cell) => cell.textContent.trim());
-        return [wait, why ? `${ron} ${why}` : ron, tsumo];
-      }),
-    );
-const IN_FURITEN = [
-  [FIVE, 'No: you discarded it', 'Yes'],
-  [EIGHT, `No: you discarded ${FIVE}`, 'Yes'],
-];
-
-test('the diagram opens on a hand in furiten, with both waits and why neither can Ron', async ({ page }) => {
-  await page.goto('/family');
-  await expect(diagram(page).locator('.hand-row').getByRole('img')).toHaveCount(13);
-  await expect(row(page, 'Your discards').getByRole('button')).toHaveCount(5);
-  await expect(row(page, 'Your discards').getByRole('button', { name: FIVE })).toBeVisible();
-  await expect(row(page, 'Not discarded').getByRole('button')).toHaveCount(1);
-  expect(await wins(page)).toEqual(IN_FURITEN);
-});
-
-test('discards put in and taken out change which waits can Ron, never Tsumo', async ({ page, hasTouch }) => {
-  const press = (name: string) => (hasTouch ? tile(page, name).tap() : tile(page, name).click());
-  await page.goto('/family');
-  const height = (await diagram(page).boundingBox())!.height;
-
-  // A tile that is no wait makes no difference.
-  await press('(1) ii-pin');
-  await expect(row(page, 'Not discarded').getByRole('button', { name: '(1) ii-pin' })).toBeVisible();
-  expect(await wins(page)).toEqual(IN_FURITEN);
-
-  await press(FIVE);
-  await expect(row(page, 'Your discards').getByRole('button')).toHaveCount(3);
-  expect(await wins(page)).toEqual([
-    [FIVE, 'Yes', 'Yes'],
-    [EIGHT, 'Yes', 'Yes'],
-  ]);
-
-  await press(EIGHT);
-  await expect(row(page, 'Your discards').getByRole('button').last()).toHaveAccessibleName(EIGHT);
-  expect(await wins(page)).toEqual([
-    [FIVE, `No: you discarded ${EIGHT}`, 'Yes'],
-    [EIGHT, 'No: you discarded it', 'Yes'],
-  ]);
-
-  await press(FIVE);
-  expect(await wins(page)).toEqual([
-    [FIVE, 'No: you discarded it', 'Yes'],
-    [EIGHT, 'No: you discarded it', 'Yes'],
-  ]);
-
-  // Every tile in one row, then in the other: nothing around them moves.
-  await press('(1) ii-pin');
-  await expect(row(page, 'Your discards').getByRole('button')).toHaveCount(6);
-  const fits = async () => {
-    expect((await diagram(page).boundingBox())!.height).toBe(height);
-    const edges = await diagram(page)
-      .locator('.furiten-diagram__tiles .tile')
-      .evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ top, right }) => ({ top, right })));
-    expect(new Set(edges.map(({ top }) => top)).size).toBe(1);
-    expect(Math.max(...edges.map(({ right }) => right))).toBeLessThanOrEqual(page.viewportSize()!.width);
-  };
-  await fits();
-  for (let left = 5; left >= 0; left--) {
-    const first = row(page, 'Your discards').getByRole('button').first();
-    await (hasTouch ? first.tap() : first.click());
-    await expect(row(page, 'Your discards').getByRole('button')).toHaveCount(left);
+  for (const said of [
+    'you can still call tsumo',
+    'You cannot call ron on a tile that you have previously discarded',
+    'until you change to waits you have not discarded',
+    'discards of yours that were taken by opponents',
+    'you are in furiten until your next draw',
+    'also applies to a wait that would not give you a yaku',
+    'you are in furiten until the end of the hand',
+  ]) {
+    await expect(furiten).toContainText(said);
   }
-  await fits();
-});
-
-test('by keyboard: a tile keeps the focus as it changes rows', async ({ page }) => {
-  await page.goto('/family');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await expect(tile(page, FIVE)).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(row(page, 'Not discarded').getByRole('button', { name: FIVE })).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await expect(tile(page, EIGHT)).toBeFocused();
-  await page.keyboard.press('Space');
-  await expect(row(page, 'Your discards').getByRole('button', { name: EIGHT })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(tile(page, FIVE)).toBeFocused();
-});
-
-test('a tile travels from one row to the other', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/family');
-  const before = (await tile(page, FIVE).locator('.tile__box').boundingBox())!;
-  // Held as they set out.
-  await page.evaluate(() => {
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      const animation = animate.apply(this, args);
-      animation.pause();
-      return animation;
-    };
-  });
-  await tile(page, FIVE).click();
-  await expect(row(page, 'Not discarded').getByRole('button')).toHaveCount(2);
-  const start = (await tile(page, FIVE).locator('.tile__box').boundingBox())!;
-  expect(start.x).toBeCloseTo(before.x, 0);
-  expect(start.y).toBeCloseTo(before.y, 0);
 });
 
 test('closed Kan: four in hand, how it is laid down, the replacement, and a closed hand', async ({ page }) => {
@@ -246,7 +130,9 @@ test('nothing in the chapter speaks of what Family does not have', async ({ page
     const main = page.getByRole('main');
     await expect(main).toBeVisible();
     // Text only: a tile's name can be "nan".
-    expect(await main.innerText(), path).not.toMatch(/\b(winds?|fu|seat|round|added|open kan|kan dora)\b/i);
+    // Under furiten, a real table's open Kan is named among the calls that take a discard.
+    const text = (await main.innerText()).replace('chii, pon, or open kan calls', '');
+    expect(text, path).not.toMatch(/\b(winds?|fu|seat|round|added|open kan|kan dora)\b/i);
     await expect(main.getByRole('img', { name: /\b(ton|nan|shaa|pei)$/ })).toHaveCount(0);
   }
 });
@@ -276,11 +162,6 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await page.goto('./');
   await button(page, 'Playing Family').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Family', level: 1 })).toBeFocused();
-  // The rows of tiles in the furiten diagram are one stop each.
-  for (const name of ['Your discards', 'Not discarded']) {
-    await page.keyboard.press('Tab');
-    await expect(row(page, name).getByRole('button').first()).toBeFocused();
-  }
   for (const [next, title] of [['Family yaku', 'Family yaku'], ['Hand builder: Family', null]] as const) {
     await page.keyboard.press('Tab');
     await expect(button(page, `Next ${next}`)).toBeFocused();

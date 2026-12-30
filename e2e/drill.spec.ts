@@ -280,3 +280,27 @@ test('everything fits, and the answers stay put', async ({ page }) => {
     }
   }
 });
+
+test('the answers stay put under the longest corrections, those of the dragons', async ({ page }) => {
+  for (const [width, height] of [[360, 640], [1280, 720]] as const) {
+    await page.setViewportSize({ width, height });
+    await openGuide(page, 'Dragons');
+    const known = await meanings(page);
+    await toDrill(page, 'Dragons');
+    const place = await answers(page).first().boundingBox();
+    // Every tile missed once, so that each correction is seen.
+    const missed = new Set<string>();
+    while (missed.size < known.size) {
+      const art = (await asked(page))!;
+      const { meaning } = known.get(art)!;
+      if (missed.has(art)) {
+        await answers(page).filter({ hasText: meaning }).click();
+        continue;
+      }
+      missed.add(art);
+      await answers(page).filter({ hasNotText: meaning }).first().click();
+      expect(await answers(page).first().boundingBox(), `${meaning} at ${width}`).toEqual(place);
+      await button(page, 'Continue').click();
+    }
+  }
+});

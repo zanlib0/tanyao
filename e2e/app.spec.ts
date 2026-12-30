@@ -956,10 +956,10 @@ test('text is set in BIZ UDPGothic, served with the app', async ({ page }) => {
 
 // Its en dash is so thin that hinting can round it away to a gap: "6 7 han".
 test('a dash in a range of han is drawn', async ({ page }) => {
-  await page.goto('./');
-  await page.getByRole('button', { name: 'Playing Baby', exact: true }).click();
-  // The text of the row's button, in the table of shares.
-  const cell = page.getByRole('button', { name: '6–7', exact: true });
+  await page.goto('./?level=baby&seed=1');
+  await page.getByRole('button', { name: 'Guide', exact: true }).click();
+  // The in-game guide has the table of shares with every range.
+  const cell = page.getByRole('rowheader', { name: '6–7', exact: true });
   await cell.scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   const clip = await cell.evaluate((node) => {

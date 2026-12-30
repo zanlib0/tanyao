@@ -1,4 +1,3 @@
-import { FuritenDiagram } from '../components/FuritenDiagram';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import { CLOSED_KAN_EXAMPLE } from '../rules';
 import type { PageProps } from './chapters';
