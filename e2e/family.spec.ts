@@ -39,7 +39,7 @@ const diagram = (page: Page) => page.locator('.call-diagram');
 const answer = (page: Page) => page.locator('.furiten-answer');
 const yours = (page: Page) => diagram(page).getByRole('group', { name: 'Your hand', exact: true }).getByRole('button');
 /** What they hold, and an example of what they might. */
-const across = (page: Page) => diagram(page).getByRole('group', { name: 'Across’s hand', exact: true });
+const across = (page: Page) => diagram(page).getByRole('group', { name: "Across's hand", exact: true });
 const possible = (page: Page) => diagram(page).getByRole('group', { name: 'A hand Across might have', exact: true });
 const FIVE = '(5) uu-pin';
 const NINE = '(9) kyuu-pin';
@@ -116,7 +116,7 @@ test('furiten: the tile let go is pointed out among the discards', async ({ page
   await expect(marked('Left')).toHaveCount(0);
 });
 
-test('furiten: with motion a discard leaves Across’s hand, which never turns over', async ({ page }) => {
+test("furiten: with motion a discard leaves Across's hand, which never turns over", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/family');
   await button(page, 'Replay').click();

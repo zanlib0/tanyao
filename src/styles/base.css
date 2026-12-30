@@ -48,13 +48,6 @@ p {
   margin: 0;
 }
 
-/* Where ranges are written. Hinting rounds the font's thin dash away at text sizes. */
-th,
-p,
-li {
-  text-rendering: geometricPrecision;
-}
-
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;

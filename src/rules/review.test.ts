@@ -245,7 +245,7 @@ describe('seen tiles', () => {
   });
 });
 
-describe('opponents’ discards', () => {
+describe("opponents' discards", () => {
   // Ready for 3s and 6s once each honour goes.
   const fixed: FixedDeal = {
     hand: '123m456p789s45s99p',

@@ -56,11 +56,11 @@ export const LIMITS: readonly { han: number; points: number; limit: Limit }[] = 
   { han: 5, points: LIMIT_BASE, limit: 'mangan' },
 ];
 
-/** `5`, `6–7`, `13+`: the han that share a limit, from its lowest. */
+/** `5`, `6-7`, `13+`: the han that share a limit, from its lowest. */
 export function hanRange(lowest: number): string {
   const next = LIMITS[LIMITS.findIndex(({ han }) => han === lowest) - 1]?.han;
   if (!next) return `${lowest}+`;
-  return next - lowest > 1 ? `${lowest}–${next - 1}` : `${lowest}`;
+  return next - lowest > 1 ? `${lowest}-${next - 1}` : `${lowest}`;
 }
 
 /** Each limit, lowest first, with every han that reaches it; the last is open-ended. */

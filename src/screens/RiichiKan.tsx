@@ -54,7 +54,7 @@ export function RiichiKan({ next, onLeave }: PageProps) {
 
       <Section title="Open Kan">
         <p>
-          Take anyone’s discard when you have the other three in your hand. Like pon, it is a call: ron comes first, then
+          Take anyone's discard when you have the other three in your hand. Like pon, it is a call: ron comes first, then
           pon or kan, then chii. You cannot call it after riichi, or on the last discard.
         </p>
       </Section>
@@ -88,7 +88,7 @@ export function RiichiKan({ next, onLeave }: PageProps) {
 
       <Section title="Robbing a Kan">
         <p>
-          When a player adds a tile to a pon and it completes your hand, say “ron” before they draw the
+          When a player adds a tile to a pon and it completes your hand, say "ron" before they draw the
           replacement. This is <strong>Robbing a Kan</strong>, a yaku worth 1 han, open or closed.
         </p>
         <p>Another player adds to their pon:</p>
@@ -99,7 +99,7 @@ export function RiichiKan({ next, onLeave }: PageProps) {
           Waits <Tiles notation={ROB_WAITS} />
         </p>
         <p>
-          You can (and should) call ron. If you don’t, it counts as a furiten.
+          You can (and should) call ron. If you don't, it counts as a furiten.
         </p>
         <p>The kan is not considered finished, so another dora indicator is not revealed. A closed kan cannot be robbed.</p>
       </Section>
@@ -110,7 +110,7 @@ export function RiichiKan({ next, onLeave }: PageProps) {
         </p>
         <h3>You may</h3>
         <AfterRiichi example="allowed" />
-        <p>Your waits don’t change, so you can call kan.</p>
+        <p>Your waits don't change, so you can call kan.</p>
         <h3>You may not</h3>
         <AfterRiichi example="refused" />
         <p className="basics__inline">

@@ -21,19 +21,19 @@ export function FamilyTable({ next, onLeave }: PageProps) {
           <li>They did not call ron on it after riichi: it is safe for the rest of the hand, since their hand is locked.</li>
         </ul>
         <p>The tile is safe from that player only. The others may still call ron.</p>
-        <p>You cannot see Across’s hand, only think of what it might be. Press any tile in your hand to see an example of a hand that waits on it, and if Across could call ron with it.</p>
+        <p>You cannot see Across's hand, only think of what it might be. Press any tile in your hand to see an example of a hand that waits on it, and if Across could call ron with it.</p>
         <FuritenDiagram />
 
         <h3>When you are in furiten</h3>
         <p>The same rule applies to you. While in furiten, you cannot call ron on any of your waits, but you can still call tsumo.</p>
         <p>If you discarded even one of your waits, you are in furiten until you change to waits you have not discarded. This includes discards of yours that were taken by opponents as chii or pon calls.</p>
         <p>If someone discards one of your waits and you do not call ron, you are in furiten until your next draw. After riichi, you are in furiten until the end of the hand.</p>
-        <p>Note that this also applies to a wait that would not give you a yaku (for example, if you’re waiting with a 78 shape in a hand aiming for All Simples, and only a 6 discard would let you win, if an opponent discards a 9, you’d still be in furiten even though you couldn’t call ron on that tile).</p>
+        <p>Note that this also applies to a wait that would not give you a yaku (for example, if you're waiting with a 78 shape in a hand aiming for All Simples, and only a 6 discard would let you win, if an opponent discards a 9, you'd still be in furiten even though you couldn't call ron on that tile).</p>
       </Section>
 
       <Section title="Closed Kan">
         <p>
-          On your turn, after you draw, you may call <strong>kan</strong> if you have a four of a kind in your hand. This can include the tile you’ve just drawn, but doesn’t have to.
+          On your turn, after you draw, you may call <strong>kan</strong> if you have a four of a kind in your hand. This can include the tile you've just drawn, but doesn't have to.
         </p>
         <HandRow notation={CLOSED_KAN_EXAMPLE.before} />
         <p>If you call a <strong>kan</strong>, set the four to the right of your hand, the two middle ones face down.</p>

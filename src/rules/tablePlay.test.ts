@@ -112,7 +112,7 @@ test('the seats run East, South, West, North, and dice count them from East as 1
   ]);
 });
 
-test('a roll of 10 breaks South’s side, with the dead wall the 7 stacks before the break', () => {
+test("a roll of 10 breaks South's side, with the dead wall the 7 stacks before the break", () => {
   const { side, dealFrom, dead } = breakWall(10);
   expect(side).toBe('south');
   expect(dealFrom).toEqual({ side: 'south', fromRight: 11 });

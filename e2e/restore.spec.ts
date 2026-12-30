@@ -131,7 +131,7 @@ test('a hand that ran out of draws is returned to', async ({ page }) => {
   expect(await result(page)).toEqual(over);
 });
 
-test('the player’s own order is restored, and a link shows the dealt one', async ({
+test("the player's own order is restored, and a link shows the dealt one", async ({
   page,
   browser,
 }) => {

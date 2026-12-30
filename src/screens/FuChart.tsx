@@ -74,9 +74,9 @@ function Chart() {
   return (
     <ol className="fu-chart">
       <Look name="Win">
-        <Ask yes={worth(0)}>Ron or pinfu tsumo?</Ask>
+        <Ask yes={worth(0)}>Ron or Pinfu tsumo?</Ask>
         <Down />
-        <Ask yes={worth(selfDraw)}>Non-pinfu tsumo?</Ask>
+        <Ask yes={worth(selfDraw)}>Non-Pinfu tsumo?</Ask>
       </Look>
       <Look name="Wait">
         <Ask yes={worth(0)}>Two-sided or two-pair wait?</Ask>
@@ -119,7 +119,7 @@ function Chart() {
         <ul className="fu-pair-of">
           {[1, 2].map((hands) => (
             <li key={hands}>
-              {(hands - 1) * FINGERS_PER_STEP + 1}–{hands * FINGERS_PER_STEP} fingers <b>+{hands * step}</b>
+              {(hands - 1) * FINGERS_PER_STEP + 1}-{hands * FINGERS_PER_STEP} fingers <b>+{hands * step}</b>
             </li>
           ))}
         </ul>
@@ -194,7 +194,7 @@ function Example() {
         ))}
       </ul>
       <p>
-        That’s {sum} fingers, so you’ve started a second hand: <span className="fu-total">
+        That's {sum} fingers, so you've started a second hand: <span className="fu-total">
           {from.other} + {step * stepsFor(sum)} = <b>{total} fu</b>.
         </span>
       </p>
@@ -209,12 +209,12 @@ export function FuChart() {
       <section>
         <h2>Pinfu is the checklist</h2>
         <p>
-          At this point you should be familiar with the Pinfu yaku. Pinfu is the “no fu” hand, so its requirements are a checklist of everything that earns fu. Each way a hand fails pinfu is a place to look:
+          At this point you should be familiar with the Pinfu yaku. Pinfu is the "no fu" hand, so its requirements are a checklist of everything that earns fu. Each way a hand fails Pinfu is a place to look:
         </p>
         <Checklist />
         <p>Add how you won, and you have a scan order:</p>
         <p>
-          <Initial>Why</Initial> <Initial>Won’t</Initial> <Initial>Pinfu</Initial> <Initial>Trigger?</Initial>
+          <Initial>Why</Initial> <Initial>Won't</Initial> <Initial>Pinfu</Initial> <Initial>Trigger?</Initial>
         </p>
         <ol className="fu-order">
           {['Win', 'Wait', 'Pair', 'Triplets'].map((name) => (
@@ -239,13 +239,13 @@ export function FuChart() {
         <h2>The exceptions</h2>
         <ul className="fu-exceptions">
           <li>
-            <b>Seven Pairs</b> is <strong>always</strong> {sevenPairs}. Don’t count anything.
+            <b>Seven Pairs</b> is <strong>always</strong> {sevenPairs}. Don't count anything.
           </li>
           <li>
-            <b>Pinfu tsumo:</b> {exceptions.pinfuTsumo} fu. The tsumo finger is waived, instead replaced by 1 han from the yaku, so the hand stays “no fu”.
+            <b>Pinfu tsumo:</b> {exceptions.pinfuTsumo} fu. The tsumo finger is waived, instead replaced by 1 han from the yaku, so the hand stays "no fu."
           </li>
           <li>
-            <b>Open ron with zero fingers:</b> {exceptions.openRon} fu. This is a so-called “open pinfu” hand, which is not a yaku, but it gets +2 fu that is rounded up to 30.
+            <b>Open ron with zero fingers:</b> {exceptions.openRon} fu. This is a so-called "open Pinfu" hand, which is not a yaku, but it gets +2 fu that is rounded up to 30.
           </li>
         </ul>
       </section>

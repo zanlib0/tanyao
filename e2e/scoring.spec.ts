@@ -52,10 +52,6 @@ test('says it is optional, and works one hand through to who pays what', async (
   await expect(pays).toContainText('By ron, the discarder pays all 4 shares: 2,560, rounded up to 2,600.');
 });
 
-test('the first step names the stop that teaches it', async ({ page }) => {
-  await expect(section(page, 'Yaku and han')).toContainText('Counting han teaches this.');
-});
-
 test('leads on to Counting han', async ({ page }) => {
   await page.getByRole('button', { name: 'Next Counting han', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Counting han' })).toBeVisible();

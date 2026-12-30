@@ -65,7 +65,7 @@ test('the page and the level guide call a meld a group', async ({ page }) => {
 test('it opens with a quotation, its author named apart from it', async ({ page }) => {
   await page.goto('./basics');
   const quote = page.getByRole('figure');
-  await expect(quote.getByRole('blockquote')).toHaveText('“It’s basically just go fish with more rules.”');
+  await expect(quote.getByRole('blockquote')).toHaveText('"It\'s basically just go fish with more rules."');
   await expect(quote.locator('figcaption')).toHaveText('Northernlion');
 });
 

@@ -28,7 +28,7 @@ const points = (share: number) => share.toLocaleString('en');
 
 /** What the one-line explanations leave out at a table. */
 const NOTES: Partial<Record<YakuId, string>> = {
-  'yakuhai-seat-wind': 'This one is South’s. For East, an East triplet is both winds: 2 han.',
+  'yakuhai-seat-wind': "This one is South's. For East, an East triplet is both winds: 2 han.",
   'yakuhai-round-wind': 'This one is for an East round.',
   sankantsu: 'Each kan counts as one of your four groups.',
   'kokushi-musou': 'Thirteen Orphans is the second (next to Seven Pairs) yaku that does not have to follow the four-groups-one-pair rule of hand composition. Though very rare, it is widely considered the most iconic mahjong hand, akin to a royal flush in poker.',
@@ -49,7 +49,7 @@ export function RiichiYaku({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="Pinfu in detail">
-        <p>Pinfu is a common yaku defined as a closed hand that has no extra fu points from its composition. This is described in detail on the <Link href="/fu">Counting fu</Link> page, however if you don’t want to learn hand scoring just yet, you can memorise the conditions. To score a pinfu, a hand needs the following:</p>
+        <p>Pinfu is a common yaku defined as a closed hand that has no extra fu points from its composition. This is described in detail on the <Link href="/fu">Counting fu</Link> page, however if you don't want to learn hand scoring just yet, you can memorise the conditions. To score a Pinfu, a hand needs the following:</p>
         <ul className="basics__costs">
           <li>A <strong>closed hand</strong>.</li>
           <li><strong>All sequences</strong>. No triplets or kans.</li>
@@ -66,7 +66,7 @@ export function RiichiYaku({ next, onLeave }: PageProps) {
 
       <Section title="Yakuman">
         <p>
-          In Riichi a yakuman has no han. It is a share of {points(SHARE)}. Other yaku or dora don’t increase its value, but a hand can have multiple yakuman, in which case the points share grows with each, though this is extraordinarily rare.
+          In Riichi a yakuman has no han. It is a share of {points(SHARE)}. Other yaku or dora don't increase its value, but a hand can have multiple yakuman, in which case the points share grows with each, though this is extraordinarily rare.
         </p>
         <YakuList level={riichi} ids={YAKUMAN} notes={NOTES} open />
       </Section>

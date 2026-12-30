@@ -33,12 +33,12 @@ const SAFE: Readonly<Record<LetGo['how'], string>> = {
   passed: 'Safe until Across draws.',
   'passed-after-riichi': 'Safe for the rest of the hand.',
 };
-const WHOSE = { you: 'your', left: 'Left’s', across: 'Across’s', right: 'Right’s' } as const;
+const WHOSE = { you: 'your', left: "Left's", across: "Across's", right: "Right's" } as const;
 
 /** The hand Across really has, never seen. */
 function AcrossHand({ coming }: { coming: readonly Tile[] }) {
   return (
-    <span className="across-hand" role="group" aria-label="Across’s hand">
+    <span className="across-hand" role="group" aria-label="Across's hand">
       {HAND.map((_, at) => {
         // The last places hold what they discard next, so that those tiles are seen to leave the hand.
         const tile = coming[at - (HAND.length - coming.length)] ?? { id: 1000 + at, kind: '1m' };

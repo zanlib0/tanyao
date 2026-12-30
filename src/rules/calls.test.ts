@@ -11,7 +11,7 @@ const EXAMPLES = (['pon', 'chii'] as const).flatMap((call) =>
   callSources(call).map((from) => [call, from] as const),
 );
 
-test('Pon takes anyone’s discard, Chii only that of the player on the left', () => {
+test("Pon takes anyone's discard, Chii only that of the player on the left", () => {
   expect([...callSources('pon')].sort()).toEqual(['across', 'left', 'right']);
   expect(callSources('chii')).toEqual(['left']);
 });

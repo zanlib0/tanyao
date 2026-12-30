@@ -47,14 +47,14 @@ export const DRILL_SETS = {
     ],
     tiles: [
       { kind: '5z', meaning: 'White', mnemonic: 'Blank in Japanese sets. In Chinese sets, sometimes it has a rectangular frame around nothing.' },
-      { kind: '6z', meaning: 'Green', mnemonic: 'In some Japanese sets it’s printed in black, which makes it more difficult to distinguish from wind tiles. It’s the busiest character.' },
+      { kind: '6z', meaning: 'Green', mnemonic: "In some Japanese sets it's printed in black, which makes it more difficult to distinguish from wind tiles. It's the busiest character." },
       { kind: '7z', meaning: 'Red' },
     ],
   },
   winds: {
     name: 'Winds',
     notes: [
-      'Tiles representing cardinal directions are usually called “winds.” They’re usually printed in blue or black.'
+      'Tiles representing cardinal directions are usually called "winds." They\'re usually printed in blue or black.'
     ],
     tiles: [
       { kind: '1z', meaning: 'East', mnemonic: 'Three prongs at the bottom: an E on its side.' },

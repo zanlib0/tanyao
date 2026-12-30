@@ -23,7 +23,7 @@ test('Pinfu is the checklist, and gives the scan order', async ({ page }) => {
     'A worthless pairA valued pair',
     'A two-sided waitA closed, edge or pair wait',
   ]);
-  await expect(page.getByText('Why Won’t Pinfu Trigger?')).toBeVisible();
+  await expect(page.getByText("Why Won't Pinfu Trigger?")).toBeVisible();
   await expect(page.locator('.fu-order li')).toHaveText(['Win', 'Wait', 'Pair', 'Triplets']);
 });
 
@@ -39,8 +39,8 @@ test('both addresses have the chart, in the scan order, with every amount', asyn
       'Add that to your starting point',
     ]);
     await expect(page.locator('.fu-ask')).toHaveText([
-      /^Ron or pinfu tsumo\?yes\s*0$/,
-      /^Non-pinfu tsumo\?yes\s*1$/,
+      /^Ron or Pinfu tsumo\?yes\s*0$/,
+      /^Non-Pinfu tsumo\?yes\s*1$/,
       /^Two-sided or two-pair wait\?yes\s*0$/,
       /^Closed, edge or single pair wait\?yes\s*1$/,
       /^Wind that is both seat and prevalent\?yes\s*2$/,
@@ -50,8 +50,8 @@ test('both addresses have the chart, in the scan order, with every amount', asyn
       /^Kan\?yesquadruple ×4$/,
     ]);
     await expect(page.locator('.fu-pair-of li')).toHaveText([
-      '1–5 fingers +10',
-      '6–10 fingers +20',
+      '1-5 fingers +10',
+      '6-10 fingers +20',
       'Closed ron 30',
       'Anything else 20',
     ]);
@@ -61,7 +61,7 @@ test('both addresses have the chart, in the scan order, with every amount', asyn
 test('the example is counted in the scan order', async ({ page }) => {
   await page.goto('./fu');
   await expect(page.locator('.fu-example > li')).toHaveText(['Win: 1', 'Wait: 1', 'Pair: 0', 'Triplets: 1 → 2 → 4']);
-  await expect(page.getByText('That’s 6 fingers, so you’ve started a second hand: 20 + 20 = 40 fu.')).toBeVisible();
+  await expect(page.getByText("That's 6 fingers, so you've started a second hand: 20 + 20 = 40 fu.")).toBeVisible();
   await expect(page.locator('.fu-guide .groups .tile')).toHaveCount(14);
   const up = await page
     .locator('.fu-example li')

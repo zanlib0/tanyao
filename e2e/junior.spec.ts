@@ -64,7 +64,7 @@ test('a finished Pon is shown before anything is pressed', async ({ page }) => {
   await expect(seat(page, 'Left')).toContainText('Misses a turn');
   expect(await steps(page)).toEqual([
     'Across discards.',
-    'Say “pon” and take it.',
+    'Say "pon" and take it.',
     'Discard without drawing.',
     'Play goes on from your right. Left misses a turn.',
   ]);

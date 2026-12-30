@@ -410,7 +410,7 @@ test('a name asked for stays on the screen', async ({ page }) => {
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
-test('the guide lists the level’s yaku', async ({ page }) => {
+test("the guide lists the level's yaku", async ({ page }) => {
   await page.goto('./?level=baby&seed=7');
   await page.getByRole('button', { name: 'Guide' }).click();
   const guide = page.getByRole('dialog', { name: 'Baby guide' });
@@ -774,9 +774,9 @@ test.describe('fu in Riichi', () => {
     await expect(limits.locator('xpath=preceding-sibling::p[1]')).toHaveText('From 5 han, ignore the fu:');
     await expect(limits.locator('tbody tr')).toHaveText([
       'Mangan, 5 han2,000',
-      'Haneman, 6–7 han3,000',
-      'Baiman, 8–10 han4,000',
-      'Sanbaiman, 11–12 han6,000',
+      'Haneman, 6-7 han3,000',
+      'Baiman, 8-10 han4,000',
+      'Sanbaiman, 11-12 han6,000',
       'Yakuman, 13+ han8,000',
     ]);
     for (const rule of [
@@ -954,13 +954,13 @@ test('text is set in BIZ UDPGothic, served with the app', async ({ page }) => {
   expect(fonts).toEqual([expect.stringMatching(/^http:\/\/localhost:4173\/.*biz-udpgothic-latin-400/)]);
 });
 
-// Its en dash is so thin that hinting can round it away to a gap: "6 7 han".
+// Hinting can round a thin dash away to a gap: "6 7 han".
 async function expectDashDrawn(page: Page, cell: Locator) {
   await cell.scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   const clip = await cell.evaluate((node) => {
-    const text = [...node.childNodes].find((child) => child.textContent!.includes('–'))!;
-    const at = text.textContent!.indexOf('–');
+    const text = [...node.childNodes].find((child) => child.textContent!.includes('-'))!;
+    const at = text.textContent!.indexOf('-');
     const range = document.createRange();
     range.setStart(text, at);
     range.setEnd(text, at + 1);
@@ -990,10 +990,10 @@ test('a dash in a range of han is drawn', async ({ page }) => {
   await page.goto('./?level=baby&seed=1');
   await page.getByRole('button', { name: 'Guide', exact: true }).click();
   // The in-game guide has the table of shares with every range.
-  await expectDashDrawn(page, page.getByRole('rowheader', { name: '6–7', exact: true }));
+  await expectDashDrawn(page, page.getByRole('rowheader', { name: '6-7', exact: true }));
 });
 
 test('a dash in a range in the words of a guide is drawn', async ({ page }) => {
   await page.goto('./baby');
-  await expectDashDrawn(page, page.getByText('Use only the three suits: 1–9 of dots'));
+  await expectDashDrawn(page, page.getByText('Use only the three suits: 1-9 of dots'));
 });

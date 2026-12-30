@@ -81,7 +81,7 @@ for (const { path, title, opener } of PAGES) {
   });
 }
 
-test('the road’s stops lead to the addresses, and Back, Forward and reload keep to them', async ({
+test("the road's stops lead to the addresses, and Back, Forward and reload keep to them", async ({
   page,
 }) => {
   await page.goto('./');

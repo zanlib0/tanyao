@@ -51,7 +51,7 @@ test('seats: dice choose East, and the others follow to the right', async ({ pag
   await page.goto('/riichi');
   const seats = section(page, 'Seats');
   await expect(seats).toContainText('the first dealer');
-  await expect(seats).toContainText('South sits on East’s right, West opposite, North on East’s left');
+  await expect(seats).toContainText("South sits on East's right, West opposite, North on East's left");
   await expect(seats).toContainText('this is not the way cardinal directions appear on a compass');
   const middle = async (name: string) => {
     const box = (await seats.getByRole('listitem').filter({ hasText: name }).boundingBox())!;
@@ -77,7 +77,7 @@ const steps = (page: Page) =>
 const STEPS_OF_10 = [
   'East rolls two dice for a total of 10.',
   'Count 10 sides to the right starting with East as 1. The starting point is South.',
-  'From South’s own right, count 10 stacks. Break the wall there.',
+  "From South's own right, count 10 stacks. Break the wall there.",
   'The 7 stacks before the break are the dead wall. Note the third stack: this will be turned up after the deal to become the dora indicator.',
   'East takes 4 tiles from the first 2 stacks, then South, West and North. Go round 3 times.',
   'From the next set of 4, each player takes one tile each, East first.',
@@ -107,7 +107,7 @@ test('the wall, the dead wall and the deal, in words', async ({ page }) => {
 test('a finished deal on a roll of 10 is shown before anything is pressed', async ({ page }) => {
   await page.goto('/riichi');
   await expect(picture(page)).toHaveAccessibleName(
-    'The wall from above. A roll of 10. Broken on South’s side after 10 stacks. Dead wall: 7 stacks on South’s side. ' +
+    "The wall from above. A roll of 10. Broken on South's side after 10 stacks. Dead wall: 7 stacks on South's side. " +
       'Dora indicator face up. ' +
       'East has 14 tiles, South has 13 tiles, West has 13 tiles, North has 13 tiles.',
   );
@@ -234,9 +234,9 @@ test('rolled again, every total is shown on its side, its words clear of each ot
       expect(overlaps, `${total}, step ${step}`).toEqual([]);
       expect(outside, `${total}, step ${step}`).toEqual([]);
     }
-    await expect(picture(page)).toHaveAccessibleName(new RegExp(`Broken on ${side}’s side after ${total} stacks`));
+    await expect(picture(page)).toHaveAccessibleName(new RegExp(`Broken on ${side}'s side after ${total} stacks`));
     const onSide = Math.min(total, 7);
-    await expect(picture(page)).toHaveAccessibleName(new RegExp(`Dead wall: .*\\b${onSide} stacks? on ${side}’s side`));
+    await expect(picture(page)).toHaveAccessibleName(new RegExp(`Dead wall: .*\\b${onSide} stacks? on ${side}'s side`));
   }
 });
 
@@ -271,7 +271,7 @@ test('a finished open Kan is shown before anything is pressed', async ({ page })
   expect(await deadWall(page)).toEqual({ shown: [3, 4], taken: [1], tiles: 14 });
   expect(await steps(page)).toEqual([
     'You have a triplet in your hand and Across discards the fourth tile.',
-    'Say “kan” and take it. Your hand is now open.',
+    'Say "kan" and take it. Your hand is now open.',
     'Draw a replacement tile from the dead wall. The last tile of the wall is moved to the dead wall.',
     'Discard another tile.',
     'Turn up a new dora indicator.',
@@ -626,8 +626,8 @@ test('a whole game: East counting double, who deals next, counters, draws and th
     'North becomes West',
   ]);
   const counters = section(page, 'Counters');
-  await expect(counters).toContainText('Each honba counter adds 300 points to a winning hand’s score.');
-  await expect(counters).toContainText('in the case of tsumo it’s split equally, and in the case of ron is paid in full by the player who dealt in');
+  await expect(counters).toContainText("Each honba counter adds 300 points to a winning hand's score.");
+  await expect(counters).toContainText("in the case of tsumo it's split equally, and in the case of ron is paid in full by the player who dealt in");
   await expect(counters).toContainText('If a hand ends by a non-dealer winning, the counters are returned');
   const draw = section(page, 'Exhaustive draw');
   await expect(draw).toContainText('Ready players show their hands');
@@ -638,7 +638,7 @@ test('a whole game: East counting double, who deals next, counters, draws and th
   await expect(riichi).toContainText('at least 4 tiles still to draw');
   await expect(riichi).toContainText('you keep your riichi stick');
   await expect(section(page, 'Multiple winners')).toContainText('pays each of them in full');
-  await expect(section(page, 'Multiple winners')).toContainText('the first winner to the discarder’s right');
+  await expect(section(page, 'Multiple winners')).toContainText("the first winner to the discarder's right");
   await expect(section(page, 'Multiple winners')).toContainText('the hand is considered to have been won by a dealer');
   await expect(section(page, 'The end of the game')).toContainText('an East round, then a South round');
   await expect(section(page, 'The end of the game')).toContainText('The game ends when the dealer would pass from the fourth player of the South round. At the end of that hand, whoever has most points wins.');
@@ -749,7 +749,7 @@ test('who pays what: fu and han that cannot occur together are not offered', asy
   const offered = (name: string) => number(page, name).locator('option').allInnerTexts();
   expect(await offered('Fu')).toEqual(['20', '25', '30', '40', '50', '60', '70']);
   await number(page, 'Fu').selectOption('20');
-  expect(await offered('Han')).toEqual(['2', '3', '4', '5', '6–7', '8–10', '11–12', '13+']);
+  expect(await offered('Han')).toEqual(['2', '3', '4', '5', '6-7', '8-10', '11-12', '13+']);
   // No Ron has 20 fu.
   await press(page, 'Ron').click();
   expect(await numbers(page)).toEqual(['30', '3', '2']);

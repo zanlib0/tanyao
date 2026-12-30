@@ -11,7 +11,7 @@ export function Basics({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Basics" next={next} onLeave={onLeave}>
       <figure className="basics__quote">
-        <blockquote>“It’s basically just go fish with more rules.”</blockquote>
+        <blockquote>"It's basically just go fish with more rules."</blockquote>
         <figcaption>Northernlion</figcaption>
       </figure>
       <Section title="Three suits">
@@ -51,20 +51,20 @@ export function Basics({ next, onLeave }: PageProps) {
             </li>
           ))}
         </ul>
-        <p>From Junior on, you’ll need four groups and a pair.</p>
+        <p>From Junior on, you'll need four groups and a pair.</p>
       </Section>
 
       <Section title="Turns">
         <ol className="basics__turn">
           <li>
-            <span>Each turn, draw one tile…</span>
+            <span>Each turn, draw one tile...</span>
             <span className="basics__row">
               <Tiles notation={TURN.before} />
               <Tile kind={TURN.drawn} drawn tabIndex={-1} />
             </span>
           </li>
           <li>
-            <span>…then discard one.</span>
+            <span>...then discard one.</span>
             <span className="basics__row">
               <Tiles notation={TURN.after} />
               <Tile
@@ -81,7 +81,7 @@ export function Basics({ next, onLeave }: PageProps) {
       <Section title="Yaku and han">
         <p>A winning hand needs a yaku as well as its groups and pair.</p>
         <p>
-          A <strong>yaku</strong> (“role” in Japanese) is a pattern or condition that earns points in a winning hand.
+          A <strong>yaku</strong> ("role" in Japanese) is a pattern or condition that earns points in a winning hand.
         </p>
         <p>
           Each yaku is worth a number of <strong>han</strong>: the more han, the more points.

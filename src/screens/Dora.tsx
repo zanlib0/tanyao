@@ -22,7 +22,7 @@ export function Dora({ next, onLeave }: PageProps) {
 
       <Section title="Reading the indicator">
         <p>
-          The <strong>dora</strong> is the next tile after the indicator in the same suit. If the indicator is a 9, 1 is the dora. For dragons, the order is Green, Red, White, and back to Green. (To remember: in English they’re in the alphabetical order.)
+          The <strong>dora</strong> is the next tile after the indicator in the same suit. If the indicator is a 9, 1 is the dora. For dragons, the order is Green, Red, White, and back to Green. (To remember: in English they're in the alphabetical order.)
         </p>
         <p>
           Press any tile below to mark it as indicator and see what the dora is for that indicator.
@@ -46,7 +46,7 @@ export function Dora({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="Strategy around dora">
-        <p>Dora is often the source of most value in a hand. It can elevate point values of hands with mediocre yaku into high han values. It’s a good idea to note what tile is the dora at the beginning of the hand and play around keeping or accepting the dora in the hand.</p>
+        <p>Dora is often the source of most value in a hand. It can elevate point values of hands with mediocre yaku into high han values. It's a good idea to note what tile is the dora at the beginning of the hand and play around keeping or accepting the dora in the hand.</p>
       </Section>
     </GuidePage>
   );

@@ -59,14 +59,14 @@ export function JuniorTable({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="Seven pairs">
-        <p>There is one exception to the “four groups and a pair” rule: your hand can consist of seven pairs instead.</p>
+        <p>There is one exception to the "four groups and a pair" rule: your hand can consist of seven pairs instead.</p>
         <HandRow notation={SEVEN_PAIRS_EXAMPLE} />
         <p>It makes sense to consider going for seven pairs if your hand has four of them to start.</p>
       </Section>
 
       <Section title="Calling a discard">
         <p>
-          You may take another player’s newest discard to make a group, before the next player draws. This is
+          You may take another player's newest discard to make a group, before the next player draws. This is
           a <strong>call</strong>.
         </p>
         <p>

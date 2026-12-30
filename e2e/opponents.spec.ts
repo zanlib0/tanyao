@@ -13,7 +13,7 @@ const hand = (page: Page) => page.getByRole('group', { name: 'Your hand', exact:
 const drawn = (page: Page) => hand(page).getByRole('button', { name: /just drawn$/ });
 const own = (page: Page) => page.getByRole('group', { name: 'Discards', exact: true });
 const theirs = (page: Page, seat: string) =>
-  page.getByRole('group', { name: `${seat}’s discards`, exact: true });
+  page.getByRole('group', { name: `${seat}'s discards`, exact: true });
 const labels = (page: Page, seat: string) =>
   theirs(page, seat)
     .getByRole('img')
@@ -62,7 +62,7 @@ test('three land after each discard, by seat, and the next draw is there at once
   );
 });
 
-test('each opponent’s discards are one tab stop, walked with the arrows', async ({ page }) => {
+test("each opponent's discards are one tab stop, walked with the arrows", async ({ page }) => {
   await open(page, HOPELESS);
   await drawn(page).click();
   await drawn(page).click();

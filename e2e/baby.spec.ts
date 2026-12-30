@@ -11,10 +11,10 @@ const HAN_ROWS = [
   '1300',
   '2500',
   '31,000',
-  '4–52,000',
-  '6–73,000',
-  '8–104,000',
-  '11–136,000',
+  '4-52,000',
+  '6-73,000',
+  '8-104,000',
+  '11-136,000',
   '14+8,000',
 ];
 /** As far as a hand in Baby goes, under the heading. */
@@ -43,12 +43,12 @@ test('Basics says a hand needs a yaku, and shows the three of Baby', async ({ pa
 test('the page on playing Baby has the whole game', async ({ page }) => {
   await page.goto('/baby');
   const main = page.getByRole('main');
-  await expect(main).toContainText('In the app’s hand builder you play alone, so there are a few differences.');
+  await expect(main).toContainText("In the app's hand builder you play alone, so there are a few differences.");
   for (const [title, ...says] of [
     ['Setting up the game', 'only the three suits', 'face down', 'takes 10 tiles', 'dealer draws first', 'to the right'],
     ['Discards', 'face up in front of you, in rows of six'],
-    ['Winning', 'Say “tsumo”', 'Say “ron”', 'another player discards one of your waits'],
-    ['Riichi', 'one tile from winning', 'Say “riichi”', '1,000-point stick', 'sideways', 'locked'],
+    ['Winning', 'Say "tsumo"', 'Say "ron"', 'another player discards one of your waits'],
+    ['Riichi', 'one tile from winning', 'Say "riichi."', '1,000-point stick', 'sideways', 'locked'],
     [
       'Points',
       '25,000',
@@ -57,7 +57,7 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
       'all riichi sticks',
       'stay there',
       'players ron the same discard, the discarder pays each winner in full',
-      'first winner to the discarder’s right',
+      "first winner to the discarder's right",
     ],
     [
       'The next hand',
@@ -208,8 +208,8 @@ for (const level of ['Baby', 'Junior', 'Family']) {
 
 test('the page on tile efficiency says why to be ready, and how to get there', async ({ page }) => {
   await page.goto('/efficiency');
-  await expect(section(page, 'Ready')).toContainText('“tenpai”');
-  await expect(section(page, 'Ready')).toContainText('anyone else’s discard (ron)');
+  await expect(section(page, 'Ready')).toContainText('"tenpai"');
+  await expect(section(page, 'Ready')).toContainText("anyone else's discard (ron)");
   await expect(section(page, 'Getting ready')).toContainText('one tile from ready');
   const choices = section(page, 'Choosing a discard').getByRole('listitem');
   await expect(choices).toHaveCount(2);

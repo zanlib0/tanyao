@@ -32,7 +32,7 @@ function words(kan: KanKind, from: Opponent, step: KanStep): string {
       }[kan];
     case 'made': {
       const how = { closed: 'set down all four', open: 'take it', added: 'add it to the pon' }[kan];
-      return `Say “kan” and ${how}. ${HAND[kanHand(kan)]}`;
+      return `Say "kan" and ${how}. ${HAND[kanHand(kan)]}`;
     }
     case 'replacement':
       return 'Draw a replacement tile from the dead wall. The last tile of the wall is moved to the dead wall.';

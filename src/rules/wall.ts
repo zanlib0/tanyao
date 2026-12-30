@@ -109,7 +109,7 @@ export function fixedDeal(level: LevelConfig, fixed: FixedDeal): Deal {
   }
   // Take every named tile before filling, so a filler never uses up a named one.
   const draws = pick(fixed.draws, 'draws', pool.length);
-  const opponents = pick(fixed.opponents, 'opponents’ discards', level.opponents && pool.length);
+  const opponents = pick(fixed.opponents, "opponents' discards", level.opponents && pool.length);
   const replacements = pick(fixed.replacements, 'replacement tiles', sizes.replacements);
   const dora = pick(fixed.doraIndicators, 'dora indicators', sizes.indicators);
   const ura = pick(fixed.uraIndicators, 'uradora indicators', sizes.indicators);

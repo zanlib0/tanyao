@@ -41,7 +41,7 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           ))}
         </ul>
         <p>
-          Play with {TILES} tiles: add the winds, four of each. Like dragons, they don’t make up sequences, only triplets or pairs.
+          Play with {TILES} tiles: add the winds, four of each. Like dragons, they don't make up sequences, only triplets or pairs.
         </p>
         <p>
           Winds and dragons together are called <strong>honours</strong>. They cannot be a part of an All Simples yaku.
@@ -52,8 +52,8 @@ export function RiichiTable({ next, onLeave }: PageProps) {
         <p>
           In each hand everyone is assigned a <strong>seat wind</strong>: the dealer is East, the player on the right of the dealer is South, the player across is West, and the last one is North. The whole table shares the <strong>prevalent wind</strong>.
         </p>
-        <p>A standard game length of riichi mahjong (“South game” or hanchan) is two rounds. During the first round the prevalent wind is East. When each player had their turn being dealer and lost it, the prevalent wind becomes South, and another round is played. When the fourth player is dealer during a South round, that’s called <strong>all last</strong>. After all last, the game ends.</p>
-        <p>Sometimes a shorter game (“East game”) is played. In that case, the dealer only goes around the table once and the prevalent wind is always East.</p>
+        <p>A standard game length of riichi mahjong ("South game" or hanchan) is two rounds. During the first round the prevalent wind is East. When each player had their turn being dealer and lost it, the prevalent wind becomes South, and another round is played. When the fourth player is dealer during a South round, that's called <strong>all last</strong>. After all last, the game ends.</p>
+        <p>Sometimes a shorter game ("East game") is played. In that case, the dealer only goes around the table once and the prevalent wind is always East.</p>
         <p>In the app you get a seat each hand, and the prevalent wind is always East.</p>
         <p>Wind that is neither your seat wind nor the prevalent wind is called a <strong>guest wind</strong>.</p>
         <p>
@@ -91,7 +91,7 @@ export function RiichiTable({ next, onLeave }: PageProps) {
           with themselves. Whoever the count lands on is the first dealer.
         </p>
         <p>
-          As mentioned before, the dealer is <strong>East</strong>. South sits on East’s right, West opposite, North on East’s left.
+          As mentioned before, the dealer is <strong>East</strong>. South sits on East's right, West opposite, North on East's left.
         </p>
         <ul className="seats" aria-label="Seats from above">
           {SEATS.map((seat) => (

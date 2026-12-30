@@ -53,7 +53,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Payouts">
         <p>
-          Once the hand’s fu and han values are determined, they have to be converted into a point share value. For example, {amount(fu, 'fu')} and {amount(han, 'han')} make a share of {points(SHARE)}. East, the dealer, counts for double when paying and being paid.
+          Once the hand's fu and han values are determined, they have to be converted into a point share value. For example, {amount(fu, 'fu')} and {amount(han, 'han')} make a share of {points(SHARE)}. East, the dealer, counts for double when paying and being paid.
         </p>
         <PayRules />
       </Section>
@@ -77,7 +77,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
             ))}
           </tbody>
         </table>
-        <p>When the deal passes, the player on East’s right is the new East, and every seat wind moves:</p>
+        <p>When the deal passes, the player on East's right is the new East, and every seat wind moves:</p>
         <ul className="basics__costs">
           {SEATS.map((seat) => (
             <li key={seat}>
@@ -90,14 +90,14 @@ export function RiichiGame({ next, onLeave }: PageProps) {
 
       <Section title="Counters">
         <p>
-          Counters (Japanese: “honba”) is a point bonus. Each honba counter adds {COUNTER_POINTS} points to a winning hand’s score.
+          Counters (Japanese: "honba") is a point bonus. Each honba counter adds {COUNTER_POINTS} points to a winning hand's score.
         </p>
         <p>
-          The first hand starts with no honba counters. If a hand ends in a draw, or by the dealer winning, a honba counter is added. If a hand ends by a non-dealer winning, the counters are returned to their owner’s point pool.</p>
-        <p>To add a counter, the dealer lays a 100-point stick on the table for each. It is only used to mark the count: the points are still in the dealer’s point pool.
+          The first hand starts with no honba counters. If a hand ends in a draw, or by the dealer winning, a honba counter is added. If a hand ends by a non-dealer winning, the counters are returned to their owner's point pool.</p>
+        <p>To add a counter, the dealer lays a 100-point stick on the table for each. It is only used to mark the count: the points are still in the dealer's point pool.
         </p>
         <FuPaymentDiagram />
-        <p>Note that unlike shares, honba payout is not increased for being a dealer: in the case of tsumo it’s split equally, and in the case of ron is paid in full by the player who dealt in.
+        <p>Note that unlike shares, honba payout is not increased for being a dealer: in the case of tsumo it's split equally, and in the case of ron is paid in full by the player who dealt in.
         </p>
       </Section>
 
@@ -128,8 +128,8 @@ export function RiichiGame({ next, onLeave }: PageProps) {
       <Section title="Multiple winners">
         <p>If a player deals in to two or more players (two or more players call ron on the same discarded tile), that player pays each of them in full.</p>
         <p>
-          Counters and riichi sticks are paid out only to the first winner to the discarder’s right. If East is one
-          of the winners, the hand is considered to have been won by a dealer, so the seat winds don’t change and a honba counter is added.
+          Counters and riichi sticks are paid out only to the first winner to the discarder's right. If East is one
+          of the winners, the hand is considered to have been won by a dealer, so the seat winds don't change and a honba counter is added.
         </p>
       </Section>
 

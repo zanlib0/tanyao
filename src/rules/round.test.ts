@@ -676,7 +676,7 @@ describe('Ron', () => {
   });
 });
 
-describe('opponents’ discards', () => {
+describe("opponents' discards", () => {
   const level = getLevel('riichi');
   const hand = '147m258p369s1234z';
   const landed = (state: RoundState) =>

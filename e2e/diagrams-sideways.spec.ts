@@ -122,7 +122,7 @@ for (const [width, height] of SIZES) {
 }
 
 for (const [width, height] of [...SIZES, [844, 390]] as const) {
-  test(`${width}x${height}: Across’s hand, the answer, your hand and the button stay in view`, async ({ page }) => {
+  test(`${width}x${height}: Across's hand, the answer, your hand and the button stay in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('./family');
     await page.evaluate(() => document.fonts.ready);

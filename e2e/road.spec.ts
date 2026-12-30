@@ -351,7 +351,7 @@ test('with storage full, ticks, unticks and the last level hold until it can be 
   await current('Hand builder: Family');
 });
 
-test('two tabs keep each other’s ticks, even while one cannot write', async ({ page, context }) => {
+test("two tabs keep each other's ticks, even while one cannot write", async ({ page, context }) => {
   const other = await context.newPage();
   await page.goto('./');
   await other.goto('./');

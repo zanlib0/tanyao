@@ -41,7 +41,7 @@ export function opponentName(
 ): { readonly name: string; readonly from: string; readonly discards: string } {
   if (level.seats.length > 1) {
     const name = windName(seat);
-    return { name, from: name, discards: `${name}’s discards` };
+    return { name, from: name, discards: `${name}'s discards` };
   }
   return POSITIONS[opponentSeats(player).indexOf(seat)]!;
 }

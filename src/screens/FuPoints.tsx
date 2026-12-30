@@ -37,7 +37,7 @@ export function PointsGuide() {
 
         <p>Each payment is rounded up to the next 100, never the share.</p>
 
-        <p>If a share exceeds 2,000, that’s a mangan, meaning “full score.” From that point, ignore fu, and use han and the limits table instead to calculate share value.</p>
+        <p>If a share exceeds 2,000, that's a mangan, meaning "full score." From that point, ignore fu, and use han and the limits table instead to calculate share value.</p>
 
         <LimitsTable />
       </section>

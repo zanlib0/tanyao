@@ -73,7 +73,7 @@ test('the guide gives the method, who pays, the rounding and the limits, with no
   for (const text of [
     'The dealer pays and is paid double.',
     'Each payment is rounded up to the next 100, never the share.',
-    'If a share exceeds 2,000, that’s a mangan',
+    "If a share exceeds 2,000, that's a mangan",
   ]) {
     await expect(page.getByRole('main')).toContainText(text);
   }

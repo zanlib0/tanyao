@@ -38,12 +38,12 @@ function Discards() {
 export function BabyTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Baby" next={next} onLeave={onLeave}>
-      <p>Below is all the information you need to play baby mahjong with a real set and four players. In the app’s hand builder you play alone, so there are a few differences.</p>
+      <p>Below is all the information you need to play baby mahjong with a real set and four players. In the app's hand builder you play alone, so there are a few differences.</p>
 
       <Section title="Setting up the game">
         <ol className="basics__steps">
           <li>
-            Use only the three suits: 1–9 of dots, bamboo, and characters, for a total of 108 tiles. Leave everything else in the box.
+            Use only the three suits: 1-9 of dots, bamboo, and characters, for a total of 108 tiles. Leave everything else in the box.
           </li>
           <li>Shuffle the tiles face down and place them in a way that is convenient for all players to draw.</li>
           <li>
@@ -61,21 +61,21 @@ export function BabyTable({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="Winning">
-        <p>When you get to the point where you need to only draw one tile to complete your hand, you are said to be <strong>ready</strong>. It’s a good idea to remember which possible tiles complete your hand. These are your <strong>waits</strong>. When your hand is ready, you can win in one of two ways:</p>
+        <p>When you get to the point where you need to only draw one tile to complete your hand, you are said to be <strong>ready</strong>. It's a good idea to remember which possible tiles complete your hand. These are your <strong>waits</strong>. When your hand is ready, you can win in one of two ways:</p>
         <p>
-          <strong>Tsumo</strong>: when you draw one of your waits, you win by self-draw. Say “tsumo” and show your hand.
+          <strong>Tsumo</strong>: when you draw one of your waits, you win by self-draw. Say "tsumo" and show your hand.
         </p>
         <p>
-          <strong>Ron</strong>: when another player discards one of your waits, that player is said to have “dealt in.” Say “ron” before the next player draws, and show your hand.
+          <strong>Ron</strong>: when another player discards one of your waits, that player is said to have "dealt in." Say "ron" before the next player draws, and show your hand.
         </p>
         <p>
           Either way, to win your hand also needs a yaku.
         </p>
-        <p>If the tiles run out before anyone’s hand is completed, the hand is a draw.</p>
+        <p>If the tiles run out before anyone's hand is completed, the hand is a draw.</p>
       </Section>
 
       <Section title="Riichi">
-        <p>When you are one tile from winning (ready), you may make a bet that you’ll complete the hand before anyone else. This bet is called “riichi” (in English also sometimes “reach”), and is a feature unique to Japanese mahjong.</p>
+        <p>When you are one tile from winning (ready), you may make a bet that you'll complete the hand before anyone else. This bet is called "riichi" (in English also sometimes "reach"), and is a feature unique to Japanese mahjong.</p>
         <HandRow notation={READY_EXAMPLE} />
         <p className="basics__waits">
           This hand wins with <Tiles notation={formatTiles(readyExampleWaits())} />
@@ -83,12 +83,12 @@ export function BabyTable({ next, onLeave }: PageProps) {
 
         <p>When your hand is ready, to declare riichi:</p>
         <ol className="basics__steps">
-          <li>Say “riichi”.</li>
+          <li>Say "riichi."</li>
           <li>Put down a {RIICHI_STICK.toLocaleString('en')}-point stick.</li>
           <li>Turn your next discard sideways.</li>
         </ol>
         <p>
-          Your hand is now locked: you cannot discard any other tile than the one you’ve just drawn. You can win by tsumo or ron.
+          Your hand is now locked: you cannot discard any other tile than the one you've just drawn. You can win by tsumo or ron.
         </p>
       </Section>
 
@@ -100,7 +100,7 @@ export function BabyTable({ next, onLeave }: PageProps) {
         <WhoPays />
         <p>The winner also takes all riichi sticks on the table. After a draw they stay there.</p>
         <p>
-          If two or three players ron the same discard, the discarder pays each winner in full. The riichi sticks go to only one: the first winner to the discarder’s right.
+          If two or three players ron the same discard, the discarder pays each winner in full. The riichi sticks go to only one: the first winner to the discarder's right.
         </p>
       </Section>
 

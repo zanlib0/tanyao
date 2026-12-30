@@ -60,7 +60,7 @@ export function FamilyYaku({ next, onLeave }: PageProps) {
       <Section title="Yakuman">
         <p>
           <strong>Yakuman</strong> are very rare hands of the maximum possible point value, {YAKUMAN_HAN} han: a share of{' '}
-          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Dora or other yaku don’t add anything to them.
+          {shareForHan(YAKUMAN_HAN).toLocaleString('en')}. Dora or other yaku don't add anything to them.
         </p>
         <YakuList level={family} ids={YAKUMAN} notes={NOTES} open />
       </Section>

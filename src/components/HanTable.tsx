@@ -23,7 +23,7 @@ export function HanTable({
         {[...HAN_TABLE].reverse().map(([han, share], index, rows) => {
           if (han > max) return null;
           const next = rows[index + 1]?.[0];
-          const range = !next ? `${han}+` : next - han > 1 ? `${han}–${next - 1}` : `${han}`;
+          const range = !next ? `${han}+` : next - han > 1 ? `${han}-${next - 1}` : `${han}`;
           return (
             <tr key={han}>
               <th scope="row">

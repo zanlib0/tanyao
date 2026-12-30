@@ -163,11 +163,11 @@ function WallPicture({ dice, step }: { dice: Dice; step: WallStep }) {
     step === 'side' ? counts[seat].join(' · ') : held[seat] > 0 ? `${held[seat]} tiles` : '';
   const label = [
     `The wall from above. A roll of ${roll}`,
-    side && !breakAfter && `${SEAT_NAMES[side]}’s side`,
-    breakAfter && `Broken on ${SEAT_NAMES[breakAfter.side]}’s side after ${roll} stacks`,
+    side && !breakAfter && `${SEAT_NAMES[side]}'s side`,
+    breakAfter && `Broken on ${SEAT_NAMES[breakAfter.side]}'s side after ${roll} stacks`,
     dead.length > 0 &&
     `Dead wall: ${stretches(dead)
-      .map(({ side: on, from, to }) => `${to - from + 1} ${to === from ? 'stack' : 'stacks'} on ${SEAT_NAMES[on]}’s side`)
+      .map(({ side: on, from, to }) => `${to - from + 1} ${to === from ? 'stack' : 'stacks'} on ${SEAT_NAMES[on]}'s side`)
       .join(', ')}`,
     indicator && `Dora indicator ${indicator.faceUp ? 'face up' : 'still face down'}`,
     takes.length > 0 && SEATS.map((seat) => `${SEAT_NAMES[seat]} has ${held[seat]} tiles`).join(', '),
@@ -322,7 +322,7 @@ export function WallDiagram() {
         {[
           `East rolls two dice for a total of ${roll}.`,
           `Count ${roll} sides to the right starting with East as 1. The starting point is ${SEAT_NAMES[side!]}.`,
-          `From ${SEAT_NAMES[side!]}’s own right, count ${roll} stacks. Break the wall there.`,
+          `From ${SEAT_NAMES[side!]}'s own right, count ${roll} stacks. Break the wall there.`,
           `The ${DEAD_WALL_STACKS} stacks before the break are the dead wall. Note the third stack: this will be turned up after the deal to become the dora indicator.`,
           `East takes ${DEAL_TAKE} tiles from the first ${DEAL_TAKE / STACK_TILES} stacks, then South, West and North. Go round ${DEAL_ROUNDS} times.`,
           'From the next set of 4, each player takes one tile each, East first.',
