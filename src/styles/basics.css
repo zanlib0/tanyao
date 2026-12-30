@@ -833,3 +833,80 @@
 .scoring .yaku :is(th, td) {
   animation: none;
 }
+
+/*
+ * A phone on its side: a step, its picture and its button are in view at once. The diagrams
+ * are wider than the column, stand in two, and write only the current step, each in the
+ * same place, which is as tall as the longest.
+ */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .wall-diagram,
+  .call-diagram:has(> .kan-table) {
+    --wide: min(100vw - 2 * var(--space-4), 42rem);
+
+    margin-inline: calc((var(--column) - var(--wide)) / 2);
+    column-gap: var(--space-3);
+    align-content: start;
+  }
+
+  :is(.wall-diagram__steps, .kan-table ~ .call-diagram__steps) {
+    align-self: start;
+  }
+
+  .basics :is(.wall-diagram__steps, .kan-table ~ .call-diagram__steps) li {
+    grid-area: 1 / 1;
+  }
+
+  :is(.wall-diagram__steps, .kan-table ~ .call-diagram__steps) li:not([aria-current]) {
+    visibility: hidden;
+  }
+
+  /* The wall as tall as the screen under the top bar, with its buttons and steps beside it. */
+  .wall-diagram {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .wall-diagram .wall-map {
+    grid-row: span 2;
+    /* Never so wide that the buttons beside it have no room. */
+    width: min(100dvh - var(--bar-height) - var(--space-4) - var(--space-1), var(--wide) - 19rem, 24rem);
+  }
+
+  .wall-diagram__controls .button {
+    padding: 0 var(--space-3);
+  }
+
+  /* The dead wall over the step in words, and the table with its button beside them. */
+  .call-diagram:has(> .kan-table) {
+    --left: 16.5rem;
+
+    grid-template-columns: var(--left) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .call-diagram:has(> .kan-table) > .call-diagram__choices {
+    grid-column: 1 / -1;
+  }
+
+  .kan-table {
+    display: contents;
+  }
+
+  .kan-table .dead-wall {
+    --column: var(--left);
+
+    grid-area: 2 / 1;
+  }
+
+  .kan-table .call-table {
+    --column: calc(var(--wide) - var(--left) - var(--space-3));
+
+    grid-area: 2 / 2 / span 2;
+    align-self: start;
+  }
+
+  .kan-table ~ .call-diagram__steps {
+    grid-area: 3 / 1;
+  }
+}

@@ -12,20 +12,27 @@ const SIZES = [
 /**
  * The rows of tiles whose bottoms differ. The added tile of an added Kan sticks
  * out beyond its row, and the winning tile of a hand in its groups stands proud.
+ * The dead wall makes rows of its own: it can stand beside the table.
  */
 const uneven = (page: Page) =>
   page.evaluate(() => {
     const tiles = [...document.querySelectorAll('.tile')]
       .filter((tile) => !tile.matches('.added-kan > .tile:first-child, .added-kan > .piece:first-child > .tile, .reveal .tile--winning'))
-      .map((tile) => ({ name: tile.getAttribute('aria-label'), box: tile.querySelector('.tile__box')!.getBoundingClientRect() }))
+      .map((tile) => ({
+        name: tile.getAttribute('aria-label'),
+        dead: tile.closest('.dead-wall') !== null,
+        box: tile.querySelector('.tile__box')!.getBoundingClientRect(),
+      }))
       .filter(({ box }) => box.height > 0)
       .sort((a, b) => a.box.top - b.box.top);
     const rows: (typeof tiles)[] = [];
-    let bottom = -Infinity;
-    for (const tile of tiles) {
-      if (tile.box.top >= bottom) rows.push([]);
-      rows.at(-1)!.push(tile);
-      bottom = Math.max(bottom, tile.box.bottom);
+    for (const dead of [true, false]) {
+      let bottom = -Infinity;
+      for (const tile of tiles.filter((each) => each.dead === dead)) {
+        if (tile.box.top >= bottom) rows.push([]);
+        rows.at(-1)!.push(tile);
+        bottom = Math.max(bottom, tile.box.bottom);
+      }
     }
     return rows.flatMap((row) => {
       const bottoms = row.map(({ box }) => box.bottom);

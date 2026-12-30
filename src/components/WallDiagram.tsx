@@ -328,7 +328,7 @@ export function WallDiagram() {
           'Then one tile each, East first.',
           'East takes one more. Now turn up the third stack of the dead wall: the dora indicator.',
         ].map((text, at) => (
-          <li key={at} data-ahead={at > step || undefined}>
+          <li key={at} data-ahead={at > step || undefined} aria-current={at === step ? 'step' : undefined}>
             {text}
           </li>
         ))}
