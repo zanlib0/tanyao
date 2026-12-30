@@ -34,7 +34,7 @@ function OpenHand({ group }: { group: string }) {
 export function JuniorTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Junior" next={next} onLeave={onLeave}>
-      <p>Junior is Baby with these changes, plus dora and more yaku.</p>
+      <p>Junior mahjong builds on rules from baby mahjong, with these additions.</p>
       <p>The app has no calls and no draw payments, so learn those here.</p>
 
       <Section title="Add the dragons">
@@ -50,17 +50,18 @@ export function JuniorTable({ next, onLeave }: PageProps) {
           Play with {junior.kinds.length * COPIES_PER_KIND} tiles: the three suits and the dragons, four of
           each.
         </p>
-        <p>Dragons make triplets and pairs, never sequences. All Simples has none.</p>
+        <p>Dragons can only make triplets and pairs, never sequences. They also cannot be present in an All Simples hand.</p>
       </Section>
 
       <Section title="Longer hands">
-        <p>Everyone takes {junior.handSize} tiles. A win is four groups and a pair.</p>
+        <p>Everyone draws {junior.handSize} tiles, which is the regular hand size in riichi mahjong. To win, a player needs four groups and a pair.</p>
         <HandRow notation={shapeExample(junior)} />
       </Section>
 
       <Section title="Seven pairs">
-        <p>Seven different pairs win too. Four of a kind is not two pairs.</p>
+        <p>There is one exception to the "four groups and a pair" rule: your hand can consist of seven pairs instead.</p>
         <HandRow notation={SEVEN_PAIRS_EXAMPLE} />
+        <p>It makes sense to consider going for seven pairs if your hand has four of them to start.</p>
       </Section>
 
       <Section title="Calling a discard">
@@ -69,19 +70,20 @@ export function JuniorTable({ next, onLeave }: PageProps) {
           a <strong>call</strong>.
         </p>
         <p>
-          <strong>Pon</strong>: anyone’s discard, to make a triplet with two you hold.
+          When any other player discards a tile that can complete a triplet in your hand, you may call <strong>pon</strong>.
         </p>
         <p>
-          <strong>Chii</strong>: only the discard of the player on your left, to finish a sequence.
+          When the player to your left discards a tile that can complete a sequence in your hand, you may call <strong>chii</strong>.
         </p>
-        <p>If players want the same discard, Ron comes first, then Pon, then Chii.</p>
-        <p>You cannot call Pon or Chii after Riichi, or on the last discard of a hand.</p>
+        <p>Calling either pon or chii makes your hand <strong>open</strong>. A hand that is not open is said to be <strong>closed</strong>.</p>
+        <p>If multiple players want the same discard, ron comes first, then pon, then chii.</p>
+        <p>You cannot call pon or chii after riichi, or on the last discard of a hand.</p>
       </Section>
 
       <Section title="Making the call">
         <CallDiagram />
         <p>
-          The group stays face up to the right of your hand. Its sideways tile shows who discarded it: first
+          The called group stays face up to the right of your hand. Its sideways tile shows who discarded it: first
           for left, middle for across, last for right.
         </p>
         <p>
@@ -94,17 +96,16 @@ export function JuniorTable({ next, onLeave }: PageProps) {
 
       <Section title="Open hands">
         <p>
-          A call makes your hand <strong>open</strong> until it ends. Winning by Ron is not a call: without
-          one, your hand stays <strong>closed</strong>.
+          Calling chii or pon makes your hand <strong>open</strong> until the end of the hand.
         </p>
-        <p>An open hand gives up:</p>
+        <p>A player with an open hand:</p>
         <ul className="basics__costs">
-          <li>Riichi</li>
-          <li>Fully Concealed Hand</li>
-          <li>Seven Pairs</li>
-          <li>1 han from some of Junior’s new yaku</li>
+          <li>Cannot call riichi,</li>
+          <li>Cannot get the Seven Pairs yaku,</li>
+          <li>Cannot get the Fully Concealed Hand yaku,</li>
+          <li>Some of the Junior new yaku are worth 1 han less.</li>
         </ul>
-        <p>It still needs a yaku to win.</p>
+        <p>An open hand still needs at least one yaku to win.</p>
         <h3>No yaku</h3>
         <OpenHand group={OPEN_HAND_EXAMPLES.none} />
         <p>Complete, but it cannot win, by Tsumo or Ron: the 9s rule out All Simples.</p>
@@ -113,12 +114,11 @@ export function JuniorTable({ next, onLeave }: PageProps) {
         <p>With 2s instead of 9s it wins, for 1 han.</p>
       </Section>
 
-      <Section title="Draws">
+      <Section title="Exhaustive draw">
         <p>
-          If the tiles run out, ready players show their hands. They share 3,000 points from those who are not
-          ready.
+          If the tiles run out and no player has won, this is called an <strong>exhaustive draw</strong>. Ready players show their hands. They share 3,000 points from those who are not ready.
         </p>
-        <p>A ready hand counts even if it is open or has no yaku.</p>
+        <p>In an exhaustive draw, a ready hand counts even if it is open or has no yaku.</p>
         <DrawTable />
         <p>If nobody or everybody is ready, nothing is paid.</p>
         <p>As in Baby, Riichi sticks stay on the table and the deal passes on.</p>

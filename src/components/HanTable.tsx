@@ -1,7 +1,16 @@
 import { HAN_TABLE } from '../rules';
 
 /** One share for each range of han. With `onPick`, a row can be picked by its lowest han. */
-export function HanTable({ picked, onPick }: { picked?: number; onPick?: (han: number) => void }) {
+export function HanTable({
+  max = Infinity,
+  picked,
+  onPick,
+}: {
+  /** The most han a hand can have: rows above it are left out. */
+  max?: number;
+  picked?: number;
+  onPick?: (han: number) => void;
+}) {
   return (
     <table className="points">
       <thead>
@@ -12,6 +21,7 @@ export function HanTable({ picked, onPick }: { picked?: number; onPick?: (han: n
       </thead>
       <tbody>
         {[...HAN_TABLE].reverse().map(([han, share], index, rows) => {
+          if (han > max) return null;
           const next = rows[index + 1]?.[0];
           const range = !next ? `${han}+` : next - han > 1 ? `${han}–${next - 1}` : `${han}`;
           return (

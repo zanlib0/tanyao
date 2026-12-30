@@ -7,24 +7,20 @@ import type { PageProps } from './chapters';
 export function FamilyTable({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Playing Family" next={next} onLeave={onLeave}>
-      <p>Family is Junior with furiten, the closed Kan and more yaku.</p>
-      <p>In the app, three opponents discard too, so you can Ron. They do nothing else.</p>
+      <p>Family mahjong builds on Junior, adding furiten, closed kans and more yaku.</p>
+      <p>In the app, three opponents discard too, so you can ron, though unlike a real game the opponents discard at the same time. At a real table, the play would proceed counter-clockwise and you would call ron before the next player drew their tile.</p>
 
       <Section title="Furiten">
         <p>
-          The tiles that would complete your ready hand are its <strong>waits</strong>. When you are{' '}
-          <strong>furiten</strong>, you cannot Ron on any of them, only Tsumo.
+          <strong>Furiten</strong> is a rule that enables defensive play. Generally speaking, it prevents you from calling ron if you previously discarded one of your waits or passed up on a win. While in furiten, you can still call tsumo.
         </p>
-        <h3>You discarded a wait</h3>
-        <FuritenDiagram />
-        <p>This lasts until you change to waits you have not discarded. Discards others took still count.</p>
-        <h3>You passed one up</h3>
-        <p>
-          Someone discards a wait and you do not take it: no Ron until your next turn, even with no yaku for
-          it.
-        </p>
-        <h3>You passed one up after Riichi</h3>
-        <p>No Ron for the rest of the hand.</p>
+
+        <p>You cannot call ron on a tile that you have previously discarded.</p>
+        <p>This lasts until you change to waits you have not discarded. It also applies to discards of yours that were taken by opponents as chii, pon, or open kan calls.</p>
+        <p>If someone discards one of your waits and you do not call ron, you are in furiten until your next draw.</p>
+        <p>Note that this also applies to a wait that would not give you a yaku (for example, if you're waiting with a 78 shape in a hand aiming for All Simples, and only a 6 discard would let you win, if an opponent discards a 9, you'd still be in furiten even though you couldn't call ron on that tile).</p>
+        <p>If you called riichi, someone discards one of your waits, and you don't call ron, you are in furiten until the end of the hand.</p>
+        <p>Because of furiten, if you pay attention to your opponents' discards, you can find tiles that are guaranteed to be <strong>safe</strong>, meaning that if you discard the same tile from your hand, you will not deal into a ron.</p>
       </Section>
 
       <Section title="Closed Kan">

@@ -17,6 +17,8 @@ const HAN_ROWS = [
   '11–136,000',
   '14+8,000',
 ];
+/** As far as a hand in Baby goes, under the heading. */
+const BABY_ROWS = HAN_ROWS.slice(0, 4);
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -63,7 +65,7 @@ test('the page on playing Baby has the whole game', async ({ page }) => {
   }
   const points = section(page, 'Points');
   await expect(points.getByRole('list').getByRole('listitem')).toHaveText(['100', '1,000', '5,000', '10,000']);
-  await expect(points.getByRole('row')).toHaveText(HAN_ROWS);
+  await expect(points.getByRole('row')).toHaveText(BABY_ROWS);
   await expect(section(page, 'Discards').getByRole('img', { name: /sideways/ })).toHaveCount(1);
 });
 
@@ -92,8 +94,7 @@ for (const { han, by, share, total, pays } of [
   { han: '1', by: 'Tsumo', share: '300', total: '900', pays: ['1 share −300', '1 share −300', '1 share −300'] },
   { han: '1', by: 'Ron', share: '300', total: '900', pays: ['0', '3 shares −900', '0'] },
   { han: '2', by: 'Ron', share: '500', total: '1,500', pays: ['0', '3 shares −1,500', '0'] },
-  { han: '11–13', by: 'Ron', share: '6,000', total: '18,000', pays: ['0', '3 shares −18,000', '0'] },
-  { han: '14+', by: 'Tsumo', share: '8,000', total: '24,000', pays: ['1 share −8,000', '1 share −8,000', '1 share −8,000'] },
+  { han: '3', by: 'Tsumo', share: '1,000', total: '3,000', pays: ['1 share −1,000', '1 share −1,000', '1 share −1,000'] },
 ]) {
   test(`${han} han by ${by}: the share, then who pays`, async ({ page, hasTouch }) => {
     const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
@@ -112,7 +113,7 @@ for (const { han, by, share, total, pays } of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       page.viewportSize()!.width,
     );
-    await expect(diagram(page).getByRole('row')).toHaveText(HAN_ROWS);
+    await expect(diagram(page).getByRole('row')).toHaveText(BABY_ROWS);
 
     await press('Replay');
     expect(await seats(page)).toEqual(names);
@@ -121,19 +122,19 @@ for (const { han, by, share, total, pays } of [
 
 test('a press anywhere on a row of the table picks it', async ({ page, hasTouch }) => {
   await page.goto('/baby');
-  const share = diagram(page).getByRole('cell', { name: '4,000' });
+  const share = diagram(page).getByRole('cell', { name: '500' });
   await share.scrollIntoViewIfNeeded();
   const box = (await share.boundingBox())!;
   const at = [box.x + box.width - 4, box.y + box.height / 2] as const;
   if (hasTouch) await page.touchscreen.tap(...at);
   else await page.mouse.click(...at);
-  await expect(choice(page, '8–10')).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(page, '2')).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the payments can be worked by keyboard, which keeps its place', async ({ page }) => {
   await page.goto('/baby');
   await choice(page, '1').focus();
-  for (const name of ['2', '3', '4–5', '6–7', '8–10', '11–13', '14+', 'Tsumo', 'Ron', 'Replay']) {
+  for (const name of ['2', '3', 'Tsumo', 'Ron', 'Replay']) {
     await page.keyboard.press('Tab');
     await expect(choice(page, name)).toBeFocused();
   }

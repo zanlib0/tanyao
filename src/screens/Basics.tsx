@@ -10,6 +10,9 @@ const baby = getLevel('baby');
 export function Basics({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Basics" next={next} onLeave={onLeave}>
+      <blockquote>
+        It's basically just go fish with more rules. <br />—Northernlion
+      </blockquote>
       <Section title="Three suits">
         <p>There are three numbered suits in mahjong. Each suit has tiles from 1 to 9.</p>
         <ul className="basics__suits">
@@ -38,7 +41,7 @@ export function Basics({ next, onLeave }: PageProps) {
       </Section>
 
       <Section title="The goal of mahjong">
-        <p>The first player to complete a hand wins. In Baby, that is three groups and a pair.</p>
+        <p>The first player to complete a hand wins. In baby mahjong, that is three groups and a pair.</p>
         <ul className="basics__hand">
           {COMPLETE_HAND.map(({ name, tiles }, index) => (
             <li key={index}>
@@ -47,20 +50,20 @@ export function Basics({ next, onLeave }: PageProps) {
             </li>
           ))}
         </ul>
-        <p>From Junior on, you need four groups and a pair.</p>
+        <p>From junior on, you'll need four groups and a pair.</p>
       </Section>
 
       <Section title="Turns">
         <ol className="basics__turn">
           <li>
-            <span>Each turn, draw one tile…</span>
+            <span>Each turn, draw one tile...</span>
             <span className="basics__row">
               <Tiles notation={TURN.before} />
               <Tile kind={TURN.drawn} drawn tabIndex={-1} />
             </span>
           </li>
           <li>
-            <span>…then discard one.</span>
+            <span>...then discard one.</span>
             <span className="basics__row">
               <Tiles notation={TURN.after} />
               <Tile
@@ -71,14 +74,13 @@ export function Basics({ next, onLeave }: PageProps) {
             </span>
           </li>
         </ol>
-        <p>When a draw completes your hand, press Win instead of discarding.</p>
+        <p>When a tile you drew completes your hand, press Win instead of discarding.</p>
       </Section>
 
       <Section title="Yaku and han">
         <p>A winning hand needs a yaku as well as its groups and pair.</p>
         <p>
-          A <strong>yaku</strong> (“role” in Japanese) is a pattern or condition that earns a winning
-          hand points.
+          A <strong>yaku</strong> ("role" in Japanese) is a pattern or condition that earns points in a winning hand.
         </p>
         <p>
           Each yaku is worth a number of <strong>han</strong>: the more han, the more points.

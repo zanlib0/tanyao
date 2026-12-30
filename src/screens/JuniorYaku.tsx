@@ -10,11 +10,10 @@ export function JuniorYaku({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Junior yaku" next={next} onLeave={onLeave}>
       <p>
-        Baby’s yaku still count. Junior adds {ADDED.length} more.
+        Junior adds a few {ADDED.length} more yaku. The Baby yaku are still used.
       </p>
       <p>
-        A hand is <strong>open</strong> once you take a discard to make a group, other than your winning tile.
-        Otherwise it is closed.
+        A hand is <strong>open</strong> once you call chii or pon to make a group. Otherwise it is <strong>closed</strong>.
       </p>
       <section>
         <YakuList level={junior} ids={ADDED} open />

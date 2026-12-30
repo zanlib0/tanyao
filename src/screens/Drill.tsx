@@ -8,6 +8,13 @@ import { DrillPage, DrillRound } from './DrillParts';
 export function TileGuide({ set, next, onLeave }: { set: DrillSet; next: ReactNode; onLeave: () => void }) {
   return (
     <GuidePage title={set.name} next={next} onLeave={onLeave}>
+      {set.notes.length > 0 && (
+        <section>
+          {set.notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </section>
+      )}
       <ul className="drill__tiles" aria-label={set.name}>
         {set.tiles.map(({ kind, meaning, mnemonic }) => (
           <li key={kind}>

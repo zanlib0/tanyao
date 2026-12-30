@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
-import { hanWin } from '../rules';
+import { getLevel, hanWin, YAKU_RULES } from '../rules';
 import { HanTable } from './HanTable';
 import { PaymentTable, PayStep } from './PaymentTable';
 
-/** The best hand Baby has, won by Tsumo. */
-const EXAMPLE_HAN = 3;
+/** The best hand Baby has: every yaku of the level at once. */
+const BABY_MOST = getLevel('baby').yaku.reduce((sum, id) => sum + YAKU_RULES[id]!.han, 0);
 
-/** A win on the han table: its share, then who pays how many. It opens on one already paid. */
+/** A win in Baby, on the han table: its share, then who pays how many. It opens on the best, already paid. */
 export function PaymentDiagram() {
-  const [han, setHan] = useState(EXAMPLE_HAN);
+  const [han, setHan] = useState(BABY_MOST);
   const [ron, setRon] = useState(false);
   const [paid, setPaid] = useState(true);
   const root = useRef<HTMLDivElement>(null);
@@ -16,6 +16,7 @@ export function PaymentDiagram() {
   return (
     <div className="pay-diagram" ref={root}>
       <HanTable
+        max={BABY_MOST}
         picked={han}
         onPick={(other) => {
           setHan(other);

@@ -21,29 +21,18 @@ const handOf = (notation: string) => ({ concealed: parseTiles(notation.replaceAl
 export function Efficiency({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Tile efficiency" next={next} onLeave={onLeave}>
-      <p>Tile efficiency means choosing discards that get your hand ready quickly.</p>
+      <p>Tile efficiency means choosing discards that get your hand ready quickly. It's a key skill to learn to become good at mahjong.</p>
 
       <Section title="Ready">
         <p>
-          A hand is <strong>ready</strong> (“tenpai” in Japanese) when it is one tile from winning. The tiles that
+          A hand is <strong>ready</strong> (“tenpai” in Japanese) when it is one tile away from winning. The tiles that
           would complete it are its <strong>waits</strong>.
         </p>
         <HandRow notation={READY_EXAMPLE} />
         <p className="basics__waits">
           Waits <Tiles notation={formatTiles(readyExampleWaits())} />
         </p>
-        <p>You can only win from a ready hand, so get there early. Once you are ready:</p>
-        <ul>
-          <li>
-            <strong>Tsumo</strong>: your own draw can win.
-          </li>
-          <li>
-            <strong>Ron</strong>: so can anyone’s discard. That is three more players who can give you a wait.
-          </li>
-          <li>
-            <strong>Riichi</strong>: you can declare it, which gives you the yaku that Ron needs.
-          </li>
-        </ul>
+        <p>You can only win from a ready hand, so get there as quickly as you can. Once you are ready your own draw can win (tsumo), as well as anyone else's discard (ron). That is three more players who can give you a wait.</p>
       </Section>
 
       <Section title="Getting ready">
@@ -71,11 +60,11 @@ export function Efficiency({ next, onLeave }: PageProps) {
             </li>
           ))}
         </ul>
-        <p>The first is better: twice as many tiles win.</p>
+        <p>The first is better: twice as many waits.</p>
       </Section>
 
       <Section title="Shapes">
-        <p>Two tiles can become a sequence. Some shapes have more tiles that finish them.</p>
+        <p>Two nearby tiles can become a sequence. Some shapes have more tiles that finish them.</p>
         <ul className="shape-guide">
           {EFFICIENCY_EXAMPLES.map(({ name, shape }) => {
             const { useful, upTo } = shapeHelp(baby, shape);

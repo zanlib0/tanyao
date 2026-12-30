@@ -27,7 +27,7 @@ export const YAKU_REFERENCE: Readonly<Partial<Record<YakuId, YakuReference>>> = 
     short: '123m 345p 789s 99m',
   },
   tanyao: {
-    explanation: 'Only 2 to 8.',
+    explanation: 'Consists only of number tiles between 2 and 8.',
     example: '234m 345m 567p 678s 44s',
     short: '234m 567p 678s 44s',
   },
