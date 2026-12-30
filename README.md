@@ -25,6 +25,7 @@ Every page has an address of its own:
 | `/` | the home screen: the road through the chapters and the levels |
 | `/?level=riichi&seed=123` | a hand, dealt again |
 | `/?level=riichi&seed=123&moves=d3` | that hand, after the moves (`src/rules/moves.ts`) |
+| `/welcome` | Welcome, the first stop on the road |
 | `/basics` | the basics |
 | `/efficiency` | tile efficiency |
 | `/baby` | playing Baby with a real set |
@@ -88,7 +89,7 @@ requests and on master. The whole `check` runs when a
 - `src/rules/`: the rules, in pure TypeScript with no React, DOM, clock or
   unseeded randomness. The UI contains no rules.
 - `src/screens/`: the home screen (`Road`), the credits page it links to (`Credits`), the chapters along it as data
-  (`chapters`), the pages to read (`Basics`, `Efficiency`, `BabyTable`,
+  (`chapters`), the pages to read (`Welcome`, `Basics`, `Efficiency`, `BabyTable`,
   `JuniorTable`, `Dora`, `JuniorYaku`, `FamilyTable`, `FamilyYaku`, `RiichiTable`, `RiichiKan`, `RiichiYaku`, `RiichiGame`, `Strategy`, `ScoringHand` and `CountingHan`, built on `components/GuidePage`), the memory drill (in `Drill`, with the guide to the tiles) and the guides and drills of
   Hand scoring (in `FuDrill`; the drills share `DrillParts`, and `TypedRound` is a
   round answered with a number or two), and the

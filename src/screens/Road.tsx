@@ -5,7 +5,7 @@ import { FROM_ROAD, rememberTick, tickedStops } from '../game/session';
 import { getLevel, parseTiles, type LevelId } from '../rules';
 import { Tile } from '../tiles/Tile';
 import { CREDITS_PATH } from './Credits';
-import { LEVEL_KIND, ROAD, stopName, type Chapter } from './chapters';
+import { LEVEL_KIND, ROAD, stopName, WELCOME, type Chapter } from './chapters';
 
 /** What each level brings, laid out its own way. The winds sit round a table. */
 const LAYOUTS: Record<LevelId, readonly string[]> = {
@@ -126,14 +126,23 @@ export function Road({
     </li>
   );
 
-  const chapterStop = (chapter: Chapter) =>
-    stop(
+  /** Nothing ticked and no level played: the road shows where to start. */
+  const firstTime = !last && ticked.size === 0;
+
+  const chapterStop = (chapter: Chapter) => {
+    const start = chapter === WELCOME && firstTime;
+    return stop(
       chapter.id,
       stopName(chapter),
-      chapter.drill ? 'stop--drill' : 'stop--chapter',
+      `${chapter.drill ? 'stop--drill' : 'stop--chapter'}${start ? ' stop--start' : ''}`,
       () => onOpen(chapter),
       <>
         <span>{chapter.name}</span> {chapter.topic && <span className="stop__topic">{chapter.topic}</span>}
+        {start && (
+          <span id="start-here" className="stop__start">
+            Start here
+          </span>
+        )}
         {chapter.drill ? (
           <span className="stop__asks" aria-hidden="true">
             {chapter.drill}
@@ -144,8 +153,9 @@ export function Road({
           </svg>
         )}
       </>,
-      { 'aria-label': stopName(chapter) },
+      { 'aria-label': stopName(chapter), 'aria-describedby': start ? 'start-here' : undefined },
     );
+  };
 
   return (
     <main className="home">
@@ -159,6 +169,7 @@ export function Road({
         )}
       </header>
       <ol className="road" aria-label="Levels">
+        {chapterStop(WELCOME)}
         {ROAD.map(({ id, name, summary, level, chapters, extras }, step) => (
           <li key={id} className="part">
             <h2>

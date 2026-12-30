@@ -209,6 +209,23 @@
 }
 
 /*
+ * Where a first-time player starts: a border round the sign, and in it an arrow with
+ * words that points back at the name. The sign stays the size of the others.
+ */
+.stop--start .stop__sign {
+  padding-right: calc(var(--space-4) - 2px);
+  padding-left: calc(var(--space-1) - 2px);
+  border: 2px solid var(--accent);
+}
+
+.stop__start {
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-5);
+  background: var(--accent);
+  color: var(--ink);
+  clip-path: polygon(0 50%, var(--space-4) 0, 100% 0, 100% 100%, var(--space-4) 100%);
+}
+
+/*
  * A drill is something to do: an outline with a tile it asks about, where a guide has
  * an arrow. Lighter than a level, which is filled and much taller.
  */

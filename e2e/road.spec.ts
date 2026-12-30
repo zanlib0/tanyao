@@ -21,7 +21,8 @@ const PARTS = {
   Riichi: ['Tiles: winds', 'Memory drill: winds', 'Playing Riichi', 'Kan', 'Riichi yaku', 'A whole game', 'Hand builder: Riichi', 'Strategy: optional'],
   'Hand scoring': ['Scoring a hand', 'Counting han', 'Counting fu', 'Fu drill: pieces', 'Fu drill: hands', 'From fu to points', 'Points drill'],
 };
-const ALL = Object.values(PARTS).flat();
+// Welcome is on the road before the parts.
+const ALL = ['Welcome', ...Object.values(PARTS).flat()];
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -137,14 +138,14 @@ test('a ticked stop is marked by a tick, not by colour alone', async ({ page }) 
 test('a checkbox is reached and ticked by keyboard, and shows that it has the focus', async ({ page }) => {
   await page.goto('./');
   await page.keyboard.press('Tab');
-  await expect(box(page, 'Basics')).toBeFocused();
-  await expect(box(page, 'Basics')).toHaveCSS('outline-style', 'solid');
+  await expect(box(page, 'Welcome')).toBeFocused();
+  await expect(box(page, 'Welcome')).toHaveCSS('outline-style', 'solid');
   await page.keyboard.press('Space');
-  await expect(box(page, 'Basics')).toBeChecked();
+  await expect(box(page, 'Welcome')).toBeChecked();
   await page.keyboard.press('Space');
-  await expect(box(page, 'Basics')).not.toBeChecked();
+  await expect(box(page, 'Welcome')).not.toBeChecked();
   await page.keyboard.press('Tab');
-  await expect(stop(page, 'Basics')).toBeFocused();
+  await expect(stop(page, 'Welcome')).toBeFocused();
 });
 
 test('a checkbox responds to hover', async ({ page, hasTouch }) => {

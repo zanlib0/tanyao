@@ -9,6 +9,7 @@ const address = (page: Page) => {
 };
 
 const PAGES = [
+  { path: '/welcome', title: 'Welcome', opener: 'Welcome' },
   { path: '/basics', title: 'Basics', opener: 'Basics' },
   { path: '/tiles', title: 'Characters', opener: 'Tiles: characters' },
   { path: '/tiles/drill', title: 'Memory drill', opener: 'Memory drill: characters' },

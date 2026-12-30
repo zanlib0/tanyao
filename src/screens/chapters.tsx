@@ -20,6 +20,7 @@ import { RiichiTable } from './RiichiTable';
 import { RiichiYaku } from './RiichiYaku';
 import { ScoringHand } from './ScoringHand';
 import { Strategy } from './Strategy';
+import { Welcome } from './Welcome';
 
 /** What a guide page is given by the app. */
 export interface PageProps {
@@ -70,6 +71,9 @@ const tiles = (notation: string) =>
       ))}
     </span>
   ));
+
+/** Where a newcomer starts: on the road before the parts, and in none of them. */
+export const WELCOME: Chapter = { id: 'welcome', name: 'Welcome', paths: ['/welcome'], Page: Welcome };
 
 /** The chapters before a level: only what that level needs. */
 const CHAPTERS: Record<LevelId, readonly Chapter[]> = {
@@ -149,13 +153,17 @@ export const ROAD: readonly Part[] = [
 ];
 
 export const chapterAt = (path: string): Chapter | undefined =>
-  ROAD.flatMap(({ chapters, extras }) => [...chapters, ...extras]).find(({ paths }) => paths.includes(path));
+  [WELCOME, ...ROAD.flatMap(({ chapters, extras }) => [...chapters, ...extras])].find(({ paths }) =>
+    paths.includes(path),
+  );
 
 /**
  * What follows a chapter: another one of its part, or the level the part ends with.
+ * Welcome leads on to the first of the first part.
  * Nothing follows an extra, or the last of a part without a level.
  */
 export function stopAfter(chapter: Chapter): Chapter | LevelId | null {
+  if (chapter === WELCOME) return ROAD[0]!.chapters[0]!;
   const part = ROAD.find(({ chapters }) => chapters.includes(chapter));
   return part ? (part.chapters[part.chapters.indexOf(chapter) + 1] ?? part.level?.id ?? null) : null;
 }

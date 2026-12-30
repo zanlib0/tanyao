@@ -68,7 +68,8 @@ export function rememberLevel(level: LevelId): void {
 
 /** The ids of the stops on the road that the player has ticked. */
 export function tickedStops(): Set<string> {
-  const stops = new Set(read(TICKED_KEY)?.split(','));
+  // Unticking the only one leaves an empty string, which is no stop.
+  const stops = new Set(read(TICKED_KEY)?.split(',').filter(Boolean));
   for (const [id, ticked] of unsavedTicks) {
     if (ticked) stops.add(id);
     else stops.delete(id);
