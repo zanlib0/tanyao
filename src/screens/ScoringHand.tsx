@@ -2,7 +2,7 @@ import { GroupedHand } from '../components/GroupedHand';
 import { GuidePage, Section } from '../components/GuidePage';
 import { PaymentTable } from '../components/PaymentTable';
 import { ShareSteps } from '../components/ShareSteps';
-import { fuShares, LIMIT_HAN, SCORING_EXAMPLE, scoringExample } from '../rules';
+import { FU_CHART, fuShares, LIMIT_HAN, SCORING_EXAMPLE, scoringExample } from '../rules';
 import type { PageProps } from './chapters';
 import { FuTable } from './FuWorking';
 
@@ -18,18 +18,34 @@ export function ScoringHand({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Scoring a hand" className="basics scoring" next={next} onLeave={onLeave}>
       <p>
-        A phone app can score a hand for you at the table, so learning this is optional. Here is an example of the process, you will learn and practise this in more detail in subsequent sections.
+        A phone app can score a hand for you at the table, so learning this is optional. The chapters after this teach
+        and practise each step in detail.
       </p>
+
+      <Section title="The three steps">
+        <p>Scoring any winning hand takes three steps:</p>
+        <ol className="basics__steps">
+          <li>
+            <strong>Count han</strong> (yaku and dora): from {LIMIT_HAN} han, skip fu and use the limits table.
+          </li>
+          <li>
+            <strong>Otherwise (1-{LIMIT_HAN - 1} han), count fu.</strong>
+          </li>
+          <li>
+            <strong>Double fu and han into one share,</strong> then multiply by who pays.
+          </li>
+        </ol>
+      </Section>
 
       <Section title="The hand">
         <GroupedHand win={WIN} label="Example hand" still />
         <p>
-          You are South, in an East round, and have not declared riichi. You held 4 and 6 of bamboo and drew
-          the 5 yourself: tsumo. There is no dora.
+          You are South in an East round, and you did not declare riichi. You held 4 and 6 of bamboo and drew the 5
+          yourself (tsumo). There is no dora.
         </p>
       </Section>
 
-      <Section title="Yaku and han">
+      <Section title="1. Count han">
         <table className="yaku" aria-label="Yaku">
           <tbody>
             {score.yaku.map(({ name, han }) => (
@@ -46,32 +62,35 @@ export function ScoringHand({ next, onLeave }: PageProps) {
             </tr>
           </tfoot>
         </table>
-        <p>The Red dragons are the Dragon Triplet. Dora would add han too.</p>
-      </Section>
-
-      <Section title="Fu">
-        <p>Fu are a second number beside han, for how the hand was built and won. Add up each part:</p>
-        <FuTable fu={fu} />
-        <ul className="basics__costs">
-          <li>Base: where the count starts. Seven Pairs and Pinfu have set totals instead.</li>
-          <li>Tsumo: for drawing the winning tile yourself.</li>
-          <li>Concealed triplet. A triplet counts for 2, double if concealed, double again if terminal or honour.</li>
-          <li>Valued pair: you are South, and the pair is South. Dragons, seat wind, or prevalent wind is valued.</li>
-          <li>Gap wait: only the middle tile, the 5, finishes 4 and 6.</li>
-          <li>The sum is rounded up to the next 10.</li>
-        </ul>
         <p>
-          From {LIMIT_HAN} han, ignore the fu: the han alone is used to score the hand.
+          The Red dragons score Dragon Triplet, and drawing the winning tile yourself in a closed hand scores Fully
+          Concealed Hand. Dora would add han too. Since {score.han} han is under {LIMIT_HAN}, move on to fu.
         </p>
       </Section>
 
-      <Section title="Share">
-        <p>From fu and han we can calculate the share.</p>
-        <ShareSteps steps={steps.slice(0, 3)} label="From fu to one share" />
+      <Section title="2. Count fu">
+        <p>
+          Start at {FU_CHART.base} base fu for a standard hand, scan raw fu in WWPT order (win, wait, pair, triplets),
+          then round up to the next {FU_CHART.step}:
+        </p>
+        <FuTable fu={fu} />
+        <p>
+          Here tsumo adds 2, the gap wait on 5 of bamboo adds 2, the South seat wind pair adds 2, and the closed
+          triplet of Red dragons adds 8. That gives {fu.sum}, which rounds up to {fu.total} fu. Counting fu covers
+          every case, including Seven Pairs and Pinfu.
+        </p>
       </Section>
 
-      <Section title="Payouts">
-        <p>By tsumo, East owes {WORDS[owed.fromEast!]} shares and the others {WORDS[owed.each]} each.</p>
+      <Section title="3. Share and payments">
+        <h3>One share</h3>
+        <p>Double the fu twice for free, then once per han to get one share:</p>
+        <ShareSteps steps={steps.slice(0, 3)} label="From fu to one share" />
+
+        <h3>Who pays</h3>
+        <p>
+          East pays and is paid double. By tsumo, East owes {WORDS[owed.fromEast!]} shares and the others{' '}
+          {WORDS[owed.each]} each, with each payment rounded up to the next 100:
+        </p>
         <ShareSteps steps={steps.slice(3)} label="From one share to payments" />
         <PaymentTable win={paid} paid />
         <p>By ron, the discarder pays all {byRon}.</p>

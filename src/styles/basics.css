@@ -935,6 +935,87 @@
   animation: none;
 }
 
+.scoring section > h3 {
+  font-weight: 700;
+}
+
+.scoring section > * + h3 {
+  margin-top: var(--space-2);
+}
+
+/* Counting han: four-place scan cards and the worked scan rows. */
+.basics .han-scan {
+  gap: var(--space-3);
+}
+
+.han-scan__place {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: rgb(243 236 217 / 0.04);
+}
+
+.han-scan__place h3 {
+  color: var(--accent);
+}
+
+.basics .han-scan__items {
+  gap: var(--space-2);
+}
+
+.han-scan__items li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: start;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--hairline);
+}
+
+.han-scan__name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.han-scan__detail,
+.han-scan__open,
+.han-scan__note {
+  color: var(--mist);
+}
+
+.han-scan__worth {
+  display: grid;
+  gap: 2px;
+  justify-items: end;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.han-scan__han,
+.han-example__han {
+  color: var(--accent);
+  font-weight: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.basics .han-example {
+  gap: var(--space-2);
+}
+
+.han-example li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
 /*
  * A phone on its side: a step, its picture and its button are in view at once. The diagrams
  * are wider than the column, stand in two, and write only the current step, each in the

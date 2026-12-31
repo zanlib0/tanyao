@@ -14,8 +14,16 @@ const PAGES: readonly { path: string; runs: readonly (readonly [string, number])
   { path: 'tiles', runs: [['.drill__tiles > li', 9]] },
   { path: 'tiles/dragons', runs: [['.drill__tiles > li', 3]] },
   { path: 'tiles/winds', runs: [['.drill__tiles > li', 4]] },
-  { path: 'scoring', runs: [['.basics > section', 5]] },
-  { path: 'scoring/han', runs: [['.basics > section', 3], ['.limits tbody tr', 5]] },
+  { path: 'scoring', runs: [['.basics > section', 5], ['.basics__steps > li', 3]] },
+  {
+    path: 'scoring/han',
+    runs: [
+      ['.basics > section', 3],
+      ['.han-scan > li', 4],
+      ['.han-example > li', 4],
+      ['.limits tbody tr', 5],
+    ],
+  },
   { path: 'fu', runs: [['.fu-guide > section', 4], ['.fu-chart > li', 6], ['.fu-example > li', 4]] },
   { path: 'fu/hands', runs: [['.fu-guide > section', 4], ['.fu-chart > li', 6], ['.fu-example > li', 4]] },
   {

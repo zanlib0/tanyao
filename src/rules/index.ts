@@ -11,6 +11,7 @@ export * from './fuHands';
 export * from './fuPoints';
 export * from './furiten';
 export * from './furitenSteps';
+export * from './hanGuide';
 export * from './kanSteps';
 export * from './levels';
 export * from './moves';
