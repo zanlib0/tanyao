@@ -10,7 +10,7 @@ Issue #1 is the source of truth for rules, scope and design. Read the sections a
 - Rules belong in `src/rules/`, which stays pure TypeScript. The UI asks it for answers and contains no rules of its own.
 - Everything works by mouse, touch and keyboard, from 360px wide to desktop, and with reduced motion. Look at visual changes at both 360px and desktop width.
 - Keep interface text short.
-- The browser tests use fixed ports 4173 and 5174, so only one browser test run can happen on this machine at a time.
+- Browser tests take free ports, so runs in different worktrees can go at the same time. Within one worktree, run one at a time: runs share `dist/` and `test-results/`.
 - Before a merge, run `npm run check:fast`, plus the browser test files the change adds or edits: `npm run test:e2e -- e2e/<name>.spec.ts`. The full browser suite runs only when the night shift wraps up.
 
 ## Code on Gitea, issues on GitHub

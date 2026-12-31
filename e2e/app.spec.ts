@@ -951,7 +951,7 @@ test('text is set in BIZ UDPGothic, served with the app', async ({ page }) => {
       return [...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family);
     }),
   ).toEqual([expect.stringContaining('BIZ UDPGothic')]);
-  expect(fonts).toEqual([expect.stringMatching(/^http:\/\/localhost:4173\/.*biz-udpgothic-latin-400/)]);
+  expect(fonts).toEqual([expect.stringMatching(/^http:\/\/localhost:\d+\/.*biz-udpgothic-latin-400/)]);
 });
 
 // Hinting can round a thin dash away to a gap: "6 7 han".

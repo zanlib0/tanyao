@@ -247,35 +247,40 @@ test('with reduced motion: a still edge, and a mark that does not move', async (
   await expect(marked(page)).toHaveCount(0, { timeout: 4000 });
 });
 
-test('a discard is painted at once with a slow processor', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await open(page, SLOWER);
-  const session = await page.context().newCDPSession(page);
-  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  // How long until a frame has the discard in it, and until one has the feedback; and which frames.
-  const { painted, told } = await tile(page, '4s').evaluate(
-    (button: HTMLElement) =>
-      new Promise<Record<'painted' | 'told', { frame: number; ms: number }>>((done) => {
-        const start = performance.now();
-        const now = () => ({ frame, ms: performance.now() - start });
-        let frame = 0;
-        let painted: ReturnType<typeof now> | undefined;
-        button.click();
-        const look = () => {
-          frame++;
-          if (document.querySelector('.river .tile')) painted ??= now();
-          if (painted && document.querySelector('.hit')) done({ painted, told: now() });
-          else requestAnimationFrame(look);
-        };
-        requestAnimationFrame(look);
-      }),
-  );
-  console.log(`4x CPU: discard painted after ${painted.ms.toFixed(0)}ms, told after ${told.ms.toFixed(0)}ms`);
-  // The very next frame, and not held up by working out the feedback: true at any speed.
-  expect(painted.frame).toBe(1);
-  expect(told.frame).toBeGreaterThan(1);
-  // GitHub's runner is several times slower, and varies.
-  const slack = process.env.CI ? 4 : 1;
-  expect(painted.ms).toBeLessThan(150 * slack);
-  expect(told.ms).toBeLessThan(400 * slack);
+test.describe('speed', () => {
+  // Timed by the clock, which other test runs on this machine can hold up: a slow go gets another.
+  test.describe.configure({ retries: 2 });
+
+  test('a discard is painted at once with a slow processor', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page, SLOWER);
+    const session = await page.context().newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    // How long until a frame has the discard in it, and until one has the feedback; and which frames.
+    const { painted, told } = await tile(page, '4s').evaluate(
+      (button: HTMLElement) =>
+        new Promise<Record<'painted' | 'told', { frame: number; ms: number }>>((done) => {
+          const start = performance.now();
+          const now = () => ({ frame, ms: performance.now() - start });
+          let frame = 0;
+          let painted: ReturnType<typeof now> | undefined;
+          button.click();
+          const look = () => {
+            frame++;
+            if (document.querySelector('.river .tile')) painted ??= now();
+            if (painted && document.querySelector('.hit')) done({ painted, told: now() });
+            else requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        }),
+    );
+    console.log(`4x CPU: discard painted after ${painted.ms.toFixed(0)}ms, told after ${told.ms.toFixed(0)}ms`);
+    // The very next frame, and not held up by working out the feedback: true at any speed.
+    expect(painted.frame).toBe(1);
+    expect(told.frame).toBeGreaterThan(1);
+    // GitHub's runner is several times slower, and varies.
+    const slack = process.env.CI ? 4 : 1;
+    expect(painted.ms).toBeLessThan(150 * slack);
+    expect(told.ms).toBeLessThan(400 * slack);
+  });
 });

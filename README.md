@@ -78,7 +78,9 @@ npm run check                     # everything below
 
 `check` runs `lint`, `typecheck`, `test` (Vitest) and `build` side by side, then
 the Playwright tests against the build. `npm run test:e2e` builds and runs the
-browser tests alone.
+browser tests alone. Their servers take free ports, so several checkouts can
+run them at once; within one checkout, runs share `dist/` and `test-results/`, so
+run one at a time.
 
 CI runs `npm run check:fast`, which is `check` without the browser tests, on pull
 requests and on master. The whole `check` runs when a
