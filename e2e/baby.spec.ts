@@ -84,16 +84,20 @@ const seats = (page: Page) =>
     ),
   );
 
-test('a paid Tsumo is shown before anything is pressed', async ({ page }) => {
+test('an example Tsumo and its share are shown, nobody having paid, and so again', async ({ page }) => {
+  const atStart = async () => {
+    await expect(choice(page, '3')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice(page, 'Tsumo')).toHaveAttribute('aria-pressed', 'true');
+    expect(await seats(page)).toEqual([['Left'], ['Across'], ['Right'], ['You win', 'Share: 1,000']]);
+    await expect(choice(page, 'Replay')).toHaveCount(0);
+  };
   await page.goto('/baby');
-  await expect(choice(page, '3')).toHaveAttribute('aria-pressed', 'true');
-  await expect(choice(page, 'Tsumo')).toHaveAttribute('aria-pressed', 'true');
-  expect(await seats(page)).toEqual([
-    ['Left', '1 share', '−1,000'],
-    ['Across', '1 share', '−1,000'],
-    ['Right', '1 share', '−1,000'],
-    ['You win', 'Share: 1,000', '+3,000'],
-  ]);
+  await atStart();
+  await choice(page, 'Next').click();
+  await expect(diagram(page)).toContainText('+3,000');
+  await button(page, 'Levels').click();
+  await button(page, 'Playing Baby').click();
+  await atStart();
 });
 
 for (const { han, by, share, total, pays } of [
@@ -140,16 +144,16 @@ test('a press anywhere on a row of the table picks it', async ({ page, hasTouch 
 test('the payments can be worked by keyboard, which keeps its place', async ({ page }) => {
   await page.goto('/baby');
   await choice(page, '1').focus();
-  for (const name of ['2', '3', 'Tsumo', 'Ron', 'Replay']) {
+  for (const name of ['2', '3', 'Tsumo', 'Ron', 'Next']) {
     await page.keyboard.press('Tab');
     await expect(choice(page, name)).toBeFocused();
   }
   await page.keyboard.press('Enter');
-  await expect(choice(page, 'Next')).toBeFocused();
-  await expect(diagram(page)).not.toContainText('+3,000');
-  await page.keyboard.press('Space');
   await expect(choice(page, 'Replay')).toBeFocused();
   await expect(diagram(page)).toContainText('+3,000');
+  await page.keyboard.press('Space');
+  await expect(choice(page, 'Next')).toBeFocused();
+  await expect(diagram(page)).not.toContainText('+3,000');
 });
 
 test('the points travel from each who pays to the winner, unless motion is reduced', async ({ page }) => {
@@ -170,7 +174,6 @@ test('the points travel from each who pays to the winner, unless motion is reduc
       });
     });
   await page.goto('/baby');
-  await choice(page, 'Replay').click();
   await choice(page, 'Next').click();
   expect(await flights()).toEqual([]);
 
@@ -235,7 +238,7 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     for (const path of ['/basics', '/efficiency', '/baby']) {
       await page.goto(path);
-      await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Next / })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
       const right = await page
         .locator('.tile')

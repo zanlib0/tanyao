@@ -6,11 +6,11 @@ import { PaymentTable, PayStep } from './PaymentTable';
 /** The best hand Baby has: every yaku of the level at once. */
 const BABY_MOST = getLevel('baby').yaku.reduce((sum, id) => sum + YAKU_RULES[id]!.han, 0);
 
-/** A win in Baby, on the han table: its share, then who pays how many. It opens on the best, already paid. */
+/** A win in Baby, on the han table: its share, then who pays how many. It opens on the best, not yet paid. */
 export function PaymentDiagram() {
   const [han, setHan] = useState(BABY_MOST);
   const [ron, setRon] = useState(false);
-  const [paid, setPaid] = useState(true);
+  const [paid, setPaid] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   return (

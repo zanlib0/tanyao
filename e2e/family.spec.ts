@@ -44,15 +44,24 @@ const possible = (page: Page) => diagram(page).getByRole('group', { name: 'A han
 const FIVE = '(5) uu-pin';
 const NINE = '(9) kyuu-pin';
 
-test('furiten: a finished example is shown before anything is pressed', async ({ page }) => {
+test('furiten: it opens on the first step with nothing asked, and does so again', async ({ page }) => {
+  const atStart = async () => {
+    await expect(diagram(page).locator('[aria-pressed]')).toHaveCount(0);
+    await expect(possible(page).getByRole('img')).toHaveCount(0);
+    await expect(across(page).getByRole('img', down)).toHaveCount(13);
+    await expect(answer(page)).toHaveText('Across has discarded a 9 of dots. Press a tile in your hand.');
+    await expect(diagram(page).getByRole('listitem').filter({ visible: true })).toHaveCount(1);
+    await expect(button(page, 'Next')).toBeVisible();
+    await expect(button(page, 'Replay')).toHaveCount(0);
+  };
   await page.goto('/family');
-  await expect(diagram(page).getByRole('button', { name: FIVE })).toHaveAttribute('aria-pressed', 'true');
-  await expect(possible(page).getByRole('img')).toHaveCount(13);
-  await expect(possible(page).getByRole('img', down)).toHaveCount(0);
-  await expect(across(page).getByRole('img', down)).toHaveCount(13);
-  await expect(answer(page)).toContainText('Safe for the rest of the hand.');
-  await expect(diagram(page).getByRole('listitem').filter({ visible: true })).toHaveCount(4);
-  await expect(button(page, 'Replay')).toBeVisible();
+  await atStart();
+  await button(page, 'Next').click();
+  await expect(diagram(page).getByRole('listitem').filter({ visible: true })).toHaveCount(2);
+  await button(page, NINE).click();
+  await button(page, 'Levels').click();
+  await button(page, 'Playing Family').click();
+  await atStart();
 });
 
 test('furiten: every tile can be asked about at every step, and nothing moves', async ({ page, hasTouch }) => {
@@ -69,7 +78,6 @@ test('furiten: every tile can be asked about at every step, and nothing moves', 
       ),
     );
   const still = await places();
-  await press(button(page, 'Replay'));
 
   const safe: Record<string, string>[] = [
     { [NINE]: 'Safe for the whole hand.' },
@@ -110,6 +118,8 @@ test('furiten: the tile let go is pointed out among the discards', async ({ page
   await page.goto('/family');
   const marked = (name: string) =>
     diagram(page).getByRole('group', { name, exact: true }).locator('.call-table__discards .tile--selected');
+  for (let step = 1; step < 4; step++) await button(page, 'Next').click();
+  await diagram(page).getByRole('button', { name: FIVE }).click();
   await expect(marked('Left')).toHaveAccessibleName(FIVE);
   await diagram(page).getByRole('button', { name: NINE }).click();
   await expect(marked('Across')).toHaveAccessibleName(NINE);
@@ -119,7 +129,6 @@ test('furiten: the tile let go is pointed out among the discards', async ({ page
 test("furiten: with motion a discard leaves Across's hand, which never turns over", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/family');
-  await button(page, 'Replay').click();
   // Held as they set out.
   await page.evaluate(() => {
     const animate = Element.prototype.animate;
@@ -258,7 +267,7 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     for (const path of PATHS) {
       await page.goto(path);
-      await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Next / })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
       const right = await page
         .locator('.tile')
@@ -280,10 +289,10 @@ test('by keyboard from the road to a first hand, asking about a tile on the way,
   await expect(page.getByRole('heading', { name: 'Playing Family', level: 1 })).toBeFocused();
   // The furiten diagram can be worked on the way: a button, and the hand as one stop.
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Replay')).toBeFocused();
-  await page.keyboard.press('Enter');
   await expect(button(page, 'Next')).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(yours(page).first()).toBeFocused();
+  for (let at = 0; at < 5; at++) await page.keyboard.press('ArrowRight');
   await expect(button(page, FIVE)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(answer(page)).toContainText('Not safe.');

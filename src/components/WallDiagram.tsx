@@ -283,11 +283,11 @@ function Break({ side, after }: { side: Wind; after: number }) {
   );
 }
 
-/** From the dice to the end of the deal, one step at a time. It opens on a finished deal. */
+/** From the dice to the end of the deal, one step at a time. It opens on East's roll. */
 export function WallDiagram() {
   const [random] = useState(() => createRandom(newSeed()));
   const [{ dice, rolls }, setRolled] = useState<{ dice: Dice; rolls: number }>({ dice: BREAK_EXAMPLE_DICE, rolls: 0 });
-  const [step, setStep] = useState(LAST);
+  const [step, setStep] = useState(0);
   const roll = totalOf(dice);
   const { side } = wallAt(roll, 'side');
 

@@ -1,6 +1,6 @@
 /** The Junior chapter: what changes from Baby, calls and draws, dora, and the yaku Junior adds. */
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { expectDoraUnder } from './dora';
+import { expectDoraUnder, expectNoIndicator } from './dora';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -55,19 +55,22 @@ const sideways = (page: Page) =>
     .getByRole('img')
     .evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')!.endsWith('sideways')));
 
-test('a finished Pon is shown before anything is pressed', async ({ page }) => {
+test('it opens on the discard, before the call, and does so again', async ({ page }) => {
+  const atStart = async () => {
+    await expect(choice(page, 'Pon')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
+    await expect(seat(page, 'Across').getByRole('img', { name: '(5) uu-pin, newest' })).toBeVisible();
+    await expect(diagram(page).locator('.called-group')).toHaveCount(0);
+    expect(await steps(page)).toEqual(['Across discards.']);
+    await expect(choice(page, 'Replay')).toHaveCount(0);
+  };
   await page.goto('/junior');
-  await expect(choice(page, 'Pon')).toHaveAttribute('aria-pressed', 'true');
-  await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
-  expect(await sideways(page)).toEqual([false, true, false]);
-  await expect(seat(page, 'Right')).toContainText('Plays next');
-  await expect(seat(page, 'Left')).toContainText('Misses a turn');
-  expect(await steps(page)).toEqual([
-    'Across discards.',
-    'Say "pon" and take it.',
-    'Discard without drawing.',
-    'Play goes on from your right. Left misses a turn.',
-  ]);
+  await atStart();
+  await choice(page, 'Next').click();
+  await expect(diagram(page).locator('.called-group')).toHaveCount(1);
+  await button(page, 'Levels').click();
+  await button(page, 'Playing Junior').click();
+  await atStart();
 });
 
 for (const { call, from, tile, at, misses } of [
@@ -184,9 +187,6 @@ test('a stop on dora: the stack, the indicator, what it is worth and uradora', a
   const reading = section(page, 'Reading the indicator');
   await expect(reading).toContainText('If the indicator is a 9, 1 is the dora');
   await expect(reading).toContainText('the order is Green, Red, White, and back to Green');
-  // A whole example before anything is pressed: a 9, whose dora is the 1.
-  await expect(reading.getByRole('button', { name: '(9) kyuu-man' })).toHaveAttribute('aria-pressed', 'true');
-  await expectDoraUnder(reading, 0);
   await expect(section(page, 'Dora value')).toContainText('adds 1 han');
   await expect(section(page, 'Dora value')).toContainText('having two dora tiles in your hand adds 2 han, three dora is 3 han');
   await expect(section(page, 'Dora value')).toContainText('not yaku');
@@ -209,9 +209,7 @@ for (const { choice: name, tiles } of [
     await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true');
     const order = reading.getByRole('group', { name, exact: true }).getByRole('button');
     await expect(order).toHaveCount(tiles.length);
-    // It opens where the order goes back to its start.
-    await expect(order.last()).toHaveAttribute('aria-pressed', 'true');
-    await expectDoraUnder(reading, 0);
+    await expectNoIndicator(reading);
     for (const [at, tile] of tiles.entries()) {
       const next = (at + 1) % tiles.length;
       await press(order.nth(at));
@@ -225,6 +223,23 @@ for (const { choice: name, tiles } of [
     expect((await reading.boundingBox())!.height).toBe(height);
   });
 }
+
+test('dora: none is chosen on opening, after changing suit, or on coming back', async ({ page }) => {
+  await page.goto('/dora');
+  const reading = section(page, 'Reading the indicator');
+  const first = reading.getByRole('group', { name: 'Characters', exact: true }).getByRole('button').first();
+  await expectNoIndicator(reading);
+  await first.click();
+  await expectDoraUnder(reading, 1);
+  await button(page, 'Dots').click();
+  await expectNoIndicator(reading);
+  await button(page, 'Characters').click();
+  await expectNoIndicator(reading);
+  await first.click();
+  await button(page, 'Levels').click();
+  await button(page, 'Dora').click();
+  await expectNoIndicator(reading);
+});
 
 test('the choices of dora stand on one line inside the page', async ({ page }) => {
   await page.goto('/dora');
@@ -276,7 +291,7 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     for (const path of PATHS) {
       await page.goto(path);
-      await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Next / })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
       const right = await page
         .locator('.tile')
@@ -297,11 +312,10 @@ test('by keyboard from the dragons to a first hand, with no stop on a picture', 
   await button(page, 'Playing Junior').press('Enter');
   await expect(page.getByRole('heading', { name: 'Playing Junior', level: 1 })).toBeFocused();
   // The diagram of a call can be worked on the way, and keeps the focus.
-  for (const name of ['Pon', 'Chii', 'Left', 'Across', 'Right', 'Replay']) {
+  for (const name of ['Pon', 'Chii', 'Left', 'Across', 'Right', 'Next']) {
     await page.keyboard.press('Tab');
     await expect(choice(page, name)).toBeFocused();
   }
-  await page.keyboard.press('Enter');
   for (let step = 0; step < 3; step++) {
     await expect(choice(page, 'Next')).toBeFocused();
     await page.keyboard.press('Space');
@@ -318,8 +332,8 @@ test('by keyboard from the dragons to a first hand, with no stop on a picture', 
   }
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
-  await expect(button(page, '(White) haku')).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
+  await expect(button(page, '(Green) hatsu')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');
   await expect(button(page, '(Red) chun')).toBeFocused();
   await expect(button(page, '(Red) chun')).toHaveAttribute('aria-pressed', 'true');

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   askFuriten,
   formatTiles,
-  FURITEN_STEPS,
   furitenTable,
   YAKU_RULES,
   type FuritenAnswer,
@@ -25,8 +24,6 @@ const STEPS = [
 ] as const;
 
 const HAND = furitenTable(0).hand;
-/** Asked about before anything is pressed: the 5, once it is safe for good. */
-const OPENING_TILE = HAND.find(({ kind }) => kind === '5p')!;
 
 const SAFE: Readonly<Record<LetGo['how'], string>> = {
   discarded: 'Safe for the whole hand.',
@@ -111,12 +108,11 @@ function Answer({ waits, yaku, furiten }: FuritenAnswer) {
 
 /**
  * Whether each tile of your hand is safe from Across, as the hand goes on. Pressing one only asks:
- * an example of a hand that waits on it is shown, apart from the one they hold face down. It opens
- * on a finished example.
+ * an example of a hand that waits on it is shown, apart from the one they hold face down.
  */
 export function FuritenDiagram() {
-  const [step, setStep] = useState(FURITEN_STEPS - 1);
-  const [asked, setAsked] = useState<Tile | undefined>(OPENING_TILE);
+  const [step, setStep] = useState(0);
+  const [asked, setAsked] = useState<Tile>();
   const table = furitenTable(step);
   const answer = asked && askFuriten(step, asked.kind);
 
@@ -136,7 +132,7 @@ export function FuritenDiagram() {
             {answer ? <Answer {...answer} /> : `${STEPS[step]!.event} Press a tile in your hand.`}
           </p>
           <CallTable table={table} corner={next} marked={answer?.furiten?.tile} acrossHand={<AcrossHand coming={table.coming} />}>
-            <Roving className="call-table__hand" label="Your hand" count={HAND.length} start={HAND.indexOf(OPENING_TILE)}>
+            <Roving className="call-table__hand" label="Your hand" count={HAND.length}>
               {(tabIndex) =>
                 HAND.map((tile, at) => (
                   <Piece

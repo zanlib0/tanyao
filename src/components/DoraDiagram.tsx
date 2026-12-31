@@ -10,7 +10,7 @@ const ORDERS: readonly { readonly name: string; readonly first: TileKind }[] = [
   { name: 'Dragons', first: '6z' },
 ];
 
-/** Any tile but a wind as the indicator, and its dora. It opens on a 9, whose dora is the 1. */
+/** Any tile but a wind as the indicator, and its dora. */
 export function DoraDiagram() {
   const [{ name, first }, setOrder] = useState(ORDERS[0]!);
   return (

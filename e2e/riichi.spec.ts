@@ -1,6 +1,6 @@
 /** The Riichi chapter: winds, seats, the wall and the deal, Kan, the yaku Riichi adds, and a whole game. */
 import { expect, test, type Page } from '@playwright/test';
-import { expectDoraUnder } from './dora';
+import { expectDoraUnder, expectNoIndicator } from './dora';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const section = (page: Page, name: string) =>
@@ -36,15 +36,16 @@ test('winds: seat and prevalent wind, what their triplets are worth, and their d
   const order = dora.getByRole('group', { name: 'Winds', exact: true }).getByRole('button');
   const names = ['(East) ton', '(South) nan', '(West) shaa', '(North) pei'];
   expect(await order.evaluateAll((all) => all.map((tile) => tile.getAttribute('aria-label')))).toEqual(names);
-  // It opens where the order goes back to its start.
-  await expect(order.last()).toHaveAttribute('aria-pressed', 'true');
-  await expect(dora).toContainText('Indicator (North) pei, dora (East) ton');
+  await expectNoIndicator(dora);
   for (const [at, name] of names.entries()) {
     await order.nth(at).click();
     await expect(dora.locator('.tile--button[aria-pressed]')).toHaveAccessibleName(name);
     await expect(dora).toContainText(`Indicator ${name}, dora ${names[(at + 1) % 4]}`);
     await expectDoraUnder(dora, (at + 1) % 4);
   }
+  await button(page, 'Levels').click();
+  await button(page, 'Playing Riichi').click();
+  await expectNoIndicator(dora);
 });
 
 test('seats: dice choose East, and the others follow to the right', async ({ page }) => {
@@ -104,25 +105,26 @@ test('the wall, the dead wall and the deal, in words', async ({ page }) => {
   await expect(deal).toContainText('only the dead wall is left, the hand is a draw');
 });
 
-test('a finished deal on a roll of 10 is shown before anything is pressed', async ({ page }) => {
+test("it opens on East's roll of 10, the wall untouched, and does so again", async ({ page }) => {
+  const atStart = async () => {
+    await expect(picture(page)).toHaveAccessibleName('The wall from above. A roll of 10.');
+    await expect(picture(page).locator('.wall-map__break, .wall-map__stack--dead, .wall-map__take')).toHaveCount(0);
+    await expect(control(page, 'Back')).toHaveAttribute('aria-disabled', 'true');
+    await expect(control(page, 'Replay')).toHaveCount(0);
+    expect(await steps(page)).toEqual(STEPS_OF_10.slice(0, 1));
+  };
   await page.goto('/riichi');
-  await expect(picture(page)).toHaveAccessibleName(
-    "The wall from above. A roll of 10. Broken on South's side after 10 stacks. Dead wall: 7 stacks on South's side. " +
-      'Dora indicator face up. ' +
-      'East has 14 tiles, South has 13 tiles, West has 13 tiles, North has 13 tiles.',
-  );
-  for (const word of ['break', 'dead wall', 'East14 tiles', 'South13 tiles']) {
-    await expect(picture(page)).toContainText(word);
-  }
-  await expect(picture(page).locator('.wall-map__stack--dead')).toHaveCount(6);
-  await expect(picture(page).locator('.wall-map__stack--shown')).toHaveCount(1);
-  expect(await steps(page)).toEqual(STEPS_OF_10);
+  await atStart();
+  await control(page, 'Next').click();
+  await expect(picture(page).locator('.wall-map__ring--side')).toHaveCount(1);
+  await button(page, 'Levels').click();
+  await button(page, 'Playing Riichi').click();
+  await atStart();
 });
 
 test('the wall goes forward and back a step at a time', async ({ page, hasTouch }) => {
   const press = (name: string) => (hasTouch ? control(page, name).tap() : control(page, name).click());
   await page.goto('/riichi');
-  await press('Replay');
   const map = picture(page);
   const takes = map.locator('.wall-map__take');
   /** The dora indicator's stack is marked, and not turned up yet. */
@@ -262,20 +264,24 @@ const deadWall = (page: Page) =>
       return { shown: at('.tile--face'), taken: at('.call-table__gap'), tiles: list.querySelectorAll('.tile').length };
     });
 
-test('a finished open Kan is shown before anything is pressed', async ({ page }) => {
+test('it opens on the fourth tile, before the Kan, and does so again', async ({ page }) => {
+  const atStart = async () => {
+    await expect(choice(page, 'Open')).toHaveAttribute('aria-pressed', 'true');
+    await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
+    await expect(seat(page, 'Across').getByRole('img', { name: /newest/ })).toBeVisible();
+    await expect(kanDiagram(page).locator('.called-group')).toHaveCount(0);
+    expect(await deadWall(page)).toEqual({ shown: [3], taken: [], tiles: 14 });
+    expect(await steps(page)).toEqual(['You have a triplet in your hand and Across discards the fourth tile.']);
+    await expect(choice(page, 'Replay')).toHaveCount(0);
+  };
   await page.goto('/riichi/kan');
   await expect(page.locator('main')).toContainText('This app has only closed kan.');
-  await expect(choice(page, 'Open')).toHaveAttribute('aria-pressed', 'true');
-  await expect(choice(page, 'Across')).toHaveAttribute('aria-pressed', 'true');
-  expect(await places(page)).toEqual([0, 1, 0, 0]);
-  expect(await deadWall(page)).toEqual({ shown: [3, 4], taken: [1], tiles: 14 });
-  expect(await steps(page)).toEqual([
-    'You have a triplet in your hand and Across discards the fourth tile.',
-    'Say "kan" and take it. Your hand is now open.',
-    'Draw a replacement tile from the dead wall. The last tile of the wall is moved to the dead wall.',
-    'Discard another tile.',
-    'Turn up a new dora indicator.',
-  ]);
+  await atStart();
+  await choice(page, 'Next').click();
+  await expect(kanDiagram(page).locator('.called-group')).toHaveCount(1);
+  await button(page, 'Levels').click();
+  await button(page, 'Kan').click();
+  await atStart();
 });
 
 for (const { kan, from, laid, hand } of [
@@ -345,7 +351,6 @@ for (const { kan, from, laid, hand } of [
 test('the replacement tile travels from the dead wall and turns over', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/riichi/kan');
-  await choice(page, 'Across').click();
   await choice(page, 'Next').click();
   const wall = kanDiagram(page).getByRole('list', { name: 'Dead wall, from the break' });
   const before = (await wall.locator('.tile__box').first().boundingBox())!;
@@ -392,8 +397,8 @@ for (const width of [360, 1280]) {
         expect(beyond).toBe(true);
       }
     };
-    // The one in the diagram and the one robbed.
-    await check(2);
+    // The one robbed: the diagram has none yet.
+    await check(1);
     for (const kan of ['Closed', 'Open', 'Added']) {
       await choice(page, kan).click();
       for (let step = 0; step < 5; step++) {
@@ -412,6 +417,7 @@ for (const width of [360, 1280]) {
         if (step < 4) await choice(page, 'Next').click();
       }
     }
+    // And the one in the diagram.
     await check(2);
   });
 }
@@ -515,7 +521,7 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     for (const path of PATHS) {
       await page.goto(path);
-      await expect(page.getByRole('button', { name: /^Next/ })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Next / })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
       // Nothing runs past the column of text.
       const past = await page.locator('main.basics').evaluate((main) => {
@@ -547,12 +553,11 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await expect(page.getByRole('heading', { name: 'Playing Riichi', level: 1 })).toBeFocused();
   // The winds are one stop, and the wall can be worked on the way and keeps the focus.
   await page.keyboard.press('Tab');
-  await expect(button(page, '(North) pei')).toBeFocused();
-  for (const name of ['Back', 'Replay']) {
+  await expect(button(page, '(East) ton')).toBeFocused();
+  for (const name of ['Back', 'Next']) {
     await page.keyboard.press('Tab');
     await expect(control(page, name)).toBeFocused();
   }
-  await page.keyboard.press('Enter');
   for (let step = 1; step < 7; step++) {
     await expect(control(page, 'Next')).toBeFocused();
     await page.keyboard.press('Space');
@@ -565,11 +570,10 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Kan', level: 1 })).toBeFocused();
   // The diagram can be worked on the way, and keeps the focus.
-  for (const name of ['Closed', 'Open', 'Added', 'Left', 'Across', 'Right', 'Replay']) {
+  for (const name of ['Closed', 'Open', 'Added', 'Left', 'Across', 'Right', 'Next']) {
     await page.keyboard.press('Tab');
     await expect(choice(page, name)).toBeFocused();
   }
-  await page.keyboard.press('Enter');
   for (let step = 0; step < 4; step++) {
     await expect(choice(page, 'Next')).toBeFocused();
     await page.keyboard.press('Space');
@@ -662,6 +666,7 @@ const paidBy = async (page: Page) =>
         ]),
       ),
   );
+const UNPAID_EXAMPLE = { North: 'North', East: 'East', West: 'West', You: 'You win as South: Share: 960' };
 const PAID_EXAMPLE = {
   North: 'North: 1 share: −1,000 −200',
   East: 'East: 2 shares: −2,000 −200',
@@ -669,10 +674,13 @@ const PAID_EXAMPLE = {
   You: 'You win as South: Share: 960: +4,000 +600 for counters',
 };
 
-test('who pays what: a paid Tsumo with counters is shown before anything is pressed', async ({ page }) => {
+test('who pays what: an example Tsumo with counters is shown, nobody having paid', async ({ page }) => {
   await page.goto('/riichi/game');
   expect(await numbers(page)).toEqual(['30', '3', '2']);
   await expect(payments(page).locator('[aria-pressed="true"]')).toHaveText(['Tsumo', 'South']);
+  expect(await paidBy(page)).toEqual(UNPAID_EXAMPLE);
+  await expect(press(page, 'Replay')).toHaveCount(0);
+  await press(page, 'Next').click();
   expect(await paidBy(page)).toEqual(PAID_EXAMPLE);
 });
 
@@ -786,7 +794,7 @@ for (const [what, picks] of [
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
       await expect(number(page, 'Fu')).toBeEnabled();
       expect(await numbers(page)).toEqual(['30', '3', '2']);
-      expect(await paidBy(page)).toEqual(PAID_EXAMPLE);
+      expect(await paidBy(page)).toEqual(UNPAID_EXAMPLE);
     };
     await page.goto('/credits');
     await page.goto('/riichi/game');
@@ -856,7 +864,6 @@ test('who pays what: the points and the counters travel to the winner, unless mo
         .map(({ target }) => target!.getAttribute('data-pays')),
     );
   await page.goto('/riichi/game');
-  await press(page, 'Replay').click();
   await press(page, 'Next').click();
   expect(await travelling()).toEqual([]);
   expect(await paidBy(page)).toEqual(PAID_EXAMPLE);

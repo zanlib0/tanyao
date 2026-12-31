@@ -75,13 +75,14 @@ for (const [width, height] of SIZES) {
     };
 
     // By mouse, touch and keyboard.
-    await seen(7);
-    await button(diagram, 'Replay').click();
     for (let step = 1; step < 7; step++) {
       await seen(step);
       await button(diagram, 'Next').tap();
     }
     await seen(7);
+    await button(diagram, 'Replay').click();
+    await seen(1);
+    for (let step = 1; step < 7; step++) await button(diagram, 'Next').click();
     await button(diagram, 'Back').press('Enter');
     await seen(6);
     await button(diagram, 'Roll again').click();
@@ -148,7 +149,6 @@ for (const [width, height] of [...SIZES, [844, 390]] as const) {
     };
 
     await seen('opening');
-    await button(diagram, 'Replay').tap();
     const yours = diagram.getByRole('group', { name: 'Your hand', exact: true }).getByRole('button');
     await expect(yours).toHaveCount(13);
     for (let step = 1; step <= 4; step++) {
@@ -180,7 +180,7 @@ for (const [width, height] of [
       ['./family', '.furiten-table', '.call-diagram__steps li', 4],
     ] as const) {
       await page.goto(address);
-      await expect(page.locator(steps).filter({ visible: true })).toHaveCount(count);
+      await expect(page.locator(steps)).toHaveCount(count);
       const above = (await page.locator(picture).boundingBox())!;
       const below = (await page.locator(steps).first().boundingBox())!;
       expect(above.y + above.height).toBeLessThanOrEqual(below.y);

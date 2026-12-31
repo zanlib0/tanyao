@@ -77,11 +77,11 @@ function DeadWallLayers({ dead }: { dead: KanDeadWall }) {
   );
 }
 
-/** Each kind of Kan made one step at a time. It opens on a finished one. */
+/** Each kind of Kan made one step at a time. It opens before the Kan. */
 export function KanDiagram() {
   const [kan, setKan] = useState<KanKind>('open');
   const [from, setFrom] = useState<Opponent>('across');
-  const [step, setStep] = useState(KAN_STEPS.open.length - 1);
+  const [step, setStep] = useState(0);
 
   const steps = KAN_STEPS[kan];
   const sources = kanSources(kan);

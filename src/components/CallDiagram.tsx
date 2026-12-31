@@ -12,11 +12,11 @@ function missed(from: Opponent): string {
   return `${names.join(' and ')} ${names.length === 1 ? 'misses' : 'miss'} a turn.`;
 }
 
-/** A Pon or a Chii made one step at a time. It opens on a finished one. */
+/** A Pon or a Chii made one step at a time. It opens on the discard. */
 export function CallDiagram() {
   const [call, setCall] = useState<CallKind>('pon');
   const [chosen, setChosen] = useState<Opponent>('across');
-  const [step, setStep] = useState(CALL_STEPS.length - 1);
+  const [step, setStep] = useState(0);
 
   const sources = callSources(call);
   const from = sources.includes(chosen) ? chosen : sources[0]!;

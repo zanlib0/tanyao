@@ -57,11 +57,11 @@ function Pick({
 
 const hanName = (han: number) => (LIMITS.some((limit) => limit.han === han) ? hanRange(han) : String(han));
 
-/** A win in Riichi: its share, then who pays how many, counters apart. It opens on one already paid. */
+/** A win in Riichi: its share, then who pays how many, counters apart. It opens on an example, not yet paid. */
 export function FuPaymentDiagram() {
   const [hand, setHand] = useState(EXAMPLE);
   const [counters, setCounters] = useState(COUNTERS_EXAMPLE);
-  const [paid, setPaid] = useState(true);
+  const [paid, setPaid] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   const change = (part: Partial<FuPoints>) => {
