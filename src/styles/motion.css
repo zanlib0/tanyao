@@ -147,59 +147,13 @@
   }
 }
 
-/* A spoken call: arrives, holds, leaves. */
+/* A spoken call: arrives, holds, leaves (layout in table.css and result.css). */
 .call {
-  position: fixed;
-  top: 44%;
-  left: 50%;
-  z-index: var(--z-call);
-  color: var(--accent);
-  font-size: clamp(3.5rem, 18vmin, 8rem);
-  line-height: 1;
-  text-shadow:
-    0 0 1.5rem var(--cloth-deep),
-    0 0 0.5rem var(--cloth-deep),
-    0 0.25rem 0.75rem var(--shade-deep);
-  opacity: 0;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
   animation: call 1.1s var(--ease-settle);
-}
-
-/* Below the river, so the tile being turned sideways is seen. */
-.call--riichi {
-  top: 58%;
-}
-
-/* The winning call holds the title's place, clear of the tiles, then gives way. */
-.result__head {
-  position: relative;
-}
-
-.call--tsumo,
-.call--ron {
-  position: absolute;
-  top: 50%;
-  font-size: var(--text-display);
 }
 
 .result__head:has(.call) .result__title {
   animation-delay: 900ms;
-}
-
-/* With room to spare the discards reach lower, so the call does too. */
-@media (min-width: 60rem) and (min-height: 45rem) {
-  .call--riichi {
-    top: 70%;
-  }
-}
-
-/* On a phone on its side: under Win, clear of it and of the discards. */
-@media (max-height: 30rem) {
-  .call--riichi {
-    top: 60%;
-    left: 80%;
-  }
 }
 
 @keyframes call {
@@ -301,15 +255,9 @@
 
 /*
  * A discard that was not the best. A blow from the edges of the screen: there at
- * once, gone within half a second. Without motion, a thin still edge instead.
+ * once, gone within half a second (layout in table.css). Without motion, a thin still edge instead.
  */
 .hit {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-hit);
-  box-shadow: inset 0 0 min(16vmin, 8rem) min(3.5vmin, 1.75rem) var(--hurt);
-  opacity: 0;
-  pointer-events: none;
   animation: hit 420ms ease-out;
 }
 

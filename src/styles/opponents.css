@@ -105,15 +105,15 @@
       white-space: nowrap;
     }
 
-    .table--opponents .own .river {
+    .own .river {
       --tile-width: min(2.25rem, 3.6dvh);
 
-      min-height: calc(3 * var(--tile-width) * 1.63);
+      min-height: calc(var(--own-river-rows, 3) * var(--tile-width) * 1.63);
       padding-block: 0;
     }
 
-    .table--opponents:has(.kans) .own .river {
-      min-height: calc(2 * var(--tile-width) * 1.63);
+    .table--opponents:has(.kans) .own {
+      --own-river-rows: 2;
     }
   }
 }
@@ -129,13 +129,8 @@
   }
 
   /* Kans take height that short screens lack. */
-  .table--opponents:has(.kans) .near {
-    gap: var(--space-1);
-  }
-
-  /* Clear of the player's own discards. */
-  .table--opponents .call--riichi {
-    top: 66%;
+  .table--opponents:has(.kans) {
+    --near-gap: var(--space-1);
   }
 }
 
@@ -144,31 +139,18 @@
   .table--opponents {
     --opponent-width: min((100cqw - 15.5rem) / 25, 6dvh);
     --river-width: calc(var(--opponent-width) * 1.1);
+    --actions-col: 5.5rem;
+    --actions-pad: var(--space-2);
+    --action-pad-inline: var(--space-1);
+    --action-line-height: 1.1;
+    --action-white-space: normal;
   }
 
   .rivers {
-    grid-column: 1 / -1;
     gap: var(--space-3);
   }
 
   .opponents {
     gap: var(--space-2);
-  }
-
-  /* Clear of the player's own discards. */
-  .table--opponents .call--riichi {
-    top: 72%;
-  }
-
-  .table--opponents .near .actions:not(.actions--choose) {
-    grid-template-columns: 5.5rem 1fr 5.5rem;
-    /* Room for the ring round a missed "Win". */
-    padding-inline: var(--space-2);
-  }
-
-  .table--opponents .near .actions:not(.actions--choose) .button {
-    padding-inline: var(--space-1);
-    line-height: 1.1;
-    white-space: normal;
   }
 }

@@ -137,7 +137,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--near-gap, var(--space-2));
 }
 
 .message {
@@ -347,6 +347,7 @@
   .result,
   .wall,
   .river,
+  .rivers,
   .near {
     grid-column: 1 / -1;
   }
@@ -376,9 +377,9 @@
     top: 6.5rem;
     left: 0;
     display: grid;
-    grid-template-columns: 10rem 1fr 10rem;
+    grid-template-columns: var(--actions-col, 10rem) 1fr var(--actions-col, 10rem);
     gap: var(--space-2) 0;
-    padding-inline: var(--space-3);
+    padding-inline: var(--actions-pad, var(--space-3));
     pointer-events: none;
   }
 
@@ -388,6 +389,12 @@
     pointer-events: auto;
     /* By the screen's edge, the ring round a missed "Win" closes in from above and below only. */
     --ring-wide: 1;
+  }
+
+  .near .actions .button--call {
+    padding-inline: var(--action-pad-inline, var(--space-5));
+    line-height: var(--action-line-height, inherit);
+    white-space: var(--action-white-space, nowrap);
   }
 
   /* Riichi and Kan under one thumb, Win under the other. */
@@ -529,4 +536,68 @@
 /* A Kan stays on one line. */
 .kan {
   flex-wrap: nowrap;
+}
+
+/* A spoken call: arrives, holds, leaves (motion in motion.css). */
+.call {
+  position: fixed;
+  top: 44%;
+  left: 50%;
+  z-index: var(--z-call);
+  color: var(--accent);
+  font-size: clamp(3.5rem, 18vmin, 8rem);
+  line-height: 1;
+  text-shadow:
+    0 0 1.5rem var(--cloth-deep),
+    0 0 0.5rem var(--cloth-deep),
+    0 0.25rem 0.75rem var(--shade-deep);
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* Below the river, so the tile being turned sideways is seen. */
+.call--riichi {
+  top: 58%;
+}
+
+/* With room to spare the discards reach lower, so the call does too. */
+@media (min-width: 60rem) and (min-height: 45rem) {
+  .call--riichi {
+    top: 70%;
+  }
+}
+
+/* On a narrow upright phone with opponents: clear of the player's own discards. */
+@media (max-width: 30rem) and (orientation: portrait) {
+  .table--opponents .call--riichi {
+    top: 66%;
+  }
+}
+
+/* On a phone on its side: under Win, clear of it and of the discards. */
+@media (max-height: 30rem) {
+  .call--riichi {
+    top: 60%;
+    left: 80%;
+  }
+}
+
+@media (max-height: 30rem) and (min-width: 36rem) {
+  .table--opponents .call--riichi {
+    top: 72%;
+  }
+}
+
+/*
+ * A discard that was not the best. A blow from the edges of the screen: there at
+ * once, gone within half a second (motion in motion.css). Without motion, a thin still edge instead.
+ */
+.hit {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-hit);
+  box-shadow: inset 0 0 min(16vmin, 8rem) min(3.5vmin, 1.75rem) var(--hurt);
+  opacity: 0;
+  pointer-events: none;
 }

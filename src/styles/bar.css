@@ -1,11 +1,5 @@
 /* The top bar of every screen but the road. */
 
-:root {
-  --bar-tile: 1.625rem;
-  /* A box's tile (its height and depth), label, padding and border. */
-  --bar-height: calc(var(--bar-tile) * var(--tile-height-ratio) + var(--text-label) * 1.2 + 6px);
-}
-
 /*
  * Focus and scrolling keep clear of the pinned bar: its height, its padding and
  * room for a focus ring. The page scrolls under it, and so does the review.
@@ -13,15 +7,6 @@
 :root:has(.topbar),
 .review {
   scroll-padding-top: calc(var(--bar-height) + 2 * var(--space-1) + var(--space-2));
-}
-
-/*
- * Where the bar starts, on the table and away from it: centred on the window, whether or
- * not there is a scrollbar, so that one coming and going does not shift it.
- */
-.table,
-.topbar__inner {
-  --bar-left: max(0px, min(50vw - 33rem, 100% - 66rem));
 }
 
 /*
@@ -217,18 +202,8 @@
   }
 }
 
-@media (min-width: 60rem) and (min-height: 45rem) {
-  :root {
-    --bar-tile: 2rem;
-  }
-}
-
 /* A phone on its side: every row counts. */
 @media (max-height: 30rem) and (min-width: 36rem) {
-  :root {
-    --bar-tile: 1.25rem;
-  }
-
   .topbar__inner {
     padding-top: 0;
   }

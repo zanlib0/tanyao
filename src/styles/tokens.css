@@ -89,4 +89,25 @@
   --motion-beat: 150ms;
   --motion-stagger: 38ms;
   --ease-settle: cubic-bezier(0.22, 0.8, 0.24, 1);
+
+  /* Top bar geometry, shared with the table and review scroll padding. */
+  --bar-tile: 1.625rem;
+  /* A box's tile (its height and depth), label, padding and border. */
+  --bar-height: calc(var(--bar-tile) * var(--tile-height-ratio) + var(--text-label) * 1.2 + 6px);
+  /* Where the bar starts, on the table and away from it: centred on the window, whether or
+     not there is a scrollbar, so that one coming and going does not shift it. */
+  --bar-left: max(0px, min(50vw - 33rem, 100% - 66rem));
+}
+
+@media (min-width: 60rem) and (min-height: 45rem) {
+  :root {
+    --bar-tile: 2rem;
+  }
+}
+
+/* A phone on its side: every row counts. */
+@media (max-height: 30rem) and (min-width: 36rem) {
+  :root {
+    --bar-tile: 1.25rem;
+  }
 }
