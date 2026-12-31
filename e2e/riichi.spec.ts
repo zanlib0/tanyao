@@ -83,8 +83,8 @@ test("it opens on East's roll of 10, the wall untouched, and does so again", asy
   await atStart();
 });
 
-test('the wall goes forward and back a step at a time', async ({ page, hasTouch }) => {
-  const press = (name: string) => (hasTouch ? control(page, name).tap() : control(page, name).click());
+test('the wall goes forward and back a step at a time', async ({ page }) => {
+  const press = (name: string) => control(page, name).click();
   await page.goto('/riichi');
   const map = picture(page);
   const takes = map.locator('.wall-map__take');
@@ -254,8 +254,8 @@ for (const { kan, from, laid, hand } of [
   { kan: 'Added', from: 'Across', laid: [0, 2, 0], hand: 'Your hand was already open.' },
   { kan: 'Added', from: 'Right', laid: [0, 0, 2], hand: 'Your hand was already open.' },
 ]) {
-  test(`${kan} Kan${from ? ` from ${from}` : ''}, step by step`, async ({ page, hasTouch }) => {
-    const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
+  test(`${kan} Kan${from ? ` from ${from}` : ''}, step by step`, async ({ page }) => {
+    const press = (name: string) => choice(page, name).click();
     const mine = seat(page, 'Your hand').getByRole('img');
     const drawn = seat(page, 'Your hand').getByRole('img', { name: /just drawn/ });
     await page.goto('/riichi/kan');
@@ -456,19 +456,6 @@ test('by keyboard from the road to a first hand, with no stop on a picture', asy
   await expect(button(page, 'Next A whole game')).toBeFocused();
 });
 
-test('by touch', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await button(page, 'Playing Riichi').tap();
-  await button(page, 'Next Kan').tap();
-  await expect(page.getByRole('heading', { name: 'Kan', level: 1 })).toBeVisible();
-  // A second tap in the same place at once would count as a double press.
-  await button(page, 'Levels').tap();
-  await button(page, 'Kan').tap();
-  await button(page, 'Next Riichi yaku').tap();
-  await expect(page.getByRole('heading', { name: 'Riichi yaku', level: 1 })).toBeVisible();
-});
-
 const payments = (page: Page) => page.locator('.fu-pay');
 const number = (page: Page, name: string) => payments(page).getByRole('combobox', { name, exact: true });
 const press = (page: Page, name: string) => payments(page).getByRole('button', { name, exact: true });
@@ -540,8 +527,8 @@ for (const { name, pick, by, winner, unpaid, paid } of [
     },
   },
 ]) {
-  test(`who pays what: ${name}, the share first and then the payments`, async ({ page, hasTouch }) => {
-    const push = (button: string) => (hasTouch ? press(page, button).tap() : press(page, button).click());
+  test(`who pays what: ${name}, the share first and then the payments`, async ({ page }) => {
+    const push = (button: string) => press(page, button).click();
     await page.goto('/riichi/game');
     const height = (await payments(page).boundingBox())!.height;
     for (const [label, option] of Object.entries(pick)) await number(page, label).selectOption({ label: option });

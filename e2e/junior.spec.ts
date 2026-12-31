@@ -54,8 +54,8 @@ for (const { call, from, tile, at, misses } of [
   { call: 'Pon', from: 'Right', tile: '(5) uu-pin', at: 2, misses: ['Across', 'Left'] },
   { call: 'Chii', from: 'Left', tile: '(4) suu-sou', at: 0, misses: [] },
 ]) {
-  test(`${call} from ${from}, step by step`, async ({ page, hasTouch }) => {
-    const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
+  test(`${call} from ${from}, step by step`, async ({ page }) => {
+    const press = (name: string) => choice(page, name).click();
     await page.goto('/junior');
     await press(call);
     await press(from);
@@ -139,8 +139,8 @@ for (const { choice: name, tiles } of [
   { choice: 'Bamboo', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
   { choice: 'Dragons', tiles: ['Green', 'Red', 'White'] },
 ]) {
-  test(`dora: any of the ${name} as the indicator`, async ({ page, hasTouch }) => {
-    const press = (target: Locator) => (hasTouch ? target.tap() : target.click());
+  test(`dora: any of the ${name} as the indicator`, async ({ page }) => {
+    const press = (target: Locator) => target.click();
     await page.goto('/dora');
     const reading = section(page, 'Reading the indicator');
     const height = (await reading.boundingBox())!.height;

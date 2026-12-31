@@ -8,7 +8,14 @@ const address = (page: Page) => {
   return pathname + search;
 };
 
-const PAGES = [
+type Route = {
+  path: string;
+  title: string;
+  opener: string;
+  link?: boolean;
+};
+
+const PAGES: Route[] = [
   { path: '/welcome', title: 'Welcome', opener: 'Welcome' },
   { path: '/basics', title: 'Basics', opener: 'Basics' },
   { path: '/tiles', title: 'Characters', opener: 'Tiles: characters' },
@@ -36,7 +43,11 @@ const PAGES = [
   { path: '/fu/hands/drill', title: 'Fu drill: hands', opener: 'Fu drill: hands' },
   { path: '/fu/points', title: 'Fu to points', opener: 'From fu to points' },
   { path: '/fu/points/drill', title: 'Points drill', opener: 'Points drill' },
+  { path: '/credits', title: 'Credits', opener: 'Credits', link: true },
 ];
+
+const openerOf = (page: Page, route: Route) =>
+  route.link ? page.getByRole('link', { name: route.opener, exact: true }) : button(page, route.opener);
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -44,66 +55,74 @@ test.beforeEach(({ page }) => {
   });
 });
 
-for (const { path, title, opener } of PAGES) {
-  test(`${path} opens its page directly, reloads it, and its arrow leads to the road`, async ({ page }) => {
-    // The scripts, styles, font and tiles must be found from a nested address too.
-    const problems: string[] = [];
-    page.on('console', (entry) => entry.type() === 'error' && problems.push(entry.text()));
-    page.on('response', (response) => {
-      if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
-    });
-    const shown = async () => {
-      await expect(heading(page, title)).toBeVisible();
-      expect(address(page)).toBe(path);
-      await expect
-        .poll(() =>
-          page.evaluate(() => {
-            const images = [...document.querySelectorAll('img')];
-            return images.every((image) => image.complete && image.naturalWidth > 0);
-          }),
-        )
-        .toBe(true);
-      expect(await page.evaluate(() => document.fonts.check('16px "BIZ UDPGothic"'))).toBe(true);
-    };
+test('every route opens directly, loads assets and fonts cleanly, reloads, and returns to the road', async ({
+  page,
+}) => {
+  // The scripts, styles, font and tiles must be found from nested addresses too.
+  const problems: string[] = [];
+  let current = '';
+  page.on('console', (entry) => entry.type() === 'error' && problems.push(`${current}: ${entry.text()}`));
+  page.on('response', (response) => {
+    if (response.status() >= 400) problems.push(`${current}: ${response.status()} ${response.url()}`);
+  });
 
-    // Opened from another site, so that there is somewhere else to go back to.
-    await page.goto('about:blank');
-    await page.goto(path);
-    await shown();
+  const shown = async (route: Route) => {
+    await expect(heading(page, route.title)).toBeVisible();
+    expect(address(page)).toBe(route.path);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const images = [...document.querySelectorAll('img')];
+          return images.every((image) => image.complete && image.naturalWidth > 0);
+        }),
+      )
+      .toBe(true);
+    expect(await page.evaluate(() => document.fonts.check('16px "BIZ UDPGothic"'))).toBe(true);
+  };
+
+  for (const route of PAGES) {
+    current = route.path;
+    await page.goto(route.path);
+    await shown(route);
     await page.reload();
-    await shown();
-    expect(problems).toEqual([]);
+    await shown(route);
 
     await button(page, 'Levels').click();
     await expect(road(page)).toBeVisible();
     expect(address(page)).toBe('/');
-    await expect(button(page, opener)).toBeFocused();
-  });
-}
+    await expect(openerOf(page, route)).toBeFocused();
+  }
+  expect(problems).toEqual([]);
+});
 
-test("the road's stops lead to the addresses, and Back, Forward and reload keep to them", async ({
-  page,
-}) => {
+test('representative stops keep Back, Forward and reload on their addresses', async ({ page }) => {
+  const sample: Route[] = [
+    PAGES.find((r) => r.path === '/basics')!,
+    PAGES.find((r) => r.path === '/riichi/yaku')!,
+    PAGES.find((r) => r.path === '/tiles/dragons/drill')!,
+    PAGES.find((r) => r.path === '/credits')!,
+  ];
   await page.goto('./');
-  for (const { path, title, opener } of PAGES) {
-    await button(page, opener).click();
-    await expect(heading(page, title)).toBeVisible();
-    expect(address(page)).toBe(path);
+  for (const route of sample) {
+    await openerOf(page, route).click();
+    await expect(heading(page, route.title)).toBeVisible();
+    expect(address(page)).toBe(route.path);
     await page.goBack();
     await expect(road(page)).toBeVisible();
     expect(address(page)).toBe('/');
     await page.goForward();
-    await expect(heading(page, title)).toBeVisible();
-    expect(address(page)).toBe(path);
+    await expect(heading(page, route.title)).toBeVisible();
+    expect(address(page)).toBe(route.path);
     await page.reload();
-    await expect(heading(page, title)).toBeVisible();
+    await expect(heading(page, route.title)).toBeVisible();
     await button(page, 'Levels').click();
     await expect(road(page)).toBeVisible();
     expect(address(page)).toBe('/');
+    await expect(openerOf(page, route)).toBeFocused();
   }
 });
 
-test('the address of the old Hands set opens Counting fu, and stays', async ({ page }) => {
+test('legacy aliases and unknown addresses behave as expected', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('/fu/hands');
   await expect(heading(page, 'Counting fu')).toBeVisible();
@@ -111,17 +130,13 @@ test('the address of the old Hands set opens Counting fu, and stays', async ({ p
   await button(page, 'Levels').click();
   await expect(road(page)).toBeVisible();
   await expect(button(page, 'Counting fu')).toBeFocused();
-});
 
-test('the address that once came before a first hand still opens the basics', async ({ page }) => {
   await page.goto('/basics?level=family');
   await expect(heading(page, 'Basics')).toBeVisible();
   await button(page, 'Next Tiles: characters').click();
   await expect(heading(page, 'Characters')).toBeVisible();
   expect(address(page)).toBe('/tiles');
-});
 
-test('an unknown address shows the road', async ({ page }) => {
   for (const path of ['/nothing', '/fu/nothing', '/fu/hands/more', '/nothing?level=baby&seed=1']) {
     await page.goto(path);
     await expect(road(page)).toBeVisible();

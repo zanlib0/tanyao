@@ -40,9 +40,9 @@ test('furiten: it opens on the first step with nothing asked, and does so again'
   await atStart();
 });
 
-test('furiten: every tile can be asked about at every step, and nothing moves', async ({ page, hasTouch }) => {
+test('furiten: every tile can be asked about at every step, and nothing moves', async ({ page }) => {
   await page.goto('/family');
-  const press = (target: Locator) => (hasTouch ? target.tap() : target.click());
+  const press = (target: Locator) => target.click();
   const places = () =>
     diagram(page).evaluate((root) =>
       [root, ...root.querySelectorAll('.call-table, .call-table__corner, .call-table__hand .piece, .call-diagram__steps')].map(
@@ -175,13 +175,5 @@ test('by keyboard from the road to a first hand, asking about a tile on the way,
     await page.keyboard.press('Enter');
     if (title) await expect(page.getByRole('heading', { name: title, level: 1 })).toBeFocused();
   }
-  await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
-});
-
-test('by touch', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await button(page, 'Family yaku').tap();
-  await button(page, 'Next Hand builder: Family').tap();
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

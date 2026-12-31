@@ -10,17 +10,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('Back, Forward and reload keep to the basics page', async ({ page }) => {
-  await page.goto('./');
-  await press(page, 'Basics');
-  await page.reload();
-  await expect(basics(page)).toBeVisible();
-  await page.goBack();
-  await expect(levels(page)).toBeVisible();
-  await page.goForward();
-  await expect(basics(page)).toBeVisible();
-});
-
 test('the basics open again from the road, and lead back to it', async ({ page }) => {
   await page.goto('./');
   const open = page.getByRole('button', { name: 'Basics' });

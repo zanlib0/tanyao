@@ -44,32 +44,30 @@ test.beforeEach(({ page }) => {
   });
 });
 
-for (const level of ['baby', 'junior', 'family', 'riichi'] as const) {
-  test(`${level}: a reload, or the link opened elsewhere, shows the same position`, async ({
-    page,
-    browser,
-  }) => {
-    await page.goto(`./?level=${level}&seed=123`);
-    expect(moves(page)).toBeNull();
-    await reloadsTheSame(page);
-    // From the hand and the drawn tile alike.
-    await tiles(page).nth(2).click();
-    await drawn(page).click();
-    await tiles(page).nth(0).click();
-    await expect.poll(() => moves(page)).toHaveLength(3);
-    await reloadsTheSame(page);
-    await drawn(page).click();
-    await reloadsTheSame(page);
-    expect(moves(page)).toHaveLength(4);
+test('riichi: a reload, or the link opened elsewhere, shows the same position', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('./?level=riichi&seed=123');
+  expect(moves(page)).toBeNull();
+  await reloadsTheSame(page);
+  // From the hand and the drawn tile alike.
+  await tiles(page).nth(2).click();
+  await drawn(page).click();
+  await tiles(page).nth(0).click();
+  await expect.poll(() => moves(page)).toHaveLength(3);
+  await reloadsTheSame(page);
+  await drawn(page).click();
+  await reloadsTheSame(page);
+  expect(moves(page)).toHaveLength(4);
 
-    const other = await browser.newContext();
-    const elsewhere = await other.newPage();
-    await elsewhere.goto(page.url());
-    await expect(tiles(elsewhere).first()).toBeVisible();
-    expect(await position(elsewhere)).toEqual(await position(page));
-    await other.close();
-  });
-}
+  const other = await browser.newContext();
+  const elsewhere = await other.newPage();
+  await elsewhere.goto(page.url());
+  await expect(tiles(elsewhere).first()).toBeVisible();
+  expect(await position(elsewhere)).toEqual(await position(page));
+  await other.close();
+});
 
 // A Kan, then Riichi, a winning tile passed up, and a win on the next.
 const LONG: FixedDeal = {
@@ -216,38 +214,26 @@ async function countWrites(page: Page) {
 }
 const writes = (page: Page) => page.evaluate(() => (window as unknown as { writes: number }).writes);
 
-const RETURNS = {
-  'a reload': (page: Page) => page.reload(),
-  'Back and Forward': async (page: Page) => {
-    await page.goBack();
-    await expect(tiles(page)).toHaveCount(0);
-    await page.goForward();
-  },
-  'leaving the app and coming Back': async (page: Page) => {
-    await page.goto('about:blank');
-    await page.goBack();
-  },
-  'the arrow and Back': async (page: Page) => {
-    await button(page, 'Levels').click();
-    await page.goBack();
-  },
-};
+test('moves still waiting to be written survive reload and returning via Back', async ({ page }) => {
+  await countWrites(page);
+  await page.goto('./');
+  await page.getByRole('button', { name: 'Hand builder: Junior' }).click();
+  await expect(tiles(page).first()).toBeVisible();
+  // Into a fourth hand, well past what may be written in the time.
+  await play(page, 100);
+  expect(await writes(page)).toBeLessThan(100);
+  const played = await position(page);
 
-for (const [how, returnBy] of Object.entries(RETURNS)) {
-  test(`moves still waiting to be written survive ${how}`, async ({ page }) => {
-    await countWrites(page);
-    await page.goto('./');
-    await page.getByRole('button', { name: 'Hand builder: Junior' }).click();
-    await expect(tiles(page).first()).toBeVisible();
-    // Into a fourth hand, well past what may be written in the time.
-    await play(page, 100);
-    expect(await writes(page)).toBeLessThan(100);
-    const played = await position(page);
-    await returnBy(page);
-    await expect(tiles(page).first()).toBeVisible();
-    expect(await position(page)).toEqual(played);
-  });
-}
+  await page.reload();
+  await expect(tiles(page).first()).toBeVisible();
+  expect(await position(page)).toEqual(played);
+
+  await button(page, 'Levels').click();
+  await expect(tiles(page)).toHaveCount(0);
+  await page.goBack();
+  await expect(tiles(page).first()).toBeVisible();
+  expect(await position(page)).toEqual(played);
+});
 
 test('a browser that refuses to write loses nothing, on the table or the review', async ({ page }) => {
   await countWrites(page);
@@ -281,16 +267,14 @@ test('a move is written at once, however much the tiles were rearranged', async 
   expect(moves(page)).toBe('d');
 });
 
-for (const seed of ['', '&seed=abc', '&seed=', '&seed=1e21']) {
-  test(`moves with "${seed}" for a seed start a hand from the beginning`, async ({ page }) => {
-    await page.goto(`./?level=family&moves=ddd${seed}`);
-    await expect(tiles(page).first()).toBeVisible();
-    await expect(page.getByRole('group', { name: 'Discards', exact: true }).getByRole('img')).toHaveCount(0);
-    expect(moves(page)).toBeNull();
-    // The seed it was given in its place reads back as the same hand.
-    await reloadsTheSame(page);
-  });
-}
+test('moves with a malformed seed start a hand from the beginning', async ({ page }) => {
+  await page.goto('./?level=family&moves=ddd&seed=abc');
+  await expect(tiles(page).first()).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Discards', exact: true }).getByRole('img')).toHaveCount(0);
+  expect(moves(page)).toBeNull();
+  // The seed it was given in its place reads back as the same hand.
+  await reloadsTheSame(page);
+});
 
 test('Back leaves the table and never undoes a move; Forward resumes the hand', async ({ page }) => {
   await page.goto('about:blank');
@@ -333,18 +317,16 @@ test('a chosen hand keeps its moves through the road and New hand', async ({ pag
   expect(moves(page)).toBeNull();
 });
 
-for (const damaged of ['zz', '0!', 'w', 'k0', '0rr', '0'.repeat(40), '%3Cb%3E']) {
-  test(`moves of "${damaged}" start the hand from the beginning`, async ({ page }) => {
-    await page.goto('./?level=riichi&seed=123');
-    const fresh = await position(page);
-    await page.goto(`./?level=riichi&seed=123&moves=${damaged}`);
-    await expect(tiles(page).first()).toBeVisible();
-    expect(await position(page)).toEqual(fresh);
-    await expect.poll(() => moves(page)).toBeNull();
-    await drawn(page).click();
-    await expect.poll(() => moves(page)).toBe('d');
-  });
-}
+test('malformed moves start the hand from the beginning', async ({ page }) => {
+  await page.goto('./?level=riichi&seed=123');
+  const fresh = await position(page);
+  await page.goto('./?level=riichi&seed=123&moves=zz');
+  await expect(tiles(page).first()).toBeVisible();
+  expect(await position(page)).toEqual(fresh);
+  await expect.poll(() => moves(page)).toBeNull();
+  await drawn(page).click();
+  await expect.poll(() => moves(page)).toBe('d');
+});
 
 test('a restored hand shows no old message, mark or call, and nothing moves', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });

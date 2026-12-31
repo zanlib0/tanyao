@@ -11,7 +11,7 @@ Issue #1 is the source of truth for rules, scope and design. Read the sections a
 - Everything works by mouse, touch and keyboard, from 360px wide to desktop, and with reduced motion. Look at visual changes at both 360px and desktop width.
 - Keep interface text short.
 - Browser tests take free ports, so runs in different worktrees can go at the same time. Within one worktree, run one at a time: runs share `dist/` and `test-results/`.
-- Before a merge, run `npm run check:fast`, plus the browser test files the change adds or edits: `npm run test:e2e -- e2e/<name>.spec.ts`. The full browser suite runs only when the night shift wraps up.
+- Before a merge, run `npm run check:fast`, plus the browser test files the change adds or edits: `npm run test:e2e -- e2e/<name>.spec.ts` (projects: `chromium`, `phone` for `*.phone.spec.ts`, and `dev` for `*.dev.spec.ts`). The full browser suite runs only when the night shift wraps up.
 
 ## Code on Gitea, issues on GitHub
 

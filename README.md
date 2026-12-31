@@ -117,7 +117,9 @@ requests and on master. The whole `check` runs when a
 - `tiles.html`: every tile and state, under `npm run dev` only, at
   http://localhost:5173/tiles.html. Browser tests for development-only
   pages, or that need the development server, are named `*.dev.spec.ts`.
-- `e2e/`: browser tests.
+- `e2e/`: browser tests, run across three Playwright projects: `chromium`
+  (desktop, all functional/routing/viewport specs), `phone` (360×740 with touch,
+  `*.phone.spec.ts`), and `dev` (development server, `*.dev.spec.ts`).
 
 ## Adding a chapter
 

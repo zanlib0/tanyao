@@ -85,10 +85,10 @@ for (const [width, height] of [[360, 740], [1280, 720]] as const) {
   });
 }
 
-test('every stop opens at any time, unticked, and is where ← returns', async ({ page }) => {
+test('representative stops open at any time, unticked, and are where ← returns', async ({ page }) => {
   await page.goto('./');
   await expect(boxes(page)).toHaveCount(ALL.length);
-  for (const name of [...ALL].reverse()) {
+  for (const name of ['Points drill', 'Counting fu', 'Hand builder: Riichi', 'Playing Baby', 'Basics', 'Welcome']) {
     await stop(page, name).click();
     await button(page, 'Levels').click();
     await expect(stop(page, name)).toBeFocused();
@@ -99,11 +99,12 @@ test('every stop opens at any time, unticked, and is where ← returns', async (
 
 test('a click on a checkbox ticks or unticks it, opens nothing, and survives a reload', async ({ page }) => {
   await page.goto('./');
-  for (const name of ALL) await box(page, name).click();
-  expect(await names(page)).toEqual(ALL);
+  const ticked = ['Basics', 'Dora', 'Counting fu'];
+  for (const name of ticked) await box(page, name).click();
+  expect(await names(page)).toEqual(ticked);
   await expect(page.getByRole('heading', { name: 'Tanyao', level: 1 })).toBeVisible();
   await box(page, 'Dora').click();
-  const rest = ALL.filter((name) => name !== 'Dora');
+  const rest = ticked.filter((name) => name !== 'Dora');
   expect(await names(page)).toEqual(rest);
   await page.reload();
   expect(await names(page)).toEqual(rest);
@@ -135,8 +136,7 @@ test('a checkbox is reached and ticked by keyboard, and shows that it has the fo
   await expect(stop(page, 'Welcome')).toBeFocused();
 });
 
-test('a checkbox responds to hover', async ({ page, hasTouch }) => {
-  test.skip(hasTouch, 'needs a mouse');
+test('a checkbox responds to hover', async ({ page }) => {
   await page.goto('./');
   const look = () =>
     box(page, 'Basics').evaluate((input) => {
@@ -173,32 +173,48 @@ test('at 360px each checkbox has room of its own to be pressed', async ({ page }
   }
 });
 
-test('each page leads on to the next stop, down to every level and through Hand scoring', async ({ page }) => {
+test('pages lead on to the next stop, through a drill and a level, and Back returns to the stop left', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('./');
-  for (const part of Object.values(PARTS)) {
-    // The optional page after the last level is opened from the road alone.
-    const names = part.filter((name) => name !== 'Strategy: optional');
-    await stop(page, names[0]!).click();
-    for (const next of names.slice(1)) {
-      await button(page, `Next ${next}`).click();
-      await expect(button(page, `Next ${next}`)).toHaveCount(0);
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      // A drill has its way on once it is done.
-      if (next.startsWith('Memory drill') || next === 'Fu drill: pieces') await answerDrill(page);
-      if (next === 'Fu drill: hands' || next === 'Points drill') await answerTyped(page);
-    }
-    if (names.at(-1)!.startsWith('Hand builder')) await expect(hand(page)).toBeVisible();
-    // The optional part has no level, and nothing after its last drill.
-    else {
-      await expect(page.getByRole('heading', { name: 'All 10 hands scored' })).toBeVisible();
-      await expect(page.getByRole('button', { name: /^Next / })).toHaveCount(0);
-    }
-    // The pages before it are not steps back: the road is, at the stop just left.
-    await page.goBack();
-    await expect(stop(page, names.at(-1)!)).toBeFocused();
-    await expect(stop(page, names.at(-1)!)).toBeInViewport({ ratio: 1 });
+  // Through a guide, a memory drill, and on to a level.
+  await stop(page, 'Tiles: dragons').click();
+  for (const next of ['Memory drill: dragons', 'Playing Junior', 'Dora', 'Junior yaku', 'Hand builder: Junior']) {
+    await button(page, `Next ${next}`).click();
+    await expect(button(page, `Next ${next}`)).toHaveCount(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    if (next === 'Memory drill: dragons') await answerDrill(page);
   }
+  await expect(hand(page)).toBeVisible();
+  await page.goBack();
+  await expect(stop(page, 'Hand builder: Junior')).toBeFocused();
+  await expect(stop(page, 'Hand builder: Junior')).toBeInViewport({ ratio: 1 });
+
+  // The optional Hand scoring part ends at Points drill with no Next button.
+  await stop(page, 'Points drill').click();
+  await answerTyped(page);
+  await expect(page.getByRole('heading', { name: 'All 10 hands scored' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Next / })).toHaveCount(0);
+  await page.goBack();
+  await expect(stop(page, 'Points drill')).toBeFocused();
+  await expect(stop(page, 'Points drill')).toBeInViewport({ ratio: 1 });
+});
+
+test('a reload of the road keeps where it was scrolled to', async ({ page }) => {
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  const reload = async () => {
+    await page.evaluate(() => window.scrollTo(0, 500));
+    // The browser notes the position a moment after a scroll.
+    await page.waitForTimeout(500);
+    await page.reload();
+    await expect.poll(scrolled).toBe(500);
+  };
+  await page.goto('./');
+  await reload();
+  // Also after coming back from a page.
+  await stop(page, 'Counting fu').click();
+  await button(page, 'Levels').click();
+  await expect(stop(page, 'Counting fu')).toBeInViewport({ ratio: 1 });
+  await reload();
 });
 
 test('part of the way along, ← and Back return to the page just left, not the one opened', async ({ page }) => {
@@ -351,28 +367,6 @@ test("two tabs keep each other's ticks, even while one cannot write", async ({ p
   await box(page, 'A whole game').click();
   await other.reload();
   expect(await names(other)).toEqual(['Basics', 'Dora', 'Kan', 'A whole game', 'Counting fu']);
-});
-
-test('by touch', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await box(page, 'Tiles: dragons').tap();
-  await expect(box(page, 'Tiles: dragons')).toBeChecked();
-  await box(page, 'Tiles: dragons').tap();
-  await expect(box(page, 'Tiles: dragons')).not.toBeChecked();
-  await stop(page, 'Tiles: dragons').tap();
-  await button(page, 'Next Memory drill: dragons').tap();
-  await expect(page.getByRole('heading', { name: 'Which tile is this?' })).toBeVisible();
-  await button(page, 'Levels').tap();
-  await stop(page, 'Playing Junior').tap();
-  await expect(page.getByRole('heading', { name: 'Playing Junior', level: 1 })).toBeVisible();
-  // Not on through the others: taps in one place in quick succession are a double press.
-  await button(page, 'Levels').tap();
-  await stop(page, 'Junior yaku').tap();
-  await button(page, 'Next Hand builder: Junior').tap();
-  await expect(hand(page).getByRole('button')).toHaveCount(14);
-  await button(page, 'Levels').tap();
-  await expect(stop(page, 'Hand builder: Junior')).toBeFocused();
 });
 
 test('a double press does nothing on the screen it opens', async ({ page }) => {

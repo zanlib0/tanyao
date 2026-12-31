@@ -75,10 +75,13 @@ test.each([
   ['a character that is no move', 'd!'],
   ['a capital', 'D'],
   ['a place past the end of the hand', 'z'],
+  ['repeated unknown places', 'zz'],
+  ['an encoded tag', '%3Cb%3E'],
   ['a win that is not there', 'w'],
   ['a Kan of a tile held once', 'k0'],
   ['a Kan with no place', 'k'],
   ['Riichi twice', 'rr'],
+  ['Riichi twice after a discard', '0rr'],
   ['a discard from the hand after Riichi', 'r'.concat('d', '0')],
   ['moves past the end of the hand', 'd'.repeat(40)],
 ])('refuses %s', (_, moves) => {

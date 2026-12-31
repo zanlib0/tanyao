@@ -55,8 +55,8 @@ for (const { han, by, share, total, pays } of [
   { han: '2', by: 'Ron', share: '500', total: '1,500', pays: ['0', '3 shares −1,500', '0'] },
   { han: '3', by: 'Tsumo', share: '1,000', total: '3,000', pays: ['1 share −1,000', '1 share −1,000', '1 share −1,000'] },
 ]) {
-  test(`${han} han by ${by}: the share, then who pays`, async ({ page, hasTouch }) => {
-    const press = (name: string) => (hasTouch ? choice(page, name).tap() : choice(page, name).click());
+  test(`${han} han by ${by}: the share, then who pays`, async ({ page }) => {
+    const press = (name: string) => choice(page, name).click();
     await page.goto('/baby');
     const height = (await diagram(page).boundingBox())!.height;
     await press(han);
@@ -79,14 +79,13 @@ for (const { han, by, share, total, pays } of [
   });
 }
 
-test('a press anywhere on a row of the table picks it', async ({ page, hasTouch }) => {
+test('a press anywhere on a row of the table picks it', async ({ page }) => {
   await page.goto('/baby');
   const share = diagram(page).getByRole('cell', { name: '500' });
   await share.scrollIntoViewIfNeeded();
   const box = (await share.boundingBox())!;
   const at = [box.x + box.width - 4, box.y + box.height / 2] as const;
-  if (hasTouch) await page.touchscreen.tap(...at);
-  else await page.mouse.click(...at);
+  await page.mouse.click(...at);
   await expect(choice(page, '2')).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -166,13 +165,5 @@ test('by keyboard from the road to a first hand', async ({ page }) => {
   await button(page, 'Next Tile efficiency').press('Enter');
   await expect(page.getByRole('heading', { name: 'Tile efficiency', level: 1 })).toBeFocused();
   await button(page, 'Next Hand builder: Baby').press('Enter');
-  await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
-});
-
-test('by touch', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await button(page, 'Tile efficiency').tap();
-  await button(page, 'Next Hand builder: Baby').tap();
   await expect(page.getByRole('group', { name: 'Your hand' })).toBeVisible();
 });

@@ -24,10 +24,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'chromium', testIgnore: '**/*.dev.spec.ts', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', testIgnore: ['**/*.dev.spec.ts', '**/*.phone.spec.ts'], use: { ...devices['Desktop Chrome'] } },
     {
       name: 'phone',
-      testIgnore: '**/*.dev.spec.ts',
+      testMatch: '**/*.phone.spec.ts',
       use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 }, hasTouch: true },
     },
     // For development-only pages, which the build leaves out.

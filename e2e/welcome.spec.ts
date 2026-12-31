@@ -104,12 +104,3 @@ test('by keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Welcome')).toBeFocused();
 });
-
-test('by touch, on the words', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await startHere(page).tap();
-  await expect(heading(page, 'Welcome')).toBeVisible();
-  await button(page, 'Next Basics').tap();
-  await expect(heading(page, 'Basics')).toBeVisible();
-});

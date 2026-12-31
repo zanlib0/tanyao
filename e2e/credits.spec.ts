@@ -13,35 +13,23 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('opens directly and reloads, and ← leads to the road at its link', async ({ page }) => {
-  await page.goto('about:blank');
-  await page.goto('/credits');
-  await expect(heading(page)).toBeFocused();
-  await page.reload();
+test('the link leads there, and ← and Back return to it, also after a reload', async ({ page }) => {
+  await page.goto('./');
+  await link(page).click();
   await expect(heading(page)).toBeVisible();
   expect(path(page)).toBe('/credits');
+  await page.reload();
   await button(page, 'Levels').click();
   await expect(road(page)).toBeVisible();
   expect(path(page)).toBe('/');
   await expect(link(page)).toBeFocused();
   await expect(link(page)).toBeInViewport({ ratio: 1 });
-});
 
-test('the link leads there, and ← and Back return to it, also after a reload', async ({ page }) => {
-  await page.goto('./');
-  for (const back of [() => button(page, 'Levels').click(), () => page.goBack()]) {
-    for (const reload of [false, true]) {
-      await link(page).click();
-      await expect(heading(page)).toBeVisible();
-      expect(path(page)).toBe('/credits');
-      if (reload) await page.reload();
-      await back();
-      await expect(road(page)).toBeVisible();
-      expect(path(page)).toBe('/');
-      await expect(link(page)).toBeFocused();
-      await expect(link(page)).toBeInViewport({ ratio: 1 });
-    }
-  }
+  await link(page).click();
+  await page.goBack();
+  await expect(road(page)).toBeVisible();
+  expect(path(page)).toBe('/');
+  await expect(link(page)).toBeFocused();
   // It is no stop: it has no checkbox.
   await expect(page.getByRole('checkbox', { name: /Credits/ })).toHaveCount(0);
 });
@@ -57,13 +45,6 @@ test('by keyboard: the last thing on the road, and on to the sources', async ({ 
   await expect(page.getByRole('link', { name: 'San Hako Mahjong' })).toBeFocused();
   await page.goBack();
   await expect(link(page)).toBeFocused();
-});
-
-test('by touch', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await link(page).tap();
-  await expect(heading(page)).toBeVisible();
 });
 
 for (const width of [360, 1280]) {

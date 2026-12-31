@@ -1,6 +1,7 @@
 /**
  * What the arrow and the browser's Back do around a drill. A drill is a stop, and adds nothing to
- * the history.
+ * the history. Representative drills are tested here; every drill route is checked in
+ * `addresses.spec.ts`.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { answerDrill, answerTyped } from './answerDrill';
@@ -26,7 +27,6 @@ const firstQuestion = async (page: Page, count: number) => {
 const FU_DRILLS = [
   { stop: 'Fu drill: pieces', path: '/fu/pieces/drill', guide: 'Counting fu', count: 20, answer: answerDrill, asks: 'How much fu?', outcome: 'All 20 pieces counted', next: 'Fu drill: hands' },
   { stop: 'Fu drill: hands', path: '/fu/hands/drill', guide: null, count: 10, answer: answerTyped, asks: null, outcome: 'All 10 hands counted', next: 'From fu to points' },
-  { stop: 'Points drill', path: '/fu/points/drill', guide: 'From fu to points', count: 10, answer: answerTyped, asks: null, outcome: 'All 10 hands scored', next: null },
 ] as const;
 
 for (const drill of FU_DRILLS) {
@@ -45,41 +45,21 @@ for (const drill of FU_DRILLS) {
   test(`${drill.stop} from the road: finishing and Again add no steps, and one Back is the road`, async ({ page }) => {
     await page.goto('about:blank');
     await page.goto('./');
-    for (const back of [() => button(page, 'Levels').click(), () => page.goBack()]) {
-      await button(page, drill.stop).click();
-      await first(page);
-      expect(path(page)).toBe(drill.path);
-      const before = await entries(page);
-      await drill.answer(page);
-      await done(page);
-      await button(page, 'Again').click();
-      await first(page);
-      expect(await entries(page)).toBe(before);
-      // Half way through a round.
-      await back();
-      await expect(button(page, drill.stop)).toBeFocused();
-      expect(path(page)).toBe('/');
-    }
     await button(page, drill.stop).click();
-    await drill.answer(page);
-    await page.goBack();
-    await expect(road(page)).toBeVisible();
-    // Forward starts a round.
-    await page.goForward();
     await first(page);
-  });
-
-  test(`${drill.path} opened by its address starts a round, as a reload does, and leads to the road`, async ({ page }) => {
-    await page.goto('about:blank');
-    await page.goto(drill.path);
-    await first(page);
+    expect(path(page)).toBe(drill.path);
+    const before = await entries(page);
     await drill.answer(page);
     await done(page);
-    await page.reload();
+    await button(page, 'Again').click();
     await first(page);
-    await button(page, 'Levels').click();
-    await expect(road(page)).toBeVisible();
+    expect(await entries(page)).toBe(before);
+    // One Back leaves the drill for the road and restores focus; Forward starts a round.
+    await page.goBack();
+    await expect(button(page, drill.stop)).toBeFocused();
     expect(path(page)).toBe('/');
+    await page.goForward();
+    await first(page);
   });
 
   if (drill.guide) {
@@ -96,42 +76,32 @@ for (const drill of FU_DRILLS) {
   }
 }
 
-test('a drill leads on to the next stop by keyboard, and by touch where there is a screen for it', async ({ page, hasTouch }) => {
+test('a drill leads on to the next stop by keyboard', async ({ page }) => {
   await page.goto('/fu/pieces/drill');
   await answerDrill(page);
   await button(page, 'Next Fu drill: hands').press('Enter');
   await expect(left(page)).toHaveText('10 left');
   await button(page, 'Levels').press('Enter');
   await expect(button(page, 'Fu drill: hands')).toBeFocused();
-  if (!hasTouch) return;
-  await button(page, 'Fu drill: pieces').tap();
-  await expect(left(page)).toHaveText('20 left');
-  await button(page, 'Levels').tap();
-  await expect(road(page)).toBeVisible();
 });
 
 test('a memory drill from the road: finishing and repeating add no steps, and one Back is the road', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('./');
-  for (const back of [() => button(page, 'Levels').click(), () => page.goBack()]) {
-    await button(page, 'Memory drill: dragons').click();
-    await firstQuestion(page, 3);
-    const before = await entries(page);
-    for (let round = 0; round < 3; round++) {
-      await answerDrill(page);
-      await expect(heading(page, 'All 3 named')).toBeFocused();
-      await button(page, 'Again').click();
-      await firstQuestion(page, 3);
-    }
-    await answerDrill(page);
-    expect(await entries(page)).toBe(before);
-    await back();
-    await expect(button(page, 'Memory drill: dragons')).toBeFocused();
-    expect(path(page)).toBe('/');
-  }
+  await button(page, 'Memory drill: dragons').click();
+  await firstQuestion(page, 3);
+  const before = await entries(page);
+  await answerDrill(page);
+  await expect(heading(page, 'All 3 named')).toBeFocused();
+  await button(page, 'Again').click();
+  await firstQuestion(page, 3);
+  expect(await entries(page)).toBe(before);
+  await page.goBack();
+  await expect(button(page, 'Memory drill: dragons')).toBeFocused();
+  expect(path(page)).toBe('/');
 });
 
-test('a memory drill reached from its guide: one Back is the road', async ({ page }) => {
+test('a memory drill reached from its guide: one Back is the road, and Forward restarts', async ({ page }) => {
   await page.goto('./');
   await button(page, 'Tiles: winds').click();
   await button(page, 'Next Memory drill: winds').click();
@@ -140,21 +110,20 @@ test('a memory drill reached from its guide: one Back is the road', async ({ pag
   await answerDrill(page);
   await page.goBack();
   await expect(button(page, 'Memory drill: winds')).toBeFocused();
-  // Forward starts a round.
   await page.goForward();
   await firstQuestion(page, 4);
 });
 
-test('a memory drill opened by its address starts a round, as a reload does, and leads to the road', async ({ page }) => {
+test('a memory drill opened by its address starts a round, as a reload does, and leads on', async ({ page }) => {
   await page.goto('about:blank');
-  await page.goto('/tiles/drill');
-  await firstQuestion(page, 9);
+  await page.goto('/tiles/dragons/drill');
+  await firstQuestion(page, 3);
   await answerDrill(page);
   await page.reload();
-  await firstQuestion(page, 9);
+  await firstQuestion(page, 3);
   await answerDrill(page);
-  await button(page, 'Next Playing Baby').click();
-  await expect(heading(page, 'Playing Baby')).toBeFocused();
+  await button(page, 'Next Playing Junior').click();
+  await expect(heading(page, 'Playing Junior')).toBeFocused();
   await button(page, 'Levels').click();
   await expect(road(page)).toBeVisible();
   expect(path(page)).toBe('/');

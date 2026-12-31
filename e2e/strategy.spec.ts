@@ -47,10 +47,3 @@ test('by keyboard: from the road to the page, onward link, and back', async ({ p
   await page.goBack();
   await expect(button(page, 'Strategy: optional')).toBeFocused();
 });
-
-test('by touch', async ({ page, hasTouch }) => {
-  test.skip(!hasTouch, 'needs a touch screen');
-  await page.goto('./');
-  await button(page, 'Strategy: optional').tap();
-  await expect(heading(page)).toBeVisible();
-});

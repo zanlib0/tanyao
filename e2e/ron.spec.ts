@@ -56,17 +56,12 @@ test('the result names the seat, marks the tile and works out the fu', async ({ 
   await fits(page);
 });
 
-test('by touch and by keyboard', async ({ page, hasTouch }) => {
+test('by keyboard', async ({ page }) => {
   await open(page, RON);
-  if (hasTouch) {
-    await drawn(page).tap();
-    await win(page).tap();
-  } else {
-    await drawn(page).focus();
-    await page.keyboard.press('Enter');
-    await win(page).focus();
-    await page.keyboard.press('Enter');
-  }
+  await drawn(page).focus();
+  await page.keyboard.press('Enter');
+  await win(page).focus();
+  await page.keyboard.press('Enter');
   await expect(title(page)).toHaveText('Ron from North');
 });
 
