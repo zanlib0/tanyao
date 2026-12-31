@@ -126,7 +126,7 @@ export interface Part {
 const SCORING: Part = {
   id: 'scoring',
   name: 'Hand scoring',
-  summary: 'Score a hand yourself, without a phone app.',
+  summary: 'Score a hand yourself',
   chapters: [
     { id: 'scoring-hand', name: 'Scoring a hand', paths: ['/scoring'], Page: ScoringHand },
     { id: 'counting-han', name: 'Counting han', paths: ['/scoring/han'], Page: CountingHan },
