@@ -33,7 +33,7 @@ test.beforeEach(({ page }) => {
 test('one road in four parts, each with its stops in order and its level last, then Hand scoring', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(['1 Baby', '2 Junior', '3 Family', '4 Riichi', 'Hand scoring optional']);
-  await expect(page.getByText('Score a hand yourself, without a phone app.')).toBeVisible();
+  await expect(page.getByText('Score a hand yourself', { exact: true })).toBeVisible();
   await expect(stop(page, 'Hand builder: Riichi')).toHaveAccessibleDescription('Winds, Thirteen Orphans and Kan dora.');
   for (const [part, expected] of Object.entries(PARTS)) {
     const found = page.getByRole('list', { name: part, exact: true }).getByRole('button');

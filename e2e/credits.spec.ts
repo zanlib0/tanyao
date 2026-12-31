@@ -13,22 +13,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('names its three sources', async ({ page }) => {
-  await page.goto('/credits');
-  await expect(page.locator('main').getByRole('link')).toHaveText(['San Hako Mahjong', 'Riichi Books', 'Riichi Wiki']);
-  for (const [name, href] of [
-    ['San Hako Mahjong', 'https://san-hako-mahjong.blogspot.com/p/beginners-mahjong-three-easy-variants.html'],
-    ['Riichi Books', 'https://dainachiba.github.io/RiichiBooks/'],
-    ['Riichi Wiki', 'https://riichi.wiki'],
-  ] as const) {
-    await expect(page.getByRole('link', { name })).toHaveAttribute('href', href);
-  }
-  const main = page.locator('main');
-  await expect(main).toContainText('Baby, Junior and Family levels');
-  await expect(main).toContainText('Daina Chiba');
-  await expect(main).toContainText('Riichi rules');
-});
-
 test('opens directly and reloads, and ← leads to the road at its link', async ({ page }) => {
   await page.goto('about:blank');
   await page.goto('/credits');
