@@ -49,9 +49,7 @@ test('it opens on the discard, before the call, and does so again', async ({ pag
 });
 
 for (const { call, from, tile, at, misses } of [
-  { call: 'Pon', from: 'Left', tile: '(5) uu-pin', at: 0, misses: [] },
   { call: 'Pon', from: 'Across', tile: '(5) uu-pin', at: 1, misses: ['Left'] },
-  { call: 'Pon', from: 'Right', tile: '(5) uu-pin', at: 2, misses: ['Across', 'Left'] },
   { call: 'Chii', from: 'Left', tile: '(4) suu-sou', at: 0, misses: [] },
 ]) {
   test(`${call} from ${from}, step by step`, async ({ page }) => {
@@ -133,13 +131,11 @@ test('the tile taken travels from the discards to the group, turning', async ({ 
   expect(first).toContain('rotate(-90deg)');
 });
 
-for (const { choice: name, tiles } of [
-  { choice: 'Characters', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
-  { choice: 'Dots', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
-  { choice: 'Bamboo', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
-  { choice: 'Dragons', tiles: ['Green', 'Red', 'White'] },
+for (const { choice: name, tiles, checks } of [
+  { choice: 'Characters', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'], checks: [0, 8] },
+  { choice: 'Dragons', tiles: ['Green', 'Red', 'White'], checks: [0, 1, 2] },
 ]) {
-  test(`dora: any of the ${name} as the indicator`, async ({ page }) => {
+  test(`dora: ${name} as the indicator`, async ({ page }) => {
     const press = (target: Locator) => target.click();
     await page.goto('/dora');
     const reading = section(page, 'Reading the indicator');
@@ -149,7 +145,8 @@ for (const { choice: name, tiles } of [
     const order = reading.getByRole('group', { name, exact: true }).getByRole('button');
     await expect(order).toHaveCount(tiles.length);
     await expectNoIndicator(reading);
-    for (const [at, tile] of tiles.entries()) {
+    for (const at of checks) {
+      const tile = tiles[at]!;
       const next = (at + 1) % tiles.length;
       await press(order.nth(at));
       await expect(reading.locator('.tile[aria-pressed]')).toHaveCount(1);

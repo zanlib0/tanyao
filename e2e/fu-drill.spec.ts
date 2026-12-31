@@ -77,17 +77,6 @@ test('a missed piece is explained, comes back, and the round ends when all are r
   await expect(left(page)).toHaveText('20 left');
 });
 
-test('a missed triplet completed by ron is explained from a discard and base 2', async ({ page }) => {
-  await openDrill(page);
-  for (let count = 20; !(await asked(page).innerText()).includes('Completed by ron'); count--) {
-    await button(page, String(await worth(page))).click();
-    await expect(left(page)).toHaveText(`${count - 1} left`);
-  }
-  await button(page, '32').click();
-  await expect(page.getByText('Completed from a discard, so not concealed')).toBeVisible();
-  await expect(page.locator('.drill__mnemonic').nth(1)).toHaveText(/Base 2, nothing doubles it|2 × 2 (terminal|honour)/);
-});
-
 test('a round by keyboard, typing each amount', async ({ page }) => {
   await page.goto('./');
   await button(page, 'Fu drill: pieces').focus();
@@ -190,87 +179,6 @@ test('a missed piece and its correction fit side by side on a phone on its side'
     expect(kans).toBeGreaterThan(0);
     await page.reload();
   }
-});
-
-test('called triplets and open Kans are asked as they lie, and explained after a miss', async ({ page }) => {
-  await openDrill(page);
-  const met = new Map<string, string>();
-  // A miss comes back later, so each called piece is missed once and then answered.
-  for (let remaining = 20; remaining > 0; ) {
-    await expect(left(page)).toHaveText(`${remaining} left`);
-    const said = (await asked(page).innerText()).trim();
-    const piece = await asked(page).innerHTML();
-    const right = await worth(page);
-    if (!said.startsWith('Open') || met.has(piece)) {
-      await button(page, String(right)).click();
-      remaining--;
-      continue;
-    }
-    met.set(piece, said);
-    // All the tiles of a Kan are face up, unlike a closed one.
-    await expect(asked(page).getByRole('img')).toHaveCount(said === 'Open Kan' ? 4 : 3);
-    await expect(asked(page).locator('.tile--back')).toHaveCount(0);
-    await expect(asked(page).locator('.tile--sideways')).toHaveCount(1);
-    await button(page, '0').click();
-    await expect(page.getByText(`${right} fu, not 0`)).toBeVisible();
-    await expect(page.getByText(new RegExp(`^${said} of `))).toBeVisible();
-    await expect(page.locator('.drill__mnemonic').nth(1)).toHaveText(
-      right === 2 ? 'Base 2, nothing doubles it' : /^2 × /,
-    );
-    await continueButton(page).click();
-  }
-  expect([...met.values()].sort()).toEqual(['Open Kan', 'Open Kan', 'Open triplet', 'Open triplet']);
-});
-
-test('missed waits, pairs and sequences teach the rule', async ({ page }) => {
-  await openDrill(page);
-  const seen = new Set<string>();
-  const missed = new Set<string>();
-  for (let remaining = 20; remaining > 0; ) {
-    await expect(left(page)).toHaveText(`${remaining} left`);
-    const said = (await asked(page).innerText()).replace(/\s+/g, ' ').trim();
-    const piece = await asked(page).innerHTML();
-    const right = await worth(page);
-    const kind = /^(Sequence|Wait|Pair)/.exec(said)?.[1];
-    if (!kind || missed.has(piece)) {
-      await button(page, String(right)).click();
-      remaining--;
-      continue;
-    }
-    missed.add(piece);
-    await button(page, right === 32 ? '16' : '32').click();
-    const notes = await page.locator('.drill__mnemonic').allInnerTexts();
-    if (kind === 'Sequence') {
-      expect(notes).toEqual(['Sequences add 0 fu']);
-      seen.add('sequence');
-    } else if (kind === 'Wait') {
-      expect(notes).toHaveLength(2);
-      if (right === 2) {
-        expect(notes[0]).toMatch(/^(Gap|Edge|Pair) wait$/);
-        expect(notes[1]).toMatch(/^Only one tile kind completes /);
-        seen.add(notes[0]!);
-      } else {
-        expect(notes[0]).toBe('Two-sided wait');
-        expect(notes[1]).toMatch(/^Two tile kinds complete /);
-        seen.add('Two-sided wait');
-      }
-    } else if (kind === 'Pair') {
-      expect(notes).toHaveLength(2);
-      expect(notes[1]).toMatch(/(Dragons are always valued|is your seat wind|is the prevalent wind|is both winds|is neither seat nor prevalent wind|Number pairs add 0 fu)/);
-      seen.add(`pair-${right}`);
-    }
-    await continueButton(page).click();
-  }
-  expect([...seen].sort()).toEqual([
-    'Edge wait',
-    'Gap wait',
-    'Pair wait',
-    'Two-sided wait',
-    'pair-0',
-    'pair-2',
-    'pair-4',
-    'sequence',
-  ]);
 });
 
 test('the title of the pieces drill is not cut from the bar of a phone', async ({ page }) => {

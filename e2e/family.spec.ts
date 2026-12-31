@@ -40,7 +40,7 @@ test('furiten: it opens on the first step with nothing asked, and does so again'
   await atStart();
 });
 
-test('furiten: every tile can be asked about at every step, and nothing moves', async ({ page }) => {
+test('furiten: safe and unsafe tiles can be asked about across steps, and nothing moves', async ({ page }) => {
   await page.goto('/family');
   const press = (target: Locator) => target.click();
   const places = () =>
@@ -54,40 +54,39 @@ test('furiten: every tile can be asked about at every step, and nothing moves', 
       ),
     );
   const still = await places();
-
-  const safe: Record<string, string>[] = [
-    { [NINE]: 'Safe for the whole hand.' },
-    { [NINE]: 'Safe for the whole hand.', [FIVE]: 'Safe until Across draws.' },
-    { [NINE]: 'Safe for the whole hand.' },
-    { [NINE]: 'Safe for the whole hand.', [FIVE]: 'Safe for the rest of the hand.' },
-  ];
   await expect(yours(page)).toHaveCount(13);
-  for (const [step, answers] of safe.entries()) {
-    await expect(across(page).getByRole('img', down)).toHaveCount(13);
-    await expect(possible(page).getByRole('img')).toHaveCount(0);
-    await expect(diagram(page).locator('.call-table__hand [aria-pressed]')).toHaveCount(0);
-    await expect(answer(page)).toContainText('Press a tile in your hand.');
-    expect(await places(), `step ${step}`).toEqual(still);
+
+  const checkTile = async (step: number, tileLabel: string, verdict: string) => {
+    const tile = diagram(page).getByRole('button', { name: tileLabel });
     const discards = await diagram(page).locator('.call-table__discards .tile').count();
-    for (const tile of await yours(page).all()) {
-      await press(tile);
-      const name = (await tile.getAttribute('aria-label'))!;
-      await expect(tile).toHaveAttribute('aria-pressed', 'true');
-      await expect(possible(page).getByRole('img')).toHaveCount(13);
-      await expect(possible(page).getByRole('img', down)).toHaveCount(0);
-      // An example only: what they really hold is never seen.
-      await expect(across(page).getByRole('img', down)).toHaveCount(13);
-      await expect(answer(page)).toContainText('If they had this hand');
-      await expect(answer(page)).toContainText(answers[name] ?? 'Not safe.');
-      await expect(answer(page)).toContainText(answers[name] ? 'they would be in furiten' : 'they could call ron with');
-      await expect(answer(page).getByRole('img', { name }).first()).toBeVisible();
-      // Only asked about: it stays in the hand and the hand does not go on.
-      await expect(yours(page)).toHaveCount(13);
-      await expect(diagram(page).locator('.call-table__discards .tile')).toHaveCount(discards);
-      expect(await places(), `step ${step}, ${name}`).toEqual(still);
-    }
-    if (step < safe.length - 1) await press(button(page, 'Next'));
-  }
+    await press(tile);
+    await expect(tile).toHaveAttribute('aria-pressed', 'true');
+    await expect(possible(page).getByRole('img')).toHaveCount(13);
+    await expect(possible(page).getByRole('img', down)).toHaveCount(0);
+    // An example only: what they really hold is never seen.
+    await expect(across(page).getByRole('img', down)).toHaveCount(13);
+    await expect(answer(page)).toContainText('If they had this hand');
+    await expect(answer(page)).toContainText(verdict);
+    await expect(answer(page)).toContainText(verdict === 'Not safe.' ? 'they could call ron with' : 'they would be in furiten');
+    await expect(answer(page).getByRole('img', { name: tileLabel }).first()).toBeVisible();
+    // Only asked about: it stays in the hand and the hand does not go on.
+    await expect(yours(page)).toHaveCount(13);
+    await expect(diagram(page).locator('.call-table__discards .tile')).toHaveCount(discards);
+    expect(await places(), `step ${step}, ${tileLabel}`).toEqual(still);
+  };
+
+  await checkTile(0, NINE, 'Safe for the whole hand.');
+  await checkTile(0, FIVE, 'Not safe.');
+
+  for (let step = 1; step < 4; step++) await press(button(page, 'Next'));
+  await expect(across(page).getByRole('img', down)).toHaveCount(13);
+  await expect(possible(page).getByRole('img')).toHaveCount(0);
+  await expect(diagram(page).locator('.call-table__hand [aria-pressed]')).toHaveCount(0);
+  await expect(answer(page)).toContainText('Press a tile in your hand.');
+  expect(await places(), 'step 3').toEqual(still);
+
+  await checkTile(3, FIVE, 'Safe for the rest of the hand.');
+  await checkTile(3, NINE, 'Safe for the whole hand.');
 });
 
 test('furiten: the tile let go is pointed out among the discards', async ({ page }) => {

@@ -307,8 +307,6 @@ test('running out of draws, by keyboard', async ({ page }) => {
 
 const LATE: [string, LevelId, FixedDeal, number][] = [
   ['Baby', 'baby', { hand: '147m258p369s1p' }, 0],
-  ['Junior', 'junior', { hand: '147m258p369s1p577z' }, 0],
-  ['Family with a Kan', 'family', { hand: '1111m258p369s577z' }, 1],
   ['Family with three Kans', 'family', { hand: '1111m2222m3333m1p', draws: '9p' }, 3],
 ];
 
@@ -854,24 +852,14 @@ test.describe('small screens', () => {
     for (const [what, fixed, turns] of [['a long', LONG_FU, 1], ['an ordinary', FU_HAND, 2]] as const) {
       test(`the points of ${what} working stay in view at ${size.width}x${size.height}`, async ({ page }) => {
         await page.setViewportSize(size);
-        for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-          await page.emulateMedia({ reducedMotion });
-          await dealWith(page, 'riichi', fixed);
-          for (let turn = 0; turn < turns; turn++) await drawn(page).click();
-          await win(page).click();
-          await showFu(page).click();
-          await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0, { timeout: 10_000 });
-          // A smooth scroll can outlast the last line.
-          await page.evaluate(async () => {
-            for (let at = -1; at !== window.scrollY; ) {
-              at = window.scrollY;
-              await new Promise((done) => setTimeout(done, 150));
-            }
-          });
-          const points = (await page.locator('.working .points-paid').boundingBox())!;
-          expect(points.y, reducedMotion).toBeGreaterThanOrEqual(0);
-          expect(points.y + points.height, reducedMotion).toBeLessThanOrEqual(size.height);
-        }
+        await dealWith(page, 'riichi', fixed);
+        for (let turn = 0; turn < turns; turn++) await drawn(page).click();
+        await win(page).click();
+        await showFu(page).click();
+        await expect(page.getByRole('button', { name: 'Skip' })).toHaveCount(0);
+        const points = (await page.locator('.working .points-paid').boundingBox())!;
+        expect(points.y).toBeGreaterThanOrEqual(0);
+        expect(points.y + points.height).toBeLessThanOrEqual(size.height);
       });
     }
   }

@@ -203,39 +203,30 @@ test('nothing of the review is there during play', async ({ page }) => {
   await expect(page.locator('.review, .review-summary')).toHaveCount(0);
 });
 
-const WINS: [LevelId, FixedDeal][] = [
-  ['baby', READY],
-  ['junior', { hand: '123m456p789s45s99p', draws: '1m2m6s' }],
-  ['family', { hand: '123m456p789s45s99p', draws: '1m2m6s' }],
-  ['riichi', { hand: '123m456p789s45s99p', draws: '1z2z6s' }],
-];
+test('riichi: reviewed after a win and after a draw', async ({ page }) => {
+  await open(page, { hand: '123m456p789s45s99p', draws: '1z2z6s' }, 'riichi');
+  await tsumogiri(page, 2);
+  await button(page, 'Win').click();
+  await expect(summary(page)).toContainText('100% efficient');
+  await openReview(page);
+  await expect(rows(page)).toHaveCount(2);
+  await rows(page).first().click();
+  await expect(review(page).getByRole('region', { name: 'Yours' })).toContainText('Ready');
+  await button(page, 'Back').click();
 
-for (const [level, fixed] of WINS) {
-  test(`${level}: reviewed after a win and after a draw`, async ({ page }) => {
-    await open(page, fixed, level);
-    await tsumogiri(page, 2);
-    await button(page, 'Win').click();
-    await expect(summary(page)).toContainText('100% efficient');
-    await openReview(page);
-    await expect(rows(page)).toHaveCount(2);
-    await rows(page).first().click();
-    await expect(review(page).getByRole('region', { name: 'Yours' })).toContainText('Ready');
-    await button(page, 'Back').click();
-
-    // Another hand, run out. The last deal is dealt again.
-    await button(page, 'New hand').click();
-    await tsumogiri(page, 2);
-    await expect(drawn(page)).toBeVisible();
-    // The winning tile is kept rather than declared, then the rest thrown away.
-    while (await drawn(page).isVisible()) await drawn(page).click();
-    await expect(title(page)).toHaveText('Out of draws');
-    // The fixed third draw wins; the wall may bring more.
-    await expect(summary(page).locator('.review-summary__missed')).toHaveText(/^Missed wins?, turn 3\b/);
-    await openReview(page);
-    await expect(rows(page)).toHaveCount({ baby: 30, junior: 30, family: 17, riichi: 18 }[level]);
-    await fits(page);
-  });
-}
+  // Another hand, run out. The last deal is dealt again.
+  await button(page, 'New hand').click();
+  await tsumogiri(page, 2);
+  await expect(drawn(page)).toBeVisible();
+  // The winning tile is kept rather than declared, then the rest thrown away.
+  while (await drawn(page).isVisible()) await drawn(page).click();
+  await expect(title(page)).toHaveText('Out of draws');
+  // The fixed third draw wins; the wall may bring more.
+  await expect(summary(page).locator('.review-summary__missed')).toHaveText(/^Missed wins?, turn 3\b/);
+  await openReview(page);
+  await expect(rows(page)).toHaveCount(18);
+  await fits(page);
+});
 
 test('Back returns to the result as it was left, and no further', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });

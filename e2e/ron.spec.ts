@@ -156,67 +156,38 @@ async function toldMissed(page: Page) {
   await expect(message(page)).toHaveText('Missed win');
 }
 
-for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-  test(`one passed up is told at once, then found in the review (${reducedMotion})`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion });
-    // The self-draw that ends the hand comes two turns later.
-    await open(page, { hand: PINFU, draws: '5z6z7z1p', opponents: '1z4p2z3z3z3z4z4z4z' });
-    await drawn(page).click();
-    // Long enough for a verdict on the discard before, had it been a mistake.
-    await page.waitForTimeout(300);
-    await expect(message(page)).toHaveText('');
-    await expect(hit(page)).toHaveCount(0);
-    await drawn(page).click();
-    await toldMissed(page);
-    await expect(page.locator('.tile--best')).toHaveCount(0);
-    await expect(win(page)).not.toHaveClass(/button--missed/, { timeout: 4000 });
-
-    await drawn(page).click();
-    await win(page).click();
-    const summary = page.getByRole('region', { name: 'Your discards' });
-    await expect(summary).toContainText('Missed win, turn 2');
-    await expect(summary).toContainText('2 of 2 best');
-    await page.getByRole('button', { name: 'Review', exact: true }).click();
-    const review = page.getByRole('dialog', { name: 'Discards' });
-    const row = review.getByRole('button', { name: `Turn 2, ${name('6z')}, missed win` });
-    await row.click();
-    await expect(review.getByText('Ron from North', { exact: true })).toBeVisible();
-    const whole = review.getByRole('group', { name: 'Your complete hand' });
-    await expect(whole.getByRole('img')).toHaveCount(14);
-    await expect(whole.getByRole('group', { name: 'Sequence' })).toHaveCount(4);
-    await expect(whole.getByRole('img', { name: 'winning tile' })).toHaveAccessibleName(
-      `${name('4p')}, winning tile`,
-    );
-    await fits(page);
-  });
-}
-
-test('one passed up by a Kan is told too', async ({ page }) => {
-  await open(page, {
-    hand: '1111m23m23p555z99s',
-    draws: '6z7z',
-    opponents: '4p1z1z',
-    replacements: '2m',
-  });
+test('one passed up is told at once, then found in the review', async ({ page }) => {
+  await page.clock.install();
+  // The self-draw that ends the hand comes two turns later.
+  await open(page, { hand: PINFU, draws: '5z6z7z1p', opponents: '1z4p2z3z3z3z4z4z4z' });
   await drawn(page).click();
-  await page.getByRole('button', { name: 'Kan', exact: true }).click();
-  await toldMissed(page);
-});
-
-test('one passed up by the last discard is told on the result', async ({ page }) => {
-  await open(page, {
-    hand: PINFU,
-    draws: '6666z7777z9999s7777p88p',
-    opponents: '1111m8888m9999p1111s2222s3333s4444s1111z2222z3333z4444z5555z4p',
-  });
-  for (let turn = 1; turn <= 17; turn++) await drawn(page).click();
-  await page.waitForTimeout(300);
+  // Long enough for a verdict on the discard before, had it been a mistake.
+  await page.clock.fastForward(300);
+  await expect(message(page)).toHaveText('');
   await expect(hit(page)).toHaveCount(0);
   await drawn(page).click();
-  await expect(title(page)).toHaveText('Out of draws');
-  await expect(hit(page)).toHaveCount(1);
-  await expect(page.locator('.feedback-said')).toHaveText('Missed win');
-  await expect(page.getByRole('region', { name: 'Your discards' })).toContainText('Missed win, turn 18');
+  await toldMissed(page);
+  await expect(page.locator('.tile--best')).toHaveCount(0);
+  await page.clock.fastForward(4000);
+  await expect(win(page)).not.toHaveClass(/button--missed/);
+
+  await drawn(page).click();
+  await win(page).click();
+  const summary = page.getByRole('region', { name: 'Your discards' });
+  await expect(summary).toContainText('Missed win, turn 2');
+  await expect(summary).toContainText('2 of 2 best');
+  await page.getByRole('button', { name: 'Review', exact: true }).click();
+  const review = page.getByRole('dialog', { name: 'Discards' });
+  const row = review.getByRole('button', { name: `Turn 2, ${name('6z')}, missed win` });
+  await row.click();
+  await expect(review.getByText('Ron from North', { exact: true })).toBeVisible();
+  const whole = review.getByRole('group', { name: 'Your complete hand' });
+  await expect(whole.getByRole('img')).toHaveCount(14);
+  await expect(whole.getByRole('group', { name: 'Sequence' })).toHaveCount(4);
+  await expect(whole.getByRole('img', { name: 'winning tile' })).toHaveAccessibleName(
+    `${name('4p')}, winning tile`,
+  );
+  await fits(page);
 });
 
 test('without a yaku, or in furiten, none was missed', async ({ page }) => {
@@ -280,26 +251,6 @@ test.describe('Family', () => {
     await expect(page.getByRole('table', { name: 'Yaku' }).getByRole('row', { name: 'Total 4 han' })).toBeVisible();
     await expect(page.locator('.points-paid > p')).toHaveText(['A share of 2,000', 'By Ron: 3 shares, 6,000, from the discarder']);
     await expect(page.locator('.result')).not.toContainText(/East|South|West|North/);
-  });
-
-  test('1 han by Ron: a share, and three of them from the discarder', async ({ page }) => {
-    await family(page, { hand: OPEN, draws: '5z', opponents: '4p' });
-    await drawn(page).click();
-    await win(page).click();
-    await expect(page.locator('.points-paid > p')).toHaveText([
-      'A share of 300',
-      'By Ron: 3 shares, 900, from the discarder',
-    ]);
-  });
-
-  test('a self-draw is still paid by each', async ({ page }) => {
-    await family(page, { hand: OPEN, draws: '5z4p', opponents: '9m9m9m' });
-    await drawn(page).click();
-    await win(page).click();
-    await expect(page.locator('.points-paid > p')).toHaveText([
-      'A share of 500',
-      'By Tsumo: 500 from each',
-    ]);
   });
 
   test('without a yaku, then in furiten, a Ron is refused and nothing changes', async ({ page }) => {

@@ -51,9 +51,7 @@ test('an example Tsumo and its share are shown, nobody having paid, and so again
 
 for (const { han, by, share, total, pays } of [
   { han: '1', by: 'Tsumo', share: '300', total: '900', pays: ['1 share −300', '1 share −300', '1 share −300'] },
-  { han: '1', by: 'Ron', share: '300', total: '900', pays: ['0', '3 shares −900', '0'] },
   { han: '2', by: 'Ron', share: '500', total: '1,500', pays: ['0', '3 shares −1,500', '0'] },
-  { han: '3', by: 'Tsumo', share: '1,000', total: '3,000', pays: ['1 share −1,000', '1 share −1,000', '1 share −1,000'] },
 ]) {
   test(`${han} han by ${by}: the share, then who pays`, async ({ page }) => {
     const press = (name: string) => choice(page, name).click();

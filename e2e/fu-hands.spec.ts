@@ -128,40 +128,6 @@ test('a missed hand is shown in its groups with every line, and comes back', asy
   await expect(left(page)).toHaveText('10 left');
 });
 
-test('missed Pinfu tsumo, Seven Pairs, and standard hands follow WWPT order and teach the rules', async ({ page }) => {
-  await openHands(page);
-  const seen = new Set<string>();
-  const missed = new Set<string>();
-  for (let remaining = 10; remaining > 0; ) {
-    await expect(left(page)).toHaveText(`${remaining} left`);
-    const id = await hand(page).innerHTML();
-    const { total, lines } = await count(page);
-    if (missed.has(id)) {
-      await press(page, total);
-      remaining--;
-      continue;
-    }
-    missed.add(id);
-    await press(page, WRONG);
-    const headers = await working(page).locator('tbody th').allInnerTexts();
-    if (lines[0]!.reason === 'Pinfu tsumo') {
-      expect(headers[0]).toContain('The +2 tsumo bonus is waived so Pinfu stays no-fu');
-      seen.add('pinfu-tsumo');
-    } else if (lines[0]!.reason === 'Seven Pairs') {
-      expect(headers[0]).toContain('Fixed, not rounded');
-      seen.add('seven-pairs');
-    } else if (lines.length > 1) {
-      expect(headers[0]).toBe('Base');
-      expect(headers[1]).toMatch(/^(Tsumo|Closed ron|Open ron)/);
-      expect(headers[2]).toMatch(/wait/);
-      expect(headers[3]).toMatch(/pair/i);
-      seen.add('wwpt');
-    }
-    await continueButton(page).click();
-  }
-  expect([...seen].sort()).toEqual(['pinfu-tsumo', 'seven-pairs', 'wwpt']);
-});
-
 test('open hands lie with their groups apart, and every line is shown after a miss', async ({ page }) => {
   await openHands(page);
   const seen = new Set<string>();

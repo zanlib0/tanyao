@@ -32,6 +32,7 @@ test.beforeEach(({ page }) => {
 });
 
 test('the reason comes and goes with the mark, and the review gives it again', async ({ page }) => {
+  await page.clock.install();
   await open(page, HAND);
   await expect(drawn(page)).toBeVisible();
   await expect(reason(page)).toHaveCount(0);
@@ -41,7 +42,8 @@ test('the reason comes and goes with the mark, and the review gives it again', a
   // Heard once, with the best tile.
   await expect(said(page)).toHaveText(`Best was ${name('7m')}. Split a finished group`);
   await expect(reason(page)).toHaveAttribute('aria-hidden', 'true');
-  await expect(marked(page)).toHaveCount(0, { timeout: 4000 });
+  await page.clock.fastForward(4000);
+  await expect(marked(page)).toHaveCount(0);
   await expect(reason(page)).toHaveCount(0);
   await expect(said(page)).toHaveText('');
 

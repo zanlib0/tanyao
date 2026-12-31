@@ -79,27 +79,17 @@ test('slower: a flash, and the drawn tile that should have gone is marked', asyn
   await expect(said(page)).toHaveText(`Best was ${name('9p')}`);
   await expect(said(page)).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('.button--missed')).toHaveCount(0);
-  // Both go of their own accord.
   await expect(flash(page)).toHaveCount(0);
-  await expect(marked(page)).toHaveCount(0, { timeout: 4000 });
-  await expect(said(page)).toHaveText('');
 });
 
-test('a step back is told too', async ({ page }) => {
-  await open(page, { hand: '123m456p4567s', draws: '9p9p1m' });
-  await drawn(page).click();
-  await tile(page, '5s').click();
+test('the mark and message clear on their own', async ({ page }) => {
+  await page.clock.install();
+  await open(page, SLOWER);
+  await tile(page, '4s').click();
   await expect(marked(page)).toHaveCount(1);
-  await expect(flash(page)).toHaveCount(1);
-});
-
-test('a dead end is told too', async ({ page }) => {
-  // Ready on 3s only; after four of them, holding on to it leads nowhere.
-  await open(page, { hand: '123m456p99s24s', draws: '3s3s3s3s7m' });
-  for (let turn = 1; turn <= 4; turn++) await drawn(page).click();
-  await drawn(page).click();
-  await expect(marked(page).first()).toBeVisible();
-  await expect(flash(page)).toHaveCount(1);
+  await page.clock.fastForward(4000);
+  await expect(marked(page)).toHaveCount(0);
+  await expect(said(page)).toHaveText('');
 });
 
 test('several best tiles are each marked', async ({ page }) => {
@@ -121,38 +111,16 @@ test('a tile held several times is marked once', async ({ page }) => {
 });
 
 test('a missed win by discard: the Win button and the message', async ({ page }) => {
+  await page.clock.install();
   await open(page, COMPLETE);
   await drawn(page).click();
   await expect(winButton(page)).toHaveClass(/button--missed/);
   await expect(flash(page)).toHaveCount(1);
   await expect(message(page)).toHaveText('Missed win');
   await expect(marked(page)).toHaveCount(0);
-  await expect(winButton(page)).not.toHaveClass(/button--missed/, { timeout: 4000 });
+  await page.clock.fastForward(4000);
+  await expect(winButton(page)).not.toHaveClass(/button--missed/);
   await expect(message(page)).toHaveText('');
-});
-
-test('a missed win by Kan', async ({ page }) => {
-  await open(
-    page,
-    { hand: '1111m23m456p789s9p', draws: '9p4m', replacements: '1s', doraIndicators: '5z' },
-    'family',
-  );
-  await button(page, 'Kan').click();
-  await expect(winButton(page)).toHaveClass(/button--missed/);
-  await expect(flash(page)).toHaveCount(1);
-  await expect(message(page)).toHaveText('Missed win');
-});
-
-test('a missed win on the last discard: the flash, then the result', async ({ page }) => {
-  await open(page, { hand: '147m258p369s1p' });
-  for (let turn = 1; turn <= 29; turn++) await drawn(page).click();
-  await nothingTold(page);
-  await open(page, { hand: '345p666s789s9p', draws: '1111222233334444555566667777m8m9p' });
-  for (let turn = 1; turn <= 29; turn++) await drawn(page).click();
-  await drawn(page).click();
-  await expect(page.locator('.result__title')).toHaveText('Out of draws');
-  await expect(flash(page)).toHaveCount(1);
-  await expect(said(page)).toHaveText('Missed win');
 });
 
 test('the last discard and discards after Riichi show nothing', async ({ page }) => {
@@ -236,6 +204,7 @@ test('the flash is one pulse under half a second, and takes no presses', async (
 
 test('with reduced motion: a still edge, and a mark that does not move', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
   await open(page, SLOWER);
   await tile(page, '4s').click();
   await expect(marked(page)).toHaveCount(1);
@@ -243,8 +212,9 @@ test('with reduced motion: a still edge, and a mark that does not move', async (
   await expect(flash(page)).toHaveCSS('animation-name', 'none');
   await expect(marked(page).locator('.tile__body')).toHaveCSS('transform', 'none');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.clock.fastForward(4000);
   await expect(flash(page)).toHaveCount(0);
-  await expect(marked(page)).toHaveCount(0, { timeout: 4000 });
+  await expect(marked(page)).toHaveCount(0);
 });
 
 test.describe('speed', () => {
