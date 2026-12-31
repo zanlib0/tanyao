@@ -74,8 +74,9 @@
   animation: lay-down var(--motion-travel) var(--ease-settle);
 }
 
-/* The dragons' mnemonics are the longest, and their three answers leave room below. */
-.drill--round:has(.drill__answers[data-count='3']) {
+/* The dragons' mnemonics and fu piece explanations can wrap onto three lines. */
+.drill--round:has(.drill__answers[data-count='3']),
+.drill--round:has(.drill__answers[data-count='6']) {
   --say-room: 11rem;
 }
 

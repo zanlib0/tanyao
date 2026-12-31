@@ -41,7 +41,7 @@ test('its fu and han make one share, then what each player pays', () => {
   expect(steps.map(({ name, lines }) => [name, ...lines])).toEqual([
     ['Start with the fu', '40'],
     ['Double twice for free', '80, 160'],
-    ['Double once per han', '320, 640. This is one share'],
+    ['Double once per han', '320, 640 (one share)'],
     ['Collect the shares', 'East pays 2 shares: 1,280', 'Others pay 1 share each: 640'],
     ['Round up to the next 100', 'East pays 1,300', 'Others pay 700 each'],
   ]);

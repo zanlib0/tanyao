@@ -191,7 +191,7 @@ test('each page leads on to the next stop, down to every level and through Hand 
     if (names.at(-1)!.startsWith('Hand builder')) await expect(hand(page)).toBeVisible();
     // The optional part has no level, and nothing after its last drill.
     else {
-      await expect(page.getByRole('heading', { name: 'All counted' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'All 10 hands scored' })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Next / })).toHaveCount(0);
     }
     // The pages before it are not steps back: the road is, at the stop just left.

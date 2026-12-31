@@ -24,9 +24,9 @@ const firstQuestion = async (page: Page, count: number) => {
 };
 
 const FU_DRILLS = [
-  { stop: 'Fu drill: pieces', path: '/fu/pieces/drill', guide: 'Counting fu', count: 20, answer: answerDrill, asks: 'How much fu?', next: 'Fu drill: hands' },
-  { stop: 'Fu drill: hands', path: '/fu/hands/drill', guide: null, count: 10, answer: answerTyped, asks: null, next: 'From fu to points' },
-  { stop: 'Points drill', path: '/fu/points/drill', guide: 'From fu to points', count: 10, answer: answerTyped, asks: null, next: null },
+  { stop: 'Fu drill: pieces', path: '/fu/pieces/drill', guide: 'Counting fu', count: 20, answer: answerDrill, asks: 'How much fu?', outcome: 'All 20 pieces counted', next: 'Fu drill: hands' },
+  { stop: 'Fu drill: hands', path: '/fu/hands/drill', guide: null, count: 10, answer: answerTyped, asks: null, outcome: 'All 10 hands counted', next: 'From fu to points' },
+  { stop: 'Points drill', path: '/fu/points/drill', guide: 'From fu to points', count: 10, answer: answerTyped, asks: null, outcome: 'All 10 hands scored', next: null },
 ] as const;
 
 for (const drill of FU_DRILLS) {
@@ -37,7 +37,7 @@ for (const drill of FU_DRILLS) {
   };
   /** The short screen, with the way on where there is one. */
   const done = async (page: Page) => {
-    await expect(heading(page, 'All counted')).toBeFocused();
+    await expect(heading(page, drill.outcome)).toBeFocused();
     await expect(page.getByRole('button', { name: /^Next / })).toHaveCount(drill.next ? 1 : 0);
     if (drill.next) await expect(button(page, `Next ${drill.next}`)).toBeVisible();
   };

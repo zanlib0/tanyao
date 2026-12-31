@@ -191,71 +191,74 @@ test('the method ends in the payments of every question', () => {
 
 test.each<[string, FuPoints, string[]]>([
   [
-    'not East by Ron',
+    'not East by ron',
     { fu: 30, han: 1, seat: 'south', won: 'ron' },
     [
       'Start with the fu: 30',
       'Double twice for free: 60, 120',
-      'Double once per han: 240. This is one share',
-      'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 960',
-      'Round up to the next 100: 1,000',
+      'Double once per han: 240 (one share)',
+      'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 960',
+      'Round up to the next 100: Discarder pays 1,000',
     ],
   ],
   [
-    'East by Ron',
+    'East by ron',
     { fu: 30, han: 1, seat: 'east', won: 'ron' },
     [
       'Start with the fu: 30',
       'Double twice for free: 60, 120',
-      'Double once per han: 240. This is one share',
-      'Collect the shares: Each of the others owes East 2 shares / Discarder pays all 6: 1,440',
-      'Round up to the next 100: 1,500',
+      'Double once per han: 240 (one share)',
+      'Collect the shares: Others owe East 2 shares each / Discarder pays all 6 shares: 1,440',
+      'Round up to the next 100: Discarder pays 1,500',
     ],
   ],
   [
-    'a capped hand by Tsumo',
+    'a capped hand by tsumo',
     { fu: 70, han: 3, seat: 'south', won: 'self-draw' },
     [
       'Start with the fu: 70',
       'Double twice for free: 140, 280',
-      'Double once per han: 560, 1,120, 2,240. A share stops at 2,000: a mangan',
+      'Double once per han: 560, 1,120, 2,240, capped at 2,000 (mangan)',
       'Collect the shares: East pays 2 shares: 4,000 / Others pay 1 share each: 2,000',
     ],
   ],
   [
-    'Tsumo, not East',
+    'tsumo, not East',
     { fu: 30, han: 1, seat: 'west', won: 'self-draw' },
     [
       'Start with the fu: 30',
       'Double twice for free: 60, 120',
-      'Double once per han: 240. This is one share',
+      'Double once per han: 240 (one share)',
       'Collect the shares: East pays 2 shares: 480 / Others pay 1 share each: 240',
       'Round up to the next 100: East pays 500 / Others pay 300 each',
     ],
   ],
   [
-    'Tsumo as East',
+    'tsumo as East',
     { fu: 40, han: 1, seat: 'east', won: 'self-draw' },
     [
       'Start with the fu: 40',
       'Double twice for free: 80, 160',
-      'Double once per han: 320. This is one share',
-      'Collect the shares: Each pays 2 shares: 640',
-      'Round up to the next 100: Each pays 700',
+      'Double once per han: 320 (one share)',
+      'Collect the shares: Others pay 2 shares each: 640',
+      'Round up to the next 100: Others pay 700 each',
     ],
   ],
   [
     'a limit',
     { fu: 25, han: 6, seat: 'south', won: 'ron' },
     [
-      'From 5 han, fu do not count: Haneman, 6 han: a share of 3,000',
-      'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 12,000',
+      'From 5 han, ignore fu: Haneman (6 han), one share is 3,000',
+      'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 12,000',
     ],
   ],
   [
     'a yakuman',
     { fu: 30, han: 13, seat: 'east', won: 'self-draw' },
-    ['From 5 han, fu do not count: Yakuman, 13 han: a share of 8,000', 'Collect the shares: Each pays 2 shares: 16,000'],
+    [
+      'From 5 han, ignore fu: Yakuman (13 han), one share is 8,000',
+      'Collect the shares: Others pay 2 shares each: 16,000',
+    ],
   ],
 ])('the steps of %s', (_, hand, steps) => {
   expect(told(hand)).toEqual(steps);
@@ -335,9 +338,9 @@ test('the worked examples contrast a near-mangan hand with one that reaches the 
   expect(told(nearMangan)).toEqual([
     'Start with the fu: 30',
     'Double twice for free: 60, 120',
-    'Double once per han: 240, 480, 960, 1,920. This is one share',
-    'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 7,680',
-    'Round up to the next 100: 7,700',
+    'Double once per han: 240, 480, 960, 1,920 (one share)',
+    'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 7,680',
+    'Round up to the next 100: Discarder pays 7,700',
   ]);
 
   expect(basePoints(manganCap.fu, manganCap.han, 0)).toEqual({ points: 2000, limit: 'mangan' });
@@ -345,8 +348,8 @@ test('the worked examples contrast a near-mangan hand with one that reaches the 
   expect(told(manganCap)).toEqual([
     'Start with the fu: 40',
     'Double twice for free: 80, 160',
-    'Double once per han: 320, 640, 1,280, 2,560. A share stops at 2,000: a mangan',
-    'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 8,000',
+    'Double once per han: 320, 640, 1,280, 2,560, capped at 2,000 (mangan)',
+    'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 8,000',
   ]);
 });
 
@@ -360,7 +363,7 @@ test('mental-math shortcuts: doubling fu equals adding 1 han, and 5+ han starts 
   for (const han of [5, 6, 8, 11, 13]) {
     const steps = shareMethod({ fu: 30, han, seat: 'south', won: 'self-draw' });
     expect(steps).toHaveLength(2);
-    expect(steps[0]!.name).toBe('From 5 han, fu do not count');
+    expect(steps[0]!.name).toBe('From 5 han, ignore fu');
     expect(steps[1]!.name).toBe('Collect the shares');
   }
 });

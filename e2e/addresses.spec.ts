@@ -32,8 +32,8 @@ const PAGES = [
   { path: '/scoring', title: 'Scoring a hand', opener: 'Scoring a hand' },
   { path: '/scoring/han', title: 'Counting han', opener: 'Counting han' },
   { path: '/fu', title: 'Counting fu', opener: 'Counting fu' },
-  { path: '/fu/pieces/drill', title: 'Fu drill', opener: 'Fu drill: pieces' },
-  { path: '/fu/hands/drill', title: 'Fu drill', opener: 'Fu drill: hands' },
+  { path: '/fu/pieces/drill', title: 'Fu drill: pieces', opener: 'Fu drill: pieces' },
+  { path: '/fu/hands/drill', title: 'Fu drill: hands', opener: 'Fu drill: hands' },
   { path: '/fu/points', title: 'Fu to points', opener: 'From fu to points' },
   { path: '/fu/points/drill', title: 'Points drill', opener: 'Points drill' },
 ];

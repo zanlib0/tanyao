@@ -11,12 +11,12 @@ const continueButton = (page: Page) => button(page, 'Continue');
 /** The question on the screen. */
 async function read(page: Page): Promise<FuPoints> {
   const said = (await asked(page).innerText()).replace(/\s+/g, ' ');
-  const [, fu, han, seat, won] = /^(\d+) fu, (\d+) han (\w+), (Ron|self-draw)$/.exec(said)!;
+  const [, fu, han, seat, won] = /^(\d+) fu, (\d+) han (\w+), (ron|tsumo)$/.exec(said)!;
   return {
     fu: Number(fu),
     han: Number(han),
     seat: seat!.toLowerCase() as Wind,
-    won: won === 'Ron' ? 'ron' : 'self-draw',
+    won: won === 'ron' ? 'ron' : 'self-draw',
   };
 }
 
@@ -24,7 +24,9 @@ const amounts = (hand: FuPoints) => paidFor(hand).map(({ points }) => points);
 const comma = (points: number) => points.toLocaleString('en');
 /** The text of each step, its lines run together as the page has them. */
 const steps = (hand: FuPoints) =>
-  shareMethod(hand).map(({ name, lines }) => (lines.length === 1 ? `${name}: ${lines[0]}` : `${name}:${lines.join('')}`));
+  shareMethod(hand).map(({ name, lines }) =>
+    lines.length === 1 && !lines[0]!.includes(':') ? `${name}: ${lines[0]}` : `${name}:${lines.join('')}`,
+  );
 
 async function openPoints(page: Page) {
   await page.goto('./');
@@ -93,7 +95,7 @@ test('the doubling stepper opens at step 1 with nothing worked out, steps throug
   const expected = [
     '1. Start with the fu | 30',
     '2. Double twice for free | 60, 120',
-    '3. Double once per han | 240, 480, 960. This is one share',
+    '3. Double once per han | 240, 480, 960 (one share)',
     '4. Collect the shares | East pays 2 shares: 1,920 | Others pay 1 share each: 960',
     '5. Round up to the next 100 | East pays 2,000 | Others pay 1,000 each',
   ];
@@ -160,13 +162,13 @@ test('the doubling stepper enforces valid fu/han combinations and disables fu at
   await expect(pickNumber(page, 'Fu')).toBeDisabled();
   expect(await offered('Fu')).toEqual(['Any']);
   await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 2');
-  expect(await visibleSteps(page)).toEqual(['1. From 5 han, fu do not count | Haneman, 6 han: a share of 3,000']);
+  expect(await visibleSteps(page)).toEqual(['1. From 5 han, ignore fu | Haneman (6 han), one share is 3,000']);
 
   await stepButton(page, 'Next').click();
   await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 2 of 2');
   expect(await visibleSteps(page)).toEqual([
-    '1. From 5 han, fu do not count | Haneman, 6 han: a share of 3,000',
-    '2. Collect the shares | East owes 2 shares, the others 1 each | Discarder pays all 4: 12,000',
+    '1. From 5 han, ignore fu | Haneman (6 han), one share is 3,000',
+    '2. Collect the shares | East owes 2 shares, others 1 each | Discarder pays all 4 shares: 12,000',
   ]);
   await expect(stepButton(page, 'Replay')).toBeVisible();
 });
@@ -220,7 +222,7 @@ test('every missed question shows the payment and its steps, without a chart, an
     await expect(page.getByRole('table')).toHaveCount(0);
     await page.keyboard.press('Enter');
   }
-  await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'All 10 hands scored' })).toBeFocused();
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('10 left');
   // Neither round is a step back: the road is.
@@ -414,7 +416,7 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
       }
       await continueButton(page).click();
     }
-    await expect(page.getByRole('heading', { name: 'All counted' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All 10 hands scored' })).toBeVisible();
     await page.reload();
   }
 });

@@ -143,7 +143,7 @@ export function FuPoints({ title, onDone, onLeave }: { title: string; onDone: ()
             {fu} fu, {han} han
           </p>
           <p>
-            {windName(seat)}, {won === 'ron' ? 'Ron' : 'self-draw'}
+            {windName(seat)}, {won === 'ron' ? 'ron' : 'tsumo'}
           </p>
         </div>
       )}

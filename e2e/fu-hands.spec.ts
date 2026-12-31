@@ -51,7 +51,7 @@ async function count(page: Page): Promise<FuHandCount & { kans: number; calls: n
     ] as const;
   });
   const calls = groups.map(([name, labels]) => callOf(name, labels));
-  const [, won, seat] = /^(Self-draw|Ron) Seat (\w+), prevalent East$/.exec(said)!;
+  const [, won, seat] = /^(Tsumo|Ron) Seat (\w+), prevalent East$/.exec(said)!;
   const winning = tiles.at(-1)!;
   expect(winning).toContain(', winning tile');
   const counted = countFuHand(
@@ -88,6 +88,7 @@ test.beforeEach(({ page }) => {
 
 test('the drill opens on its first hand, from the road', async ({ page }) => {
   await openHands(page);
+  await expect(page.getByRole('heading', { level: 1, name: 'Fu drill: hands' })).toBeVisible();
   await expect(left(page)).toHaveText('10 left');
   await expect(hand(page)).toBeVisible();
   await expect(page.locator('.fu-chart')).toHaveCount(0);
@@ -122,9 +123,43 @@ test('a missed hand is shown in its groups with every line, and comes back', asy
     await press(page, (await count(page)).total);
   }
   expect(returned).toBe(true);
-  await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'All 10 hands counted' })).toBeFocused();
   await button(page, 'Again').click();
   await expect(left(page)).toHaveText('10 left');
+});
+
+test('missed Pinfu tsumo, Seven Pairs, and standard hands follow WWPT order and teach the rules', async ({ page }) => {
+  await openHands(page);
+  const seen = new Set<string>();
+  const missed = new Set<string>();
+  for (let remaining = 10; remaining > 0; ) {
+    await expect(left(page)).toHaveText(`${remaining} left`);
+    const id = await hand(page).innerHTML();
+    const { total, lines } = await count(page);
+    if (missed.has(id)) {
+      await press(page, total);
+      remaining--;
+      continue;
+    }
+    missed.add(id);
+    await press(page, WRONG);
+    const headers = await working(page).locator('tbody th').allInnerTexts();
+    if (lines[0]!.reason === 'Pinfu tsumo') {
+      expect(headers[0]).toContain('The +2 tsumo bonus is waived so Pinfu stays no-fu');
+      seen.add('pinfu-tsumo');
+    } else if (lines[0]!.reason === 'Seven Pairs') {
+      expect(headers[0]).toContain('Fixed, not rounded');
+      seen.add('seven-pairs');
+    } else if (lines.length > 1) {
+      expect(headers[0]).toBe('Base');
+      expect(headers[1]).toMatch(/^(Tsumo|Closed ron|Open ron)/);
+      expect(headers[2]).toMatch(/wait/);
+      expect(headers[3]).toMatch(/pair/i);
+      seen.add('wwpt');
+    }
+    await continueButton(page).click();
+  }
+  expect([...seen].sort()).toEqual(['pinfu-tsumo', 'seven-pairs', 'wwpt']);
 });
 
 test('open hands lie with their groups apart, and every line is shown after a miss', async ({ page }) => {
@@ -198,7 +233,7 @@ test('a round by keyboard', async ({ page }) => {
     await page.keyboard.type(String((await count(page)).total));
     await page.keyboard.press('Enter');
   }
-  await expect(page.getByRole('heading', { name: 'All counted' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'All 10 hands counted' })).toBeFocused();
   // The finished round is not a step back: the road is.
   await page.goBack();
   await expect(page.getByRole('list', { name: 'Levels' })).toBeVisible();
@@ -359,9 +394,15 @@ test('everything fits, nothing overlaps, and the controls stay put', async ({ pa
       }
       await continueButton(page).click();
     }
-    await expect(page.getByRole('heading', { name: 'All counted' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'All 10 hands counted' })).toBeVisible();
     expect(kans).toContain(3);
     expect(apart).toContain(3);
     await page.reload();
   }
+});
+
+test('the title of the hands drill is not cut from the bar of a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('./fu/hands/drill');
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Fu drill: hands')).toBeInViewport({ ratio: 1 });
 });

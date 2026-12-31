@@ -28,8 +28,8 @@ const CALLED_NAMES = { triplet: 'Open triplet', kan: 'Open Kan' } as const;
 /** What the tiles do not show and the fu depend on. */
 function circumstance({ type, winning, won, seat }: FuPiece): string | null {
   if (type === 'triplet') {
-    if (winning) return won === 'ron' ? 'Completed by Ron' : 'Completed by self-draw';
-    return won === 'ron' ? 'Complete before the Ron' : null;
+    if (winning) return won === 'ron' ? 'Completed by ron' : 'Completed by tsumo';
+    return won === 'ron' ? 'Complete before the ron' : null;
   }
   return seat ? `Seat ${windName(seat)}, prevalent ${windName(ROUND_WIND)}` : null;
 }
@@ -55,12 +55,16 @@ export function FuToPoints({ next, onLeave }: PageProps) {
 }
 
 /** One of the drills of fu, which opens on its first question. */
-function drill(title: string, round: (title: string, onDone: () => void, onLeave: () => void) => ReactNode) {
+function drill(
+  title: string,
+  outcome: string,
+  round: (title: string, onDone: () => void, onLeave: () => void) => ReactNode,
+) {
   return function Drill({ next, onLeave }: PageProps) {
     return (
       <DrillPage
         title={title}
-        outcome="All counted"
+        outcome={outcome}
         next={next}
         onLeave={onLeave}
         round={(onDone) => round(title, onDone, onLeave)}
@@ -69,7 +73,7 @@ function drill(title: string, round: (title: string, onDone: () => void, onLeave
   };
 }
 
-export const FuPiecesDrill = drill('Fu drill', (title, onDone, onLeave) => (
+export const FuPiecesDrill = drill('Fu drill: pieces', 'All 20 pieces counted', (title, onDone, onLeave) => (
   <DrillRound
     title={title}
     prompt="How much fu?"
@@ -105,10 +109,10 @@ export const FuPiecesDrill = drill('Fu drill', (title, onDone, onLeave) => (
   />
 ));
 
-export const FuHandsDrill = drill('Fu drill', (title, onDone, onLeave) => (
+export const FuHandsDrill = drill('Fu drill: hands', 'All 10 hands counted', (title, onDone, onLeave) => (
   <FuHands title={title} onDone={onDone} onLeave={onLeave} />
 ));
 
-export const PointsDrill = drill('Points drill', (title, onDone, onLeave) => (
+export const PointsDrill = drill('Points drill', 'All 10 hands scored', (title, onDone, onLeave) => (
   <FuPoints title={title} onDone={onDone} onLeave={onLeave} />
 ));

@@ -115,29 +115,27 @@ export const tilesOfCall = ({ called, own, added }: FuCall): Tile[] => [
 function waitLineOf(win: Extract<WinReading, { shape: 'standard' }>, winning: TileKind): FuHandLine {
   const pair = win.completes === 'pair';
   if (waitOf(win, winning) === 'triplet') {
-    return { fu: 0, reason: 'Wait on two pairs', details: [] };
+    return { fu: 0, reason: 'Two-pair wait', details: ['Two tile kinds complete either pair'] };
   }
   const all = pair ? [win.pair, win.pair] : win.melds[win.completes as number]!.tiles;
   const tiles = all.filter((_, index) => index !== all.indexOf(winning));
-  const { fu, reason } = fuOfPiece({ type: 'wait', tiles, winning });
-  const why = {
-    single: 'The winning tile completes the pair',
-    closed: 'The winning tile is in the middle',
-    edge: `Only a ${rankOf(winning)} completes ${tiles.map(rankOf).join('-')}`,
-    open: null,
-  }[waitOf(win, winning) as 'single' | 'closed' | 'edge' | 'open'];
-  return { fu, reason, details: why ? [why] : [] };
+  const { fu, reason, working } = fuOfPiece({ type: 'wait', tiles, winning });
+  return { fu, reason, details: working ? [working] : [] };
 }
 
-/** What each part of a reading adds, in the order the guide teaches. */
+/** What each part of a reading adds, in the WWPT scan order taught on `/fu`. */
 function linesOf(win: WinReading, counted: readonly FuLine[], hand: FuHand): FuHandLine[] {
   const winning = hand.winning.kind;
-  if (win.shape !== 'standard') return [{ ...counted[0]!, details: ['Fixed, and not rounded'] }];
+  if (win.shape !== 'standard') return [{ ...counted[0]!, details: ['Fixed, not rounded'] }];
   if (counted.length === 1) {
+    const why =
+      hand.won === 'self-draw'
+        ? 'The +2 tsumo bonus is waived so Pinfu stays no-fu'
+        : '20 base + 10 closed ron = 30';
     return [
       {
         ...counted[0]!,
-        details: ['Fixed: four sequences, a two-sided wait, and a pair that adds nothing'],
+        details: ['Four sequences, a worthless pair, and a two-sided wait', why],
       },
     ];
   }
@@ -158,27 +156,35 @@ function linesOf(win: WinReading, counted: readonly FuLine[], hand: FuHand): FuH
     return [{ fu, reason: meldLine(meld, !byRon)!.reason, details }];
   });
   const pair = fuOfPiece({ type: 'pair', tiles: [win.pair, win.pair], seat: hand.seat });
-  // Base, then what the way of winning adds: nothing for an open hand's Ron.
   const openRon = hand.won === 'ron' && hand.calls.length > 0;
-  const plain = ({ fu, reason }: FuLine): FuHandLine => ({ fu, reason, details: [] });
-  // With nothing but the base, an open Ron is made up to 30.
+  // With nothing but the base, an open ron is raised to the 30-fu floor.
   const floor = openRon && counted.length === 2 && counted[1]!.reason.startsWith('Open Ron');
+  const winLine: FuHandLine =
+    hand.won === 'self-draw'
+      ? { fu: counted[1]!.fu, reason: 'Tsumo', details: [] }
+      : openRon
+        ? { fu: 0, reason: 'Open ron', details: ['Only a closed ron adds 10'] }
+        : { fu: counted[1]!.fu, reason: 'Closed ron', details: [] };
   return [
-    plain(counted[0]!),
-    ...(!openRon
-      ? [plain(counted[1]!)]
-      : floor
-        ? []
-        : [{ fu: 0, reason: 'Open Ron', details: ['Only a closed Ron adds 10'] }]),
+    { fu: counted[0]!.fu, reason: counted[0]!.reason, details: [] },
+    winLine,
+    waitLineOf(win, winning),
+    pair.fu > 0
+      ? { fu: pair.fu, reason: pair.reason, details: pair.working ? [pair.working] : [] }
+      : { fu: 0, reason: 'Pair', details: pair.working ? [pair.working] : [] },
     ...melds,
     ...(win.melds.some(({ type }) => type === 'sequence')
       ? [{ fu: 0, reason: 'Sequences', details: [] }]
       : []),
-    pair.fu > 0
-      ? { fu: pair.fu, reason: pair.reason, details: [] }
-      : { fu: 0, reason: 'Pair', details: [pair.reason] },
-    waitLineOf(win, winning),
-    ...(floor ? [plain(counted[1]!)] : []),
+    ...(floor
+      ? [
+          {
+            fu: counted[1]!.fu,
+            reason: '30-fu floor',
+            details: ['Only Pinfu tsumo can be 20; every other standard hand is at least 30'],
+          },
+        ]
+      : []),
   ];
 }
 

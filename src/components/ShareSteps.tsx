@@ -12,7 +12,7 @@ export function ShareSteps({
     <ol className="share-steps" aria-label={label}>
       {steps.map(({ name, lines }) => (
         <li key={name}>
-          {lines.length === 1 ? (
+          {lines.length === 1 && !lines[0]!.includes(':') ? (
             `${name}: ${lines[0]}`
           ) : (
             <>

@@ -278,13 +278,13 @@ describe('dealt rounds', () => {
       /^Closed Kan/,
       /^Open triplet/,
       /^Open Kan/,
-      /^Open Ron, never under 30/,
-      /^(Dragon|Seat|Round).* pair$/,
+      /^30-fu floor$/,
+      /^(Dragon|Seat|Prevalent).* pair$/,
       /^Gap wait/,
       /^Edge wait/,
-      /^Single wait/,
+      /^Pair wait/,
       /^Two-sided wait/,
-      /^Wait on two pairs/,
+      /^Two-pair wait/,
     ]) {
       expect(line(reason), String(reason)).toBeGreaterThan(0.03);
     }
@@ -293,17 +293,24 @@ describe('dealt rounds', () => {
     expect(share(({ hand, counted }) => hand.kans.length > 0 && counted.total === 40)).toBeGreaterThan(0.01);
   });
 
-  test('the lines add up to the answer, and say why each is worth what it is', () => {
+  test('the lines add up to the answer, follow WWPT order, and say why each is worth what it is', () => {
     for (const { counted } of dealt) {
       const sum = counted.lines.reduce((acc, { fu }) => acc + fu, 0);
       if (sum !== counted.sum) expect(sum).toBe(counted.sum);
+      if (counted.lines.length > 1) {
+        // Base -> Win -> Wait -> Pair -> Triplets & Kans (and Sequences) -> optional 30-fu floor.
+        expect(counted.lines[0]!.reason).toBe('Base');
+        expect(counted.lines[1]!.reason).toMatch(/^(Tsumo|Closed ron|Open ron)$/);
+        expect(counted.lines[2]!.reason).toMatch(/wait$/);
+        expect(counted.lines[3]!.reason).toMatch(/pair$/i);
+      }
       for (const { fu, reason, details } of counted.lines) {
         const working = details.find((detail) => detail.includes('×'));
         if (working) {
           const product = working.split(' × ').reduce((all, part) => all * parseInt(part), 1);
           if (product !== fu) expect(product).toBe(fu);
         }
-        if (/wait$/.test(reason) && fu > 0 && details.length !== 1) expect(details).toHaveLength(1);
+        if (/wait$/.test(reason) && details.length !== 1) expect(details).toHaveLength(1);
       }
     }
     expect(dealt).toHaveLength(ROUNDS * 10);
@@ -329,16 +336,16 @@ const chii = (tile: TileKind): FuCallKinds => ({ type: 'chii', tile, from: 'left
 
 const lines = (counted: ReturnType<typeof count>) => counted!.lines.map(({ fu, reason }) => `${fu} ${reason}`);
 
-test('a triplet completed by Ron in an open hand', () => {
+test('a triplet completed by ron in an open hand follows Base -> Win -> Wait -> Pair -> Triplets order', () => {
   const counted = count('234m99s55p', '9s', 'ron', 'south', [], [pon('5z'), chii('6p')]);
   expect(counted!.lines).toEqual([
     { fu: 20, reason: 'Base', details: [] },
-    { fu: 0, reason: 'Open Ron', details: ['Only a closed Ron adds 10'] },
+    { fu: 0, reason: 'Open ron', details: ['Only a closed ron adds 10'] },
+    { fu: 0, reason: 'Two-pair wait', details: ['Two tile kinds complete either pair'] },
+    { fu: 0, reason: 'Pair', details: ['Number pairs add 0 fu'] },
     { fu: 4, reason: 'Open triplet of White dragons', details: ['2 × 2 honour'] },
-    { fu: 4, reason: 'Triplet of 9s', details: ['Completed by Ron, so not concealed', '2 × 2 for 9'] },
+    { fu: 4, reason: 'Triplet of 9s', details: ['Completed from a discard, so not concealed', '2 × 2 terminal'] },
     { fu: 0, reason: 'Sequences', details: [] },
-    { fu: 0, reason: 'Pair', details: ['Not a valued pair'] },
-    { fu: 0, reason: 'Wait on two pairs', details: [] },
   ]);
   expect(counted).toMatchObject({ sum: 28, total: 30 });
 });
@@ -349,11 +356,11 @@ test('an open Kan and an added Kan count alike', () => {
   expect(lines(kan)).toEqual([
     '20 Base',
     '2 Tsumo',
+    '0 Two-sided wait',
+    '2 Prevalent wind pair',
     '16 Open Kan of 1s',
     '4 Open triplet of Red dragons',
     '0 Sequences',
-    '2 Prevalent wind pair',
-    '0 Two-sided wait',
   ]);
   expect(kan).toMatchObject({ sum: 44, total: 50 });
 
@@ -364,16 +371,47 @@ test('an open Kan and an added Kan count alike', () => {
   expect(counted!.groups[0]!.map(({ kind }) => kind)).toEqual(['5p', '5p', '5p', '5p']);
 });
 
-test('an open hand with nothing to add counts as 30 by Ron', () => {
+test('an open hand with nothing to add counts as 30 by ron and explains the 30-fu floor', () => {
   const counted = count('567p345s88m67s', '8s', 'ron', 'south', [], [chii('2m')]);
-  expect(lines(counted)).toEqual([
-    '20 Base',
-    '0 Sequences',
-    '0 Pair',
-    '0 Two-sided wait',
-    '10 Open Ron, never under 30',
+  expect(counted!.lines).toEqual([
+    { fu: 20, reason: 'Base', details: [] },
+    { fu: 0, reason: 'Open ron', details: ['Only a closed ron adds 10'] },
+    { fu: 0, reason: 'Two-sided wait', details: ['Two tile kinds complete 6-7 (5 or 8)'] },
+    { fu: 0, reason: 'Pair', details: ['Number pairs add 0 fu'] },
+    { fu: 0, reason: 'Sequences', details: [] },
+    {
+      fu: 10,
+      reason: '30-fu floor',
+      details: ['Only Pinfu tsumo can be 20; every other standard hand is at least 30'],
+    },
   ]);
   expect(counted).toMatchObject({ sum: 30, total: 30 });
+});
+
+test('Pinfu tsumo, Pinfu ron, and Seven Pairs explain their rules cleanly', () => {
+  expect(count('234567m34p789s22p', '5p', 'self-draw', 'south')!.lines).toEqual([
+    {
+      fu: 20,
+      reason: 'Pinfu tsumo',
+      details: [
+        'Four sequences, a worthless pair, and a two-sided wait',
+        'The +2 tsumo bonus is waived so Pinfu stays no-fu',
+      ],
+    },
+  ]);
+  expect(count('234567m34p789s22p', '5p', 'ron', 'south')!.lines).toEqual([
+    {
+      fu: 30,
+      reason: 'Pinfu ron',
+      details: [
+        'Four sequences, a worthless pair, and a two-sided wait',
+        '20 base + 10 closed ron = 30',
+      ],
+    },
+  ]);
+  expect(count('2277s115588p44m6z', '6z', 'self-draw', 'south')!.lines).toEqual([
+    { fu: 25, reason: 'Seven Pairs', details: ['Fixed, not rounded'] },
+  ]);
 });
 
 test('a pair of both winds in an open hand', () => {
@@ -388,38 +426,38 @@ test('no count for an open hand without a yaku, though the same hand closed has 
   expect(count('567p345s88m67s', '8s', 'self-draw', 'south', [], [chii('1m')])).toBeNull();
 });
 
-test('the example of the guide, line by line', () => {
+test('the example of the guide, line by line in WWPT order', () => {
   expect(count('111678m46p234s77z', '5p', 'self-draw', 'south')).toMatchObject({
     lines: [
-      { fu: 20, reason: 'Base' },
-      { fu: 2, reason: 'Tsumo' },
-      { fu: 8, reason: 'Concealed triplet of 1s', details: ['2 × 2 concealed × 2 for 1'] },
-      { fu: 0, reason: 'Sequences' },
-      { fu: 2, reason: 'Dragon pair' },
-      { fu: 2, reason: 'Gap wait', details: ['The winning tile is in the middle'] },
+      { fu: 20, reason: 'Base', details: [] },
+      { fu: 2, reason: 'Tsumo', details: [] },
+      { fu: 2, reason: 'Gap wait', details: ['Only one tile kind completes 4-6 (5)'] },
+      { fu: 2, reason: 'Dragon pair', details: ['Dragons are always valued'] },
+      { fu: 8, reason: 'Concealed triplet of 1s', details: ['2 × 2 concealed × 2 terminal'] },
+      { fu: 0, reason: 'Sequences', details: [] },
     ],
     sum: 34,
     total: 40,
   });
 });
 
-test('a triplet completed by Ron is not concealed, though the same tile drawn is', () => {
+test('a triplet completed by ron is not concealed, though the same tile drawn is', () => {
   const line = (won: FuHand['won']) =>
     count('234678m234s99p44z', '4z', won, 'south')!.lines.find(({ reason }) => /triplet/i.test(reason));
   expect(line('ron')).toEqual({
     fu: 4,
     reason: 'Triplet of North winds',
-    details: ['Completed by Ron, so not concealed', '2 × 2 honour'],
+    details: ['Completed from a discard, so not concealed', '2 × 2 honour'],
   });
   expect(line('self-draw')).toMatchObject({ fu: 8, details: ['2 × 2 concealed × 2 honour'] });
 });
 
-test('parts that add nothing are listed too', () => {
+test('parts that add nothing are listed too, with clear explanations', () => {
   const { lines } = count('234678m234s99p44z', '4z', 'ron', 'south')!;
   expect(lines.filter(({ fu }) => fu === 0)).toEqual([
+    { fu: 0, reason: 'Two-pair wait', details: ['Two tile kinds complete either pair'] },
+    { fu: 0, reason: 'Pair', details: ['Number pairs add 0 fu, even 1s and 9s'] },
     { fu: 0, reason: 'Sequences', details: [] },
-    { fu: 0, reason: 'Pair', details: ['Not a valued pair'] },
-    { fu: 0, reason: 'Wait on two pairs', details: [] },
   ]);
 });
 

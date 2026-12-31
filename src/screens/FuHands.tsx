@@ -117,7 +117,7 @@ export function FuHands({ title, onDone, onLeave }: { title: string; onDone: () 
             )}
           </div>
           <p>
-            {hand.won === 'ron' ? 'Ron' : 'Self-draw'}
+            {hand.won === 'ron' ? 'Ron' : 'Tsumo'}
             <span className="fu-hand__winds">
               {' '}
               Seat {windName(hand.seat)}, prevalent {windName(ROUND_WIND)}

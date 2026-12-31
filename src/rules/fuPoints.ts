@@ -74,8 +74,8 @@ export function shareMethod(hand: FuPoints): MethodStep[] {
     han >= LIMIT_HAN
       ? [
           {
-            name: `From ${LIMIT_HAN} han, fu do not count`,
-            lines: [`${capital(limit!)}, ${han} han: a share of ${withComma(share)}`],
+            name: `From ${LIMIT_HAN} han, ignore fu`,
+            lines: [`${capital(limit!)} (${han} han), one share is ${withComma(share)}`],
           },
         ]
       : [
@@ -84,25 +84,31 @@ export function shareMethod(hand: FuPoints): MethodStep[] {
           {
             name: 'Double once per han',
             lines: [
-              `${doublings(fu * 2 ** FREE_DOUBLINGS, han)}. ` +
-                (limit ? `A share stops at ${withComma(share)}: a ${limit}` : 'This is one share'),
+              doublings(fu * 2 ** FREE_DOUBLINGS, han) +
+                (limit ? `, capped at ${withComma(share)} (${limit})` : ' (one share)'),
             ],
           },
         ];
 
   const shares = fuShares(seat, won === 'self-draw');
-  // By self-draw each pays what they owe, so those counts are what is owed by Ron too.
+  // By tsumo each pays what they owe, so those counts are what is owed by ron too.
   const { fromEast, each } = fuShares(seat, true);
   const owed =
     fromEast === undefined
-      ? `Each of the others owes East ${shareCount(each)}`
-      : `East owes ${shareCount(fromEast)}, the others ${each} each`;
+      ? `Others owe East ${shareCount(each)} each`
+      : `East owes ${shareCount(fromEast)}, others ${each} each`;
   /** Who pays: how many shares, and what is handed over for them. */
   const payers: readonly { who: string; count: number; paid: number }[] =
     shares.fromDiscarder !== undefined
-      ? [{ who: `Discarder pays all ${shares.fromDiscarder}`, count: shares.fromDiscarder, paid: payment.fromDiscarder! }]
+      ? [
+          {
+            who: `Discarder pays all ${shareCount(shares.fromDiscarder)}`,
+            count: shares.fromDiscarder,
+            paid: payment.fromDiscarder!,
+          },
+        ]
       : shares.fromEast === undefined
-        ? [{ who: `Each pays ${shareCount(shares.each)}`, count: shares.each, paid: payment.each }]
+        ? [{ who: `Others pay ${shareCount(shares.each)} each`, count: shares.each, paid: payment.each }]
         : [
             { who: `East pays ${shareCount(shares.fromEast)}`, count: shares.fromEast, paid: payment.fromEast! },
             { who: `Others pay ${shareCount(shares.each)} each`, count: shares.each, paid: payment.each },
@@ -124,9 +130,9 @@ export function shareMethod(hand: FuPoints): MethodStep[] {
             name: 'Round up to the next 100',
             lines:
               won === 'ron'
-                ? [first!]
+                ? [`Discarder pays ${first}`]
                 : second === undefined
-                  ? [`Each pays ${first}`]
+                  ? [`Others pay ${first} each`]
                   : [`East pays ${first}`, `Others pay ${second} each`],
           },
         ]
