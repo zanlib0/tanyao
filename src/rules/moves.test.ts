@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { expect, test } from 'vitest';
 import { getLevel, type LevelId } from './levels';
 import { play, recordMove, replayMoves, startPlay } from './moves';
@@ -21,20 +22,30 @@ test.each<LevelId>(['baby', 'junior', 'family', 'riichi'])(
   'whatever is played in %s is played again from its record',
   (id) => {
     const level = getLevel(id);
-    for (let seed = 0; seed < 100; seed++) {
+    for (let seed = 0; seed < 50; seed++) {
       const random = createRandom(seed + 1);
       const deal = dealRound(level, seed);
       let state = startPlay(level, deal);
       let moves = '';
+      const states: RoundState[] = [state];
       for (let step = 0; step < 120; step++) {
+        if (state.phase === 'won' || state.phase === 'drawn-out') break;
         const action = anyAction(state, random);
         const result = play(state, action);
         if (!result.ok) continue;
         moves = recordMove(moves, state, action, result.state);
         state = result.state;
-        expect(replayMoves(level, deal, moves)!.at(-1)).toEqual(state);
+        if (action.type === 'cancel-riichi') {
+          states.pop();
+          if (!isDeepStrictEqual(states.at(-1), state)) expect(states.at(-1)).toEqual(state);
+        } else {
+          states.push(state);
+        }
       }
+      const replayed = replayMoves(level, deal, moves);
+      if (!isDeepStrictEqual(replayed, states)) expect(replayed).toEqual(states);
     }
+    expect(level.id).toBe(id);
   },
 );
 

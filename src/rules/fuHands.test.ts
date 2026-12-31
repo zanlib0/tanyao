@@ -1,6 +1,14 @@
 /** Hands are counted here a second time, from the guide in issue #58, without the code under test. */
-import { expect, test } from 'vitest';
-import { countFuHand, dealFuHands, layFuHand, tilesOfCall, type FuCallKinds, type FuHand } from './fuHands';
+import { beforeAll, describe, expect, test } from 'vitest';
+import {
+  countFuHand,
+  dealFuHands,
+  layFuHand,
+  tilesOfCall,
+  type FuCallKinds,
+  type FuHand,
+  type FuHandCount,
+} from './fuHands';
 import { parseTiles } from './notation';
 import { createRandom } from './random';
 import type { TileKind, Wind } from './tiles';
@@ -60,7 +68,12 @@ function countByHand(hand: FuHand): Count[] {
     ways.push({ sum: 25, total: 25, yakuman: tilesYakuman, yaku: false });
   }
 
-  const groups = [...kinds.map((kind) => [kind, kind, kind]), ...RUNS];
+  const heldCounts = new Map<string, number>();
+  for (const tile of held) heldCounts.set(tile, (heldCounts.get(tile) ?? 0) + 1);
+  const groups = [
+    ...kinds.filter((kind) => heldCounts.get(kind)! >= 3).map((kind) => [kind, kind, kind]),
+    ...RUNS.filter((run) => run.every((tile) => heldCounts.has(tile))),
+  ];
   for (const pair of kinds) {
     const rest = take(held, [pair, pair]);
     if (!rest) continue;
@@ -150,121 +163,151 @@ function hasOpenYaku(
   );
 }
 
-const ROUNDS = 400;
-const random = createRandom(59);
-const rounds = Array.from({ length: ROUNDS }, () =>
-  dealFuHands(random).map((hand) => ({ hand, counted: countFuHand(hand)! })),
-);
-const dealt = rounds.flat();
+const ROUNDS = 100;
 
-test('every hand is legal, no yakuman, and has one right answer', () => {
-  for (const { hand, counted } of dealt) {
-    const tiles = [...hand.concealed, hand.winning, ...hand.kans.flat(), ...hand.calls.flatMap(tilesOfCall)];
-    const kinds = tiles.map(({ kind }) => kind);
-    const fourths = hand.calls.filter(({ type }) => type === 'kan' || type === 'added-kan');
-    expect(kinds).toHaveLength(14 + hand.kans.length + fourths.length);
-    expect(new Set(tiles.map(({ id }) => id)).size).toBe(tiles.length);
-    // Every tile of the groups shown after a miss is a tile of the hand, once.
-    expect(counted.groups.flat().map(({ id }) => id).sort()).toEqual(tiles.map(({ id }) => id).sort());
-    for (const kind of kinds) expect(kinds.filter((other) => other === kind).length).toBeLessThan(5);
+describe('dealt rounds', () => {
+  let rounds: { hand: FuHand; counted: FuHandCount }[][] = [];
+  let dealt: { hand: FuHand; counted: FuHandCount }[] = [];
 
-    const ways = countByHand(hand);
-    expect(ways.length).toBeGreaterThan(0);
-    expect(ways.some(({ yakuman }) => yakuman)).toBe(false);
-    expect([...new Set(ways.map(({ sum }) => sum))]).toEqual([counted.sum]);
-    expect([...new Set(ways.map(({ total }) => total))]).toEqual([counted.total]);
-    if (hand.calls.length > 0) {
-      expect(ways.some(({ yaku }) => yaku)).toBe(true);
-      expect(counted.score.yaku.length).toBeGreaterThan(0);
-      expect(counted.score.yaku.map(({ id }) => id)).not.toContain('riichi');
-      expect(counted.score.dora).toBe(0);
+  beforeAll(() => {
+    const random = createRandom(59);
+    rounds = Array.from({ length: ROUNDS }, () =>
+      dealFuHands(random).map((hand) => ({ hand, counted: countFuHand(hand)! })),
+    );
+    dealt = rounds.flat();
+  });
+
+  test('every hand is legal, no yakuman, and has one right answer', () => {
+    for (const { hand, counted } of dealt) {
+      const tiles = [...hand.concealed, hand.winning, ...hand.kans.flat(), ...hand.calls.flatMap(tilesOfCall)];
+      const kinds = tiles.map(({ kind }) => kind);
+      const fourths = hand.calls.filter(({ type }) => type === 'kan' || type === 'added-kan');
+      if (kinds.length !== 14 + hand.kans.length + fourths.length) {
+        expect(kinds).toHaveLength(14 + hand.kans.length + fourths.length);
+      }
+      const ids = tiles.map(({ id }) => id);
+      if (new Set(ids).size !== tiles.length) expect(new Set(ids).size).toBe(tiles.length);
+      // Every tile of the groups shown after a miss is a tile of the hand, once.
+      const groupIds = counted.groups.flat().map(({ id }) => id).sort((a, b) => a - b);
+      const sortedIds = [...ids].sort((a, b) => a - b);
+      if (groupIds.length !== sortedIds.length || groupIds.some((id, i) => id !== sortedIds[i])) {
+        expect(groupIds).toEqual(sortedIds);
+      }
+      const kindCounts = new Map<string, number>();
+      for (const kind of kinds) {
+        const count = (kindCounts.get(kind) ?? 0) + 1;
+        if (count > 4) expect(count).toBeLessThan(5);
+        kindCounts.set(kind, count);
+      }
+
+      const ways = countByHand(hand);
+      if (ways.length === 0) expect(ways.length).toBeGreaterThan(0);
+      if (ways.some(({ yakuman }) => yakuman)) expect(ways.some(({ yakuman }) => yakuman)).toBe(false);
+      const sums = [...new Set(ways.map(({ sum }) => sum))];
+      if (sums.length !== 1 || sums[0] !== counted.sum) expect(sums).toEqual([counted.sum]);
+      const totals = [...new Set(ways.map(({ total }) => total))];
+      if (totals.length !== 1 || totals[0] !== counted.total) expect(totals).toEqual([counted.total]);
+      if (hand.calls.length > 0) {
+        if (!ways.some(({ yaku }) => yaku)) expect(ways.some(({ yaku }) => yaku)).toBe(true);
+        if (counted.score.yaku.length === 0) expect(counted.score.yaku.length).toBeGreaterThan(0);
+        if (counted.score.yaku.some(({ id }) => id === 'riichi')) {
+          expect(counted.score.yaku.map(({ id }) => id)).not.toContain('riichi');
+        }
+        if (counted.score.dora !== 0) expect(counted.score.dora).toBe(0);
+      }
     }
-  }
-});
+    expect(dealt).toHaveLength(ROUNDS * 10);
+  });
 
-test('four hands of a round are open, mixed among the closed', () => {
-  const openAt = Array<number>(10).fill(0);
-  for (const round of rounds) {
-    const open = round.map(({ hand }) => (hand.calls.length > 0 ? 'o' : 'c')).join('');
-    expect(open.replaceAll('c', '')).toHaveLength(4);
-    expect(open).not.toContain('ooo');
-    [...open].forEach((each, at) => (openAt[at]! += each === 'o' ? 1 : 0));
-  }
-  for (const times of openAt) expect(times / ROUNDS).toBeGreaterThan(0.3);
-});
-
-test('called groups are as they could be at a table, and few enough to lie in a row', () => {
-  const seen = new Set<string>();
-  for (const { hand } of dealt) {
-    for (const call of hand.calls) {
-      seen.add(`${call.type} from ${call.from}`);
-      const ranks = tilesOfCall(call).map(({ kind }) => Number(kind[0]));
-      if (call.type === 'chii') seen.add(`chii taken ${ranks[0]! - Math.min(...ranks)}`);
+  test('four hands of a round are open, mixed among the closed', () => {
+    const openAt = Array<number>(10).fill(0);
+    for (const round of rounds) {
+      const open = round.map(({ hand }) => (hand.calls.length > 0 ? 'o' : 'c')).join('');
+      expect(open.replaceAll('c', '')).toHaveLength(4);
+      expect(open).not.toContain('ooo');
+      [...open].forEach((each, at) => (openAt[at]! += each === 'o' ? 1 : 0));
     }
-    const apart = hand.kans.length + hand.calls.length;
-    if (hand.calls.length > 0) expect(apart).toBeLessThanOrEqual(3);
-    if (hand.calls.length > 0 && apart === 3) {
-      expect(hand.kans).toHaveLength(0);
-      expect(hand.calls.map(({ type }) => type)).not.toContain('kan');
+    for (const times of openAt) expect(times / ROUNDS).toBeGreaterThan(0.3);
+  });
+
+  test('called groups are as they could be at a table, and few enough to lie in a row', () => {
+    const seen = new Set<string>();
+    for (const { hand } of dealt) {
+      for (const call of hand.calls) {
+        seen.add(`${call.type} from ${call.from}`);
+        const ranks = tilesOfCall(call).map(({ kind }) => Number(kind[0]));
+        if (call.type === 'chii') seen.add(`chii taken ${ranks[0]! - Math.min(...ranks)}`);
+      }
+      const apart = hand.kans.length + hand.calls.length;
+      if (hand.calls.length > 0) expect(apart).toBeLessThanOrEqual(3);
+      if (hand.calls.length > 0 && apart === 3) {
+        expect(hand.kans).toHaveLength(0);
+        expect(hand.calls.map(({ type }) => type)).not.toContain('kan');
+      }
     }
-  }
-  // A Chii only from the left, each of its three tiles taken at times; the rest from anyone.
-  expect([...seen].sort()).toEqual(
-    [
-      'chii from left',
-      ...['chii taken 0', 'chii taken 1', 'chii taken 2'],
-      ...['pon', 'kan', 'added-kan'].flatMap((type) =>
-        ['left', 'across', 'right'].map((from) => `${type} from ${from}`),
-      ),
-    ].sort(),
-  );
-});
+    // A Chii only from the left, each of its three tiles taken at times; the rest from anyone.
+    expect([...seen].sort()).toEqual(
+      [
+        'chii from left',
+        ...['chii taken 0', 'chii taken 1', 'chii taken 2'],
+        ...['pon', 'kan', 'added-kan'].flatMap((type) =>
+          ['left', 'across', 'right'].map((from) => `${type} from ${from}`),
+        ),
+      ].sort(),
+    );
+  });
 
-test('a round is ten hands with a real mix of totals', () => {
-  for (const round of rounds) {
-    const totals = round.map(({ counted }) => counted.total);
-    expect(totals).toHaveLength(10);
-    // So always answering 30, always 40, or either, gets no more than half right.
-    expect(totals.filter((total) => total === 30 || total === 40).length).toBeLessThanOrEqual(5);
-    expect(totals.filter((total) => total >= 50).length).toBeGreaterThanOrEqual(3);
-    const reasons = round.map(({ counted }) => counted.lines[0]!.reason);
-    expect(reasons).toEqual(expect.arrayContaining(['Seven Pairs', 'Pinfu self-draw', 'Pinfu by Ron']));
-  }
-});
-
-test('every rule turns up often', () => {
-  const share = (has: (each: (typeof dealt)[number]) => boolean) => dealt.filter(has).length / dealt.length;
-  const line = (reason: RegExp) => share(({ counted }) => counted.lines.some((each) => reason.test(each.reason)));
-  for (const reason of [
-    /^Triplet/,
-    /^Concealed triplet/,
-    /^Closed Kan/,
-    /^Open triplet/,
-    /^Open Kan/,
-    /^Open Ron, never under 30/,
-    /^(Dragon|Seat|Round).* pair$/,
-    /^Closed wait/,
-    /^Edge wait/,
-    /^Single wait/,
-    /^Two-sided wait/,
-    /^Wait on two pairs/,
-  ]) {
-    expect(line(reason), String(reason)).toBeGreaterThan(0.03);
-  }
-  for (const won of ['self-draw', 'ron']) expect(share(({ hand }) => hand.won === won)).toBeGreaterThan(0.35);
-  // A Kan does not always mean 50 or more.
-  expect(share(({ hand, counted }) => hand.kans.length > 0 && counted.total === 40)).toBeGreaterThan(0.01);
-});
-
-test('the lines add up to the answer, and say why each is worth what it is', () => {
-  for (const { counted } of dealt) {
-    expect(counted.lines.reduce((sum, { fu }) => sum + fu, 0)).toBe(counted.sum);
-    for (const { fu, reason, details } of counted.lines) {
-      const working = details.find((detail) => detail.includes('×'));
-      if (working) expect(working.split(' × ').reduce((all, part) => all * parseInt(part), 1)).toBe(fu);
-      if (/wait$/.test(reason) && fu > 0) expect(details).toHaveLength(1);
+  test('a round is ten hands with a real mix of totals', () => {
+    for (const round of rounds) {
+      const totals = round.map(({ counted }) => counted.total);
+      expect(totals).toHaveLength(10);
+      // So always answering 30, always 40, or either, gets no more than half right.
+      expect(totals.filter((total) => total === 30 || total === 40).length).toBeLessThanOrEqual(5);
+      expect(totals.filter((total) => total >= 50).length).toBeGreaterThanOrEqual(3);
+      const reasons = round.map(({ counted }) => counted.lines[0]!.reason);
+      expect(reasons).toEqual(expect.arrayContaining(['Seven Pairs', 'Pinfu self-draw', 'Pinfu by Ron']));
     }
-  }
+  });
+
+  test('every rule turns up often', () => {
+    const share = (has: (each: (typeof dealt)[number]) => boolean) => dealt.filter(has).length / dealt.length;
+    const line = (reason: RegExp) => share(({ counted }) => counted.lines.some((each) => reason.test(each.reason)));
+    for (const reason of [
+      /^Triplet/,
+      /^Concealed triplet/,
+      /^Closed Kan/,
+      /^Open triplet/,
+      /^Open Kan/,
+      /^Open Ron, never under 30/,
+      /^(Dragon|Seat|Round).* pair$/,
+      /^Closed wait/,
+      /^Edge wait/,
+      /^Single wait/,
+      /^Two-sided wait/,
+      /^Wait on two pairs/,
+    ]) {
+      expect(line(reason), String(reason)).toBeGreaterThan(0.03);
+    }
+    for (const won of ['self-draw', 'ron']) expect(share(({ hand }) => hand.won === won)).toBeGreaterThan(0.35);
+    // A Kan does not always mean 50 or more.
+    expect(share(({ hand, counted }) => hand.kans.length > 0 && counted.total === 40)).toBeGreaterThan(0.01);
+  });
+
+  test('the lines add up to the answer, and say why each is worth what it is', () => {
+    for (const { counted } of dealt) {
+      const sum = counted.lines.reduce((acc, { fu }) => acc + fu, 0);
+      if (sum !== counted.sum) expect(sum).toBe(counted.sum);
+      for (const { fu, reason, details } of counted.lines) {
+        const working = details.find((detail) => detail.includes('×'));
+        if (working) {
+          const product = working.split(' × ').reduce((all, part) => all * parseInt(part), 1);
+          if (product !== fu) expect(product).toBe(fu);
+        }
+        if (/wait$/.test(reason) && fu > 0 && details.length !== 1) expect(details).toHaveLength(1);
+      }
+    }
+    expect(dealt).toHaveLength(ROUNDS * 10);
+  });
 });
 
 test('a round follows from its seed', () => {

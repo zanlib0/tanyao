@@ -14,7 +14,7 @@ import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { createRandom } from './random';
 import { scoreHand } from './scoring';
-import type { TileKind } from './tiles';
+import { WIND_TILES, type TileKind, type Wind } from './tiles';
 
 /** By `fu/han`, 1 to 4 han: Ron, Ron as East, then a self-draw: East and the others. As East all pay the third. */
 const TABLE: Record<string, readonly [number, number, number, number]> = {
@@ -57,18 +57,51 @@ function tableAmounts(hand: FuPoints): number[] {
   return hand.seat === 'east' ? [east] : [east, others];
 }
 
-const rounds = Array.from({ length: 2000 }, (_, seed) => dealFuPoints(createRandom(seed)));
-const dealt = rounds.flat();
+const DEALT_FU = [20, 25, 30, 40, 50] as const;
+const ALL_FU = [20, 25, 30, 40, 50, 60, 70] as const;
+const ALL_HAN = [1, 2, 3, 4, 5, 6, 8, 11, 13];
+const HAN_VALUES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as const;
+const SEATS = Object.keys(WIND_TILES) as Wind[];
+const WAYS: readonly FuPoints['won'][] = ['ron', 'self-draw'];
+
+function reachableHands(fus: readonly number[]): FuPoints[] {
+  const hands: FuPoints[] = [];
+  for (const fu of fus) {
+    for (const won of WAYS) {
+      const minHan = fewestHan(fu, won);
+      if (minHan === null) continue;
+      for (const han of HAN_VALUES) {
+        if (han < minHan) continue;
+        for (const seat of SEATS) hands.push({ fu, han, seat, won });
+      }
+    }
+  }
+  return hands;
+}
+
+const SAMPLE_ROUNDS = 400;
+let cachedRounds: FuPoints[][] | undefined;
+const dealtRounds = (): readonly FuPoints[][] =>
+  (cachedRounds ??= Array.from({ length: SAMPLE_ROUNDS }, (_, seed) => dealFuPoints(createRandom(seed))));
 
 test('every payment is the one in the standard tables', () => {
-  for (const hand of dealt) {
-    expect(paidFor(hand).map(({ points }) => points), JSON.stringify(hand)).toEqual(tableAmounts(hand));
+  const mismatches: string[] = [];
+  for (const hand of reachableHands(DEALT_FU)) {
+    const actual = paidFor(hand).map(({ points }) => points);
+    const expected = tableAmounts(hand);
+    if (actual.join() !== expected.join()) {
+      mismatches.push(`${JSON.stringify(hand)}: got [${actual}], expected [${expected}]`);
+    }
   }
+  expect(mismatches).toEqual([]);
 });
 
 test('no question has fu and han that a closed hand cannot have', () => {
-  for (const hand of dealt) {
-    const { fu, han, won } = hand;
+  const seen = new Map<string, FuPoints>();
+  for (const hand of dealtRounds().flat()) {
+    seen.set(`${hand.fu}/${hand.han} ${hand.won}`, hand);
+  }
+  for (const { fu, han, won } of seen.values()) {
     expect([20, 25, 30, 40, 50]).toContain(fu);
     expect(han).toBeGreaterThanOrEqual(1);
     if (fu === 20) {
@@ -103,20 +136,29 @@ test.each<[number, FuPoints['won'], number, string, TileKind, boolean, TileKind?
 });
 
 test('a round is ten different questions, mostly 30 and 40 fu with 1 to 4 han', () => {
+  const rounds = dealtRounds();
   for (const round of rounds) {
-    expect(round).toHaveLength(10);
-    const ids = round.map(({ fu, han, seat, won }) => [fu, han, seat === 'east', won].join());
-    expect(new Set(ids).size).toBe(10);
-    expect(round.filter(({ fu, han }) => (fu === 30 || fu === 40) && han < 5).length).toBeGreaterThanOrEqual(6);
-    expect(round.filter(({ han }) => han >= 5)).toHaveLength(2);
-    for (const won of ['ron', 'self-draw']) {
-      expect(round.some((hand) => hand.won === won && hand.seat === 'east')).toBe(true);
-      expect(round.some((hand) => hand.won === won && hand.seat !== 'east')).toBe(true);
+    if (round.length !== 10) expect(round).toHaveLength(10);
+    const ids = new Set(round.map(({ fu, han, seat, won }) => [fu, han, seat === 'east', won].join()));
+    if (ids.size !== 10) expect(ids.size).toBe(10);
+    const usual = round.filter(({ fu, han }) => (fu === 30 || fu === 40) && han < 5).length;
+    if (usual < 6) expect(usual).toBeGreaterThanOrEqual(6);
+    const limits = round.filter(({ han }) => han >= 5).length;
+    if (limits !== 2) expect(limits).toBe(2);
+    for (const won of WAYS) {
+      if (!round.some((hand) => hand.won === won && hand.seat === 'east')) {
+        expect(round.some((hand) => hand.won === won && hand.seat === 'east')).toBe(true);
+      }
+      if (!round.some((hand) => hand.won === won && hand.seat !== 'east')) {
+        expect(round.some((hand) => hand.won === won && hand.seat !== 'east')).toBe(true);
+      }
     }
   }
+  expect(rounds).toHaveLength(SAMPLE_ROUNDS);
 });
 
 test('every row of the tables turns up, in every way it can be won', () => {
+  const dealt = dealtRounds().flat();
   const seen = new Set(dealt.map(({ fu, han, seat, won }) => `${han < 5 ? fu : 'any'}/${han} ${seat === 'east'} ${won}`));
   const rows = [...Object.keys(TABLE), ...Object.keys(LIMIT_TABLE).map((han) => `any/${han}`)];
   const ways = [true, false].flatMap((east) => [`${east} ron`, `${east} self-draw`]);
@@ -129,15 +171,20 @@ test('every row of the tables turns up, in every way it can be won', () => {
 const told = (hand: FuPoints) => shareMethod(hand).map(({ name, lines }) => `${name}: ${lines.join(' / ')}`);
 
 test('the method ends in the payments of every question', () => {
-  for (const hand of dealt) {
+  const mismatches: string[] = [];
+  for (const hand of reachableHands(ALL_FU)) {
     const steps = shareMethod(hand);
     const { name, lines } = steps.at(-1)!;
     // With nothing to round, the shares collected are the payments.
     const paid = (name === 'Collect the shares' && hand.won === 'ron' ? lines.slice(1) : lines).map((line) =>
       Number(/[\d,]+(?=( each)?$)/.exec(line)![0].replaceAll(',', '')),
     );
-    expect(paid, JSON.stringify(hand)).toEqual(paidFor(hand).map(({ points }) => points));
+    const expected = paidFor(hand).map(({ points }) => points);
+    if (paid.join() !== expected.join()) {
+      mismatches.push(`${JSON.stringify(hand)}: got [${paid}], expected [${expected}]`);
+    }
   }
+  expect(mismatches).toEqual([]);
 });
 
 test.each<[string, FuPoints, string[]]>([
@@ -212,10 +259,7 @@ test.each<[string, FuPoints, string[]]>([
   expect(told(hand)).toEqual(steps);
 });
 
-const ALL_FU = [20, 25, 30, 40, 50, 60, 70];
-const ALL_HAN = [1, 2, 3, 4, 5, 6, 8, 11, 13];
-
-test.each<[FuPoints['won'], number, number[]]>([
+test.each<[FuPoints['won'], number, readonly number[]]>([
   ['self-draw', 1, [30, 40, 50, 60, 70]],
   ['self-draw', 2, [20, 30, 40, 50, 60, 70]],
   ['self-draw', 3, ALL_FU],
