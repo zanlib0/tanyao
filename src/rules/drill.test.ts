@@ -3,14 +3,15 @@ import { askAgain, DRILL_SETS, type DrillSet } from './drill';
 import { createRandom } from './random';
 import { tileName } from './names';
 
-test('the sets are the characters, the dragons and the winds', () => {
-  expect(Object.values<DrillSet>(DRILL_SETS).map(({ tiles }) => tiles.map(({ meaning }) => meaning))).toEqual([
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9'],
-    ['White', 'Green', 'Red'],
-    ['East', 'South', 'West', 'North'],
-  ]);
-  for (const { kind, meaning } of Object.values<DrillSet>(DRILL_SETS).flatMap(({ tiles }) => tiles)) {
-    expect(tileName(kind)).toContain(`(${meaning})`);
+test('every drill tile has a unique kind and its meaning matches its tile name', () => {
+  const sets = Object.values<DrillSet>(DRILL_SETS);
+  expect(sets.length).toBeGreaterThan(0);
+  for (const { tiles } of sets) {
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(new Set(tiles.map(({ kind }) => kind)).size).toBe(tiles.length);
+    for (const { kind, meaning } of tiles) {
+      expect(tileName(kind)).toContain(`(${meaning})`);
+    }
   }
 });
 

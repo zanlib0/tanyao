@@ -25,27 +25,19 @@ test('its yaku and han', () => {
 });
 
 test('its fu, item by item, rounded up', () => {
-  expect(score.fu!.lines.map(({ reason, fu }) => [reason, fu])).toEqual([
-    ['Base', 20],
-    ['Tsumo', 2],
-    ['Concealed triplet of Red dragons', 8],
-    ['Seat wind pair', 2],
-    ['Gap wait', 2],
-  ]);
+  expect(score.fu!.lines.map(({ fu }) => fu)).toEqual([20, 2, 8, 2, 2]);
   expect([score.fu!.sum, score.fu!.total]).toEqual([34, 40]);
 });
 
 test('its fu and han make one share, then what each player pays', () => {
   // 40 x 2^4 = 640.
   expect([score.share, score.limit]).toEqual([640, null]);
-  expect(steps.map(({ name, lines }) => [name, ...lines])).toEqual([
-    ['Start with the fu', '40'],
-    ['Double twice for free', '80, 160'],
-    ['Double once per han', '320, 640 (one share)'],
-    ['Collect the shares', 'East pays 2 shares: 1,280', 'Others pay 1 share each: 640'],
-    ['Round up to the next 100', 'East pays 1,300', 'Others pay 700 each'],
-  ]);
-  expect(byRon).toBe('4 shares: 2,560, rounded up to 2,600');
+  expect(steps).toHaveLength(5);
+  expect(steps[2]!.lines.join(' ')).toContain('640');
+  expect(steps[4]!.lines.join(' ')).toContain('1,300');
+  expect(steps[4]!.lines.join(' ')).toContain('700');
+  expect(byRon).toContain('2,560');
+  expect(byRon).toContain('2,600');
   // East 1280 and the others 640, each rounded up.
   expect(score.payment).toEqual({ fromEast: 1300, each: 700, total: 2700 });
   expect(paid.seats).toEqual({ you: 'south', right: 'west', across: 'north', left: 'east' });

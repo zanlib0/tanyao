@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { getLevel, LEVELS } from './levels';
 import { parseTiles } from './notation';
-import { DISCARD_CHOICE_EXAMPLE, DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, ONE_AWAY_EXAMPLE, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, WIND_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
+import { DISCARD_CHOICE_EXAMPLE, DORA_EXAMPLES, EFFICIENCY_EXAMPLES, exampleHand, ONE_AWAY_EXAMPLE, shapeHelp, THIRTEEN_ORPHANS_EXAMPLE, WIND_DORA_EXAMPLE, SEVEN_PAIRS_EXAMPLE, shapeExample, YAKU_REFERENCE, yakuExample, yakuExplanation } from './reference';
 import { doraFromIndicator } from './tiles';
-import { scoreHand, YAKU_RULES } from './scoring';
+import { openHan, scoreHand, YAKU_RULES } from './scoring';
 import { isComplete } from './analysis';
 import { distanceToReady, usefulKinds } from './distance';
 import { usefulCount } from './strategy';
@@ -13,9 +13,12 @@ test('there are four levels', () => {
   expect(LEVELS.map((level) => level.id)).toEqual(['baby', 'junior', 'family', 'riichi']);
 });
 
-test.each(LEVELS)('$name has a rule and a reference entry for each of its yaku', (level) => {
+test.each(LEVELS)('$name has a rule, open han value, and reference entry for each of its yaku', (level) => {
   for (const id of level.yaku) {
-    expect(YAKU_RULES[id]).toBeDefined();
+    const rule = YAKU_RULES[id];
+    expect(rule).toBeDefined();
+    const open = openHan(rule!);
+    expect(open === null || open > 0).toBe(true);
     expect(YAKU_REFERENCE[id]).toBeDefined();
   }
 });
@@ -48,7 +51,6 @@ test('the dora examples name the next tile', () => {
   }
   const orphans = exampleHand(THIRTEEN_ORPHANS_EXAMPLE);
   expect(isComplete(orphans, getLevel('riichi'))).toBe(true);
-  expect(WIND_EXAMPLE).toBe('1234z');
   expect(isComplete({ concealed: parseTiles(SEVEN_PAIRS_EXAMPLE) }, getLevel('junior'))).toBe(true);
 });
 

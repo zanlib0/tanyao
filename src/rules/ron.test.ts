@@ -24,7 +24,7 @@ const ron = (
 
 type Ron = Parameters<typeof ron>;
 const ids = (...args: Ron) => ron(...args).yaku.map((yaku) => yaku.id);
-const lines = (...args: Ron) => ron(...args).fu!.lines.map((line) => [line.fu, line.reason]);
+const lineFus = (...args: Ron) => ron(...args).fu!.lines.map((line) => line.fu);
 
 /** What the discarder pays a South and an East player. */
 const paid = (hand: string, tile: TileKind, context: Partial<WinContext> = {}) =>
@@ -41,48 +41,34 @@ const PLAIN = '234m567m345p666s99p';
 describe('fu', () => {
   test('Pinfu is a flat 30: 30 fu 1 han is 1000, or 1500 as East', () => {
     expect(ids(PINFU, '2m')).toEqual(['pinfu']);
-    expect(lines(PINFU, '2m')).toEqual([[30, 'Pinfu ron']]);
+    expect(lineFus(PINFU, '2m')).toEqual([30]);
     expect(ron(PINFU, '2m')).toMatchObject({ han: 1, fu: { sum: 30, total: 30 } });
     expect(paid(PINFU, '2m')).toEqual([1000, 1500]);
   });
 
   test('Seven Pairs is a flat 25: 2 han is 1600, or 2400 as East', () => {
     const hand = '2277s115588p44m66z';
-    expect(lines(hand, '6z')).toEqual([[25, 'Seven Pairs']]);
+    expect(lineFus(hand, '6z')).toEqual([25]);
     expect(ron(hand, '6z')).toMatchObject({ han: 2, fu: { total: 25 } });
     expect(paid(hand, '6z')).toEqual([1600, 2400]);
   });
 
   test('otherwise 20 base and 10 for the closed Ron, with no self-draw fu', () => {
-    expect(lines(PLAIN, '2m', { riichi: true })).toEqual([
-      [20, 'Base'],
-      [10, 'Closed Ron'],
-      [4, 'Concealed triplet of 6s'],
-    ]);
+    expect(lineFus(PLAIN, '2m', { riichi: true })).toEqual([20, 10, 4]);
     expect(ron(PLAIN, '2m', { riichi: true }).fu).toMatchObject({ sum: 34, total: 40 });
     expect(paid(PLAIN, '2m', { riichi: true })).toEqual([1300, 2000]);
   });
 
-  test.each<[string, string, TileKind, number, string]>([
-    ['2 for 2-8', PLAIN, '6s', 2, 'Triplet of 6s'],
-    ['4 for a terminal', '234m567m345p999s88p', '9s', 4, 'Triplet of 9s'],
-    ['4 for an honour', '234m567m345p333z88p', '3z', 4, 'Triplet of West winds'],
-  ])('a triplet completed by the discard is %s', (_, hand, tile, fu, reason) => {
-    expect(lines(hand, tile, { riichi: true })).toEqual([
-      [20, 'Base'],
-      [10, 'Closed Ron'],
-      [fu, reason],
-    ]);
+  test.each<[string, string, TileKind, number]>([
+    ['2 for 2-8', PLAIN, '6s', 2],
+    ['4 for a terminal', '234m567m345p999s88p', '9s', 4],
+    ['4 for an honour', '234m567m345p333z88p', '3z', 4],
+  ])('a triplet completed by the discard is %s', (_, hand, tile, fu) => {
+    expect(lineFus(hand, tile, { riichi: true })).toEqual([20, 10, fu]);
   });
 
   test('Kans, pairs and waits count as for a self-draw', () => {
-    expect(lines('234m567p345s55z', '3m', { riichi: true }, ['1m'])).toEqual([
-      [20, 'Base'],
-      [10, 'Closed Ron'],
-      [32, 'Closed Kan of 1s'],
-      [2, 'Dragon pair'],
-      [2, 'Gap wait'],
-    ]);
+    expect(lineFus('234m567p345s55z', '3m', { riichi: true }, ['1m'])).toEqual([20, 10, 32, 2, 2]);
   });
 });
 

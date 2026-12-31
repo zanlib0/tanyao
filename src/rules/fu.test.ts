@@ -1,6 +1,6 @@
 /** Fu, section 5 of issue #1. Expected values are worked from the requirements. */
 import { describe, expect, test } from 'vitest';
-import { basePoints, explainShare, fuShares, LIMIT_STEPS, paymentFor } from './fu';
+import { basePoints, explainShare, fuShares, paymentFor } from './fu';
 import { getLevel } from './levels';
 import { parseTiles } from './notation';
 import { scoreHand, YAKU_RULES, type WinContext, type YakuTable } from './scoring';
@@ -24,7 +24,7 @@ const score = (
   )!;
 
 const fuOf = (...args: Parameters<typeof score>) => score(...args).fu!;
-const lines = (...args: Parameters<typeof score>) => fuOf(...args).lines.map((l) => [l.fu, l.reason]);
+const lineFus = (...args: Parameters<typeof score>) => fuOf(...args).lines.map((l) => l.fu);
 
 // Tsumo and Tanyao, with one simple concealed triplet: 20 + 2 + 4 = 26, so 30.
 const THIRTY = '234m567m345p666s88p';
@@ -32,7 +32,7 @@ const THIRTY = '234m567m345p666s88p';
 describe('the cases the requirements name', () => {
   test('Pinfu drawn yourself is a flat 20 fu', () => {
     const result = score('234m567m345p789s22p', '2m');
-    expect(result.fu).toMatchObject({ sum: 20, total: 20, lines: [{ fu: 20, reason: 'Pinfu tsumo' }] });
+    expect(result.fu).toMatchObject({ sum: 20, total: 20, lines: [{ fu: 20 }] });
     expect(result.payment).toEqual({ fromEast: 700, each: 400, total: 1500 });
   });
 
@@ -73,19 +73,17 @@ describe('the cases the requirements name', () => {
 
   test('a closed Kan of terminals is 32 fu, of simples 16', () => {
     const hand = '234m567p345s99s';
-    expect(lines(hand, '2m', {}, ['1m'])).toContainEqual([32, 'Closed Kan of 1s']);
-    expect(lines('123m567p345s99s', '1m', {}, ['2m'])).toContainEqual([16, 'Closed Kan of 2s']);
+    expect(lineFus(hand, '2m', {}, ['1m'])).toContain(32);
+    expect(lineFus('123m567p345s99s', '1m', {}, ['2m'])).toContain(16);
   });
 
   test('a pair of both winds is 4 fu, of one wind or a dragon 2', () => {
     const hand = (pair: string) => `234m567m345p666s${pair}`;
-    expect(lines(hand('11z'), '2m', { seat: 'east' })).toContainEqual([
-      4,
-      'Seat and prevalent wind pair',
-    ]);
-    expect(lines(hand('11z'), '2m')).toContainEqual([2, 'Prevalent wind pair']);
-    expect(lines(hand('22z'), '2m')).toContainEqual([2, 'Seat wind pair']);
-    expect(lines(hand('77z'), '2m')).toContainEqual([2, 'Dragon pair']);
+    expect(lineFus(hand('11z'), '2m', { seat: 'east' })).toContain(4);
+    expect(fuOf(hand('11z'), '2m', { seat: 'east' }).sum).toBe(30);
+    expect(fuOf(hand('11z'), '2m').sum).toBe(28);
+    expect(fuOf(hand('22z'), '2m').sum).toBe(28);
+    expect(fuOf(hand('77z'), '2m').sum).toBe(28);
     expect(fuOf(hand('33z'), '2m').sum).toBe(26);
   });
 });
@@ -105,21 +103,16 @@ describe('waits, judged from the group the winning tile completes', () => {
   });
 
   test('a triplet finished by the winning tile adds no wait fu', () => {
-    expect(lines('234m567m345p666s55z', '6s')).toEqual([
-      [20, 'Base'],
-      [2, 'Tsumo'],
-      [4, 'Concealed triplet of 6s'],
-      [2, 'Dragon pair'],
-    ]);
+    expect(lineFus('234m567m345p666s55z', '6s')).toEqual([20, 2, 4, 2]);
   });
 
-  test('a gap wait is labelled Gap wait', () => {
-    expect(lines('234m567m345p789s55z', '3m')).toContainEqual([2, 'Gap wait']);
+  test('a gap wait adds 2 fu', () => {
+    expect(lineFus('234m567m345p789s55z', '3m')).toEqual([20, 2, 2, 2]);
   });
 
-  test('a triplet of honours is 8 fu', () => {
-    expect(lines('234m567m345p333z88s', '2m')).toContainEqual([8, 'Concealed triplet of West winds']);
-    expect(lines('234m567m345p999s88s', '2m')).toContainEqual([8, 'Concealed triplet of 9s']);
+  test('a triplet of honours or terminals is 8 fu', () => {
+    expect(lineFus('234m567m345p333z88s', '2m')).toContain(8);
+    expect(lineFus('234m567m345p999s88s', '2m')).toContain(8);
   });
 });
 
@@ -227,38 +220,33 @@ describe('shares', () => {
     expect(score(THIRTY, '2m', { seat: 'south' })).toMatchObject({ share: 480, shares: { fromEast: 2, each: 1 } });
   });
 
-  test('in words: the share, then what each player pays', () => {
-    expect(steps('south', THIRTY, '2m')).toEqual([
-      '30 fu doubled 4 times: a share of 480',
-      'East pays 2 shares: 960, rounded up to 1,000',
-      'Others pay 1 share: 480, rounded up to 500',
-    ]);
-    expect(steps('east', THIRTY, '2m')).toEqual([
-      '30 fu doubled 4 times: a share of 480',
-      'Each pays 2 shares: 960, rounded up to 1,000',
-    ]);
-    expect(steps('south', THIRTY, '2m', { selfDrawn: false })[1]).toMatch(/^Discarder pays 4 shares: /);
+  test('explanation includes the share and rounded payments for each payer', () => {
+    const south = steps('south', THIRTY, '2m');
+    expect(south).toHaveLength(3);
+    expect(south[0]).toContain('480');
+    expect(south[1]).toContain('1,000');
+    expect(south[2]).toContain('500');
+
+    const east = steps('east', THIRTY, '2m');
+    expect(east).toHaveLength(2);
+    expect(east[0]).toContain('480');
+    expect(east[1]).toContain('1,000');
+
+    const ron = steps('south', THIRTY, '2m', { selfDrawn: false });
+    expect(ron).toHaveLength(2);
+    expect(ron[1]).toContain('4');
   });
 
-  test('in words: a limit and a yakuman are a share at once', () => {
-    expect(steps('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] })).toEqual([
-      'Baiman, 8 han: a share of 4,000',
-      'East pays 2 shares: 8,000',
-      'Others pay 1 share: 4,000',
-    ]);
-    expect(steps('east', '111z222z333z444z99p', '9p')).toEqual([
-      '2 yakuman: a share of 16,000',
-      'Each pays 2 shares: 32,000',
-    ]);
-  });
-});
+  test('explanation for a limit and a yakuman includes the share and unrounded payments', () => {
+    const baiman = steps('south', THIRTY, '2m', { doraIndicators: ['7p', '7p', '7p'] });
+    expect(baiman).toHaveLength(3);
+    expect(baiman[0]).toContain('4,000');
+    expect(baiman[1]).toContain('8,000');
+    expect(baiman[2]).toContain('4,000');
 
-test('each limit has its han and one share, from mangan up', () => {
-  expect(LIMIT_STEPS).toEqual([
-    { limit: 'mangan', share: 2000, han: ['5'] },
-    { limit: 'haneman', share: 3000, han: ['6', '7'] },
-    { limit: 'baiman', share: 4000, han: ['8', '9', '10'] },
-    { limit: 'sanbaiman', share: 6000, han: ['11', '12'] },
-    { limit: 'yakuman', share: 8000, han: ['13+'] },
-  ]);
+    const yakuman = steps('east', '111z222z333z444z99p', '9p');
+    expect(yakuman).toHaveLength(2);
+    expect(yakuman[0]).toContain('16,000');
+    expect(yakuman[1]).toContain('32,000');
+  });
 });

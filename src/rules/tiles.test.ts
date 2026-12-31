@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'vitest';
+import { getLevel } from './levels';
+import { opponentName, tileName } from './names';
 import { formatTiles, parseTiles } from './notation';
 import {
   ALL_KINDS,
@@ -8,14 +10,28 @@ import {
   isTerminal,
   isTerminalOrHonour,
   isWind,
+  opponentSeats,
   sortKinds,
   sortTiles,
   type TileKind,
 } from './tiles';
 
-test('there are 34 different kinds', () => {
+test('there are 34 different kinds, each with a unique non-empty name', () => {
   expect(ALL_KINDS).toHaveLength(34);
   expect(new Set(ALL_KINDS).size).toBe(34);
+  const names = ALL_KINDS.map(tileName);
+  for (const name of names) expect(name.trim().length).toBeGreaterThan(0);
+  expect(new Set(names).size).toBe(34);
+});
+
+test('opponents are named by position without winds, otherwise by seat', () => {
+  const names = (level: 'family' | 'riichi') =>
+    opponentSeats('east').map((seat) => opponentName(getLevel(level), 'east', seat).name);
+  const family = names('family');
+  const riichi = names('riichi');
+  expect(new Set(family).size).toBe(3);
+  expect(new Set(riichi).size).toBe(3);
+  expect(family).not.toEqual(riichi);
 });
 
 describe('notation', () => {

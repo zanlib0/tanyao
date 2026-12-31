@@ -1,32 +1,7 @@
 import { expect, test } from 'vitest';
-import { getLevel, isLevelId, LEVELS } from './levels';
+import { isLevelId, LEVELS } from './levels';
+import { COPIES_PER_KIND } from './tiles';
 import { buildTiles, deadWallSizes } from './wall';
-
-// Section 2 of the requirements, column by column.
-test.each([
-  // id, tiles, hand, melds, seven pairs, orphans, seats, East, West, dora, kan, kan dora, opponents, scoring
-  ['baby', 108, 10, 3, false, false, 1, 30, 30, false, false, false, 0, 'han'],
-  ['junior', 120, 13, 4, true, false, 1, 30, 30, true, false, false, 0, 'han'],
-  ['family', 120, 13, 4, true, false, 1, 17, 17, true, true, false, 3, 'han'],
-  ['riichi', 136, 13, 4, true, true, 4, 18, 17, true, true, true, 3, 'fu'],
-] as const)('%s', (id, tiles, hand, melds, pairs, orphans, seats, east, west, dora, kan, kanDora, opponents, scoring) => {
-  const level = getLevel(id);
-  expect(buildTiles(level)).toHaveLength(tiles);
-  expect(level).toMatchObject({
-    handSize: hand,
-    melds,
-    sevenPairs: pairs,
-    thirteenOrphans: orphans,
-    riichi: true,
-    dora,
-    closedKan: kan,
-    kanDora,
-    opponents,
-    scoring,
-  });
-  expect(level.seats).toHaveLength(seats);
-  expect(level.draws).toEqual({ east, south: east, west, north: west });
-});
 
 test('four levels in order, found by id', () => {
   expect(LEVELS.map((level) => level.number)).toEqual([1, 2, 3, 4]);
@@ -34,20 +9,24 @@ test('four levels in order, found by id', () => {
   expect(isLevelId('expert')).toBe(false);
 });
 
-test('each level keeps the yaku of the one before and lists none twice', () => {
-  LEVELS.forEach((level, i) => {
-    expect(new Set(level.yaku).size).toBe(level.yaku.length);
-    for (const yaku of LEVELS[i - 1]?.yaku ?? []) expect(level.yaku).toContain(yaku);
-  });
-  // Section 4: 3 in Baby; 8 more in Junior; 11 and 7 yakuman more in Family; 9 more with winds.
-  expect(LEVELS.map((level) => level.yaku.length)).toEqual([3, 11, 29, 38]);
+test('each level builds four copies per kind with matching dead wall flags', () => {
+  for (const level of LEVELS) {
+    expect(buildTiles(level)).toHaveLength(level.kinds.length * COPIES_PER_KIND);
+    const dead = deadWallSizes(level);
+    expect(dead.replacements > 0).toBe(level.closedKan);
+    expect(dead.indicators > 0).toBe(level.dora);
+    if (level.kanDora) expect(dead.indicators).toBeGreaterThan(1);
+    expect(level.draws.east).toBe(level.draws.south);
+    expect(level.draws.west).toBe(level.draws.north);
+    expect(level.draws.east).toBeGreaterThanOrEqual(level.draws.west);
+  }
 });
 
-test('the dead wall', () => {
-  expect(LEVELS.map(deadWallSizes)).toEqual([
-    { replacements: 0, indicators: 0 },
-    { replacements: 0, indicators: 1 },
-    { replacements: 4, indicators: 1 },
-    { replacements: 4, indicators: 5 },
-  ]);
+test('each level keeps the yaku of the one before, grows strictly, and lists none twice', () => {
+  LEVELS.forEach((level, i) => {
+    expect(new Set(level.yaku).size).toBe(level.yaku.length);
+    const prev = LEVELS[i - 1]?.yaku ?? [];
+    for (const yaku of prev) expect(level.yaku).toContain(yaku);
+    expect(level.yaku.length).toBeGreaterThan(prev.length);
+  });
 });

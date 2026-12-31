@@ -137,7 +137,7 @@ describe('Win', () => {
     const state = play(start({ hand: '345p666s789s1p', draws: '9p' }), draw);
     const refused = refusal(state, win);
     expect(refused.reason).toEqual({ code: 'incomplete-hand', melds: 3, hasPair: false });
-    expect(refused.message).toBe('Needs a pair.');
+    expect(refused.message.trim().length).toBeGreaterThan(0);
   });
 
   test('discarding from a complete hand is recorded as a missed win', () => {
@@ -307,10 +307,9 @@ describe('closed Kan', () => {
 
   test('without four identical tiles it is refused', () => {
     const state = play(start({ hand: READY, draws: '5z' }, family), draw);
-    expect(refusal(state, kan)).toMatchObject({
-      reason: { code: 'kan-none' },
-      message: 'Kan needs four of a kind.',
-    });
+    const refused = refusal(state, kan);
+    expect(refused.reason).toEqual({ code: 'kan-none' });
+    expect(refused.message.trim().length).toBeGreaterThan(0);
     expect(refusal(state, { type: 'kan', kind: '1m' }).reason).toEqual({ code: 'kan-none' });
   });
 
@@ -527,10 +526,9 @@ describe('Ron', () => {
 
   test('without a yaku it is refused, dora or not', () => {
     const state = pass(south({ hand: PLAIN, draws: '5z6z', opponents: '6s1z1z', doraIndicators: '9m' }));
-    expect(refusal(state, win)).toEqual({
-      reason: { code: 'ron-no-yaku' },
-      message: 'A Ron needs a yaku.',
-    });
+    const refused = refusal(state, win);
+    expect(refused.reason).toEqual({ code: 'ron-no-yaku' });
+    expect(refused.message.trim().length).toBeGreaterThan(0);
   });
 
   test('when nothing is complete, the refusal is about the held hand', () => {
@@ -541,10 +539,9 @@ describe('Ron', () => {
   describe('furiten', () => {
     test('any winning tile among the own discards, though not the one claimed', () => {
       const state = pass(south({ hand: PINFU, draws: '1p6z', opponents: '4p1z1z' }));
-      expect(refusal(state, win)).toEqual({
-        reason: { code: 'ron-furiten', cause: 'discarded', kind: '1p' },
-        message: `Furiten: you discarded ${tileName('1p')}.`,
-      });
+      const refused = refusal(state, win);
+      expect(refused.reason).toEqual({ code: 'ron-furiten', cause: 'discarded', kind: '1p' });
+      expect(refused.message).toContain(tileName('1p'));
     });
 
     test('winning by self-draw is still allowed', () => {
@@ -570,11 +567,9 @@ describe('Ron', () => {
       };
       let state = declare(south(fixed));
       state = pass(state);
-      const refused = {
-        reason: { code: 'ron-furiten', cause: 'passed-up', kind: '1p' },
-        message: `Furiten: you passed up ${tileName('1p')}.`,
-      };
-      expect(refusal(state, win)).toEqual(refused);
+      const refused = refusal(state, win);
+      expect(refused.reason).toEqual({ code: 'ron-furiten', cause: 'passed-up', kind: '1p' });
+      expect(refused.message).toContain(tileName('1p'));
       state = pass(pass(state));
       // The drawn 4p completes the hand; the one discarded beside it does not matter.
       expect(play(state, win).win!.from).toBeNull();

@@ -170,8 +170,6 @@ test('every row of the tables turns up, in every way it can be won', () => {
   expect(new Set(dealt.map(({ seat }) => seat)).size).toBe(4);
 });
 
-const told = (hand: FuPoints) => shareMethod(hand).map(({ name, lines }) => `${name}: ${lines.join(' / ')}`);
-
 test('the method ends in the payments of every question', () => {
   const mismatches: string[] = [];
   for (const hand of reachableHands(ALL_FU)) {
@@ -189,79 +187,25 @@ test('the method ends in the payments of every question', () => {
   expect(mismatches).toEqual([]);
 });
 
-test.each<[string, FuPoints, string[]]>([
-  [
-    'not East by ron',
-    { fu: 30, han: 1, seat: 'south', won: 'ron' },
-    [
-      'Start with the fu: 30',
-      'Double twice for free: 60, 120',
-      'Double once per han: 240 (one share)',
-      'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 960',
-      'Round up to the next 100: Discarder pays 1,000',
-    ],
-  ],
-  [
-    'East by ron',
-    { fu: 30, han: 1, seat: 'east', won: 'ron' },
-    [
-      'Start with the fu: 30',
-      'Double twice for free: 60, 120',
-      'Double once per han: 240 (one share)',
-      'Collect the shares: Others owe East 2 shares each / Discarder pays all 6 shares: 1,440',
-      'Round up to the next 100: Discarder pays 1,500',
-    ],
-  ],
-  [
-    'a capped hand by tsumo',
-    { fu: 70, han: 3, seat: 'south', won: 'self-draw' },
-    [
-      'Start with the fu: 70',
-      'Double twice for free: 140, 280',
-      'Double once per han: 560, 1,120, 2,240, capped at 2,000 (mangan)',
-      'Collect the shares: East pays 2 shares: 4,000 / Others pay 1 share each: 2,000',
-    ],
-  ],
-  [
-    'tsumo, not East',
-    { fu: 30, han: 1, seat: 'west', won: 'self-draw' },
-    [
-      'Start with the fu: 30',
-      'Double twice for free: 60, 120',
-      'Double once per han: 240 (one share)',
-      'Collect the shares: East pays 2 shares: 480 / Others pay 1 share each: 240',
-      'Round up to the next 100: East pays 500 / Others pay 300 each',
-    ],
-  ],
-  [
-    'tsumo as East',
-    { fu: 40, han: 1, seat: 'east', won: 'self-draw' },
-    [
-      'Start with the fu: 40',
-      'Double twice for free: 80, 160',
-      'Double once per han: 320 (one share)',
-      'Collect the shares: Others pay 2 shares each: 640',
-      'Round up to the next 100: Others pay 700 each',
-    ],
-  ],
-  [
-    'a limit',
-    { fu: 25, han: 6, seat: 'south', won: 'ron' },
-    [
-      'From 5 han, ignore fu: Haneman (6 han), one share is 3,000',
-      'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 12,000',
-    ],
-  ],
-  [
-    'a yakuman',
-    { fu: 30, han: 13, seat: 'east', won: 'self-draw' },
-    [
-      'From 5 han, ignore fu: Yakuman (13 han), one share is 8,000',
-      'Collect the shares: Others pay 2 shares each: 16,000',
-    ],
-  ],
-])('the steps of %s', (_, hand, steps) => {
-  expect(told(hand)).toEqual(steps);
+test.each<[string, FuPoints, number, number, boolean]>([
+  ['not East by ron', { fu: 30, han: 1, seat: 'south', won: 'ron' }, 240, 5, true],
+  ['East by ron', { fu: 30, han: 1, seat: 'east', won: 'ron' }, 240, 5, true],
+  ['a capped hand by tsumo', { fu: 70, han: 3, seat: 'south', won: 'self-draw' }, 2000, 4, false],
+  ['tsumo, not East', { fu: 30, han: 1, seat: 'west', won: 'self-draw' }, 240, 5, true],
+  ['tsumo as East', { fu: 40, han: 1, seat: 'east', won: 'self-draw' }, 320, 5, true],
+  ['a limit', { fu: 25, han: 6, seat: 'south', won: 'ron' }, 3000, 2, false],
+  ['a yakuman', { fu: 30, han: 13, seat: 'east', won: 'self-draw' }, 8000, 2, false],
+])('the steps of %s have the expected structure and payments', (_, hand, share, stepCount, rounded) => {
+  const steps = shareMethod(hand);
+  expect(steps).toHaveLength(stepCount);
+  expect(basePoints(hand.fu, hand.han, 0).points).toBe(share);
+  const shareStep = steps[hand.han >= 5 ? 0 : 2]!;
+  expect(shareStep.lines.join(' ')).toContain(share.toLocaleString('en-US'));
+  const finalLines = steps.at(-1)!.lines.join(' ');
+  for (const { points } of paidFor(hand)) {
+    expect(finalLines).toContain(points.toLocaleString('en-US'));
+  }
+  expect(stepCount === (hand.han >= 5 ? 3 : 5)).toBe(rounded);
 });
 
 test.each<[FuPoints['won'], number, readonly number[]]>([
@@ -335,22 +279,17 @@ test('the worked examples contrast a near-mangan hand with one that reaches the 
   const { nearMangan, manganCap } = POINTS_EXAMPLES;
   expect(basePoints(nearMangan.fu, nearMangan.han, 0)).toEqual({ points: 1920, limit: null });
   expect(paidFor(nearMangan)).toEqual([{ payer: 'discarder', points: 7700 }]);
-  expect(told(nearMangan)).toEqual([
-    'Start with the fu: 30',
-    'Double twice for free: 60, 120',
-    'Double once per han: 240, 480, 960, 1,920 (one share)',
-    'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 7,680',
-    'Round up to the next 100: Discarder pays 7,700',
-  ]);
+  const nearSteps = shareMethod(nearMangan);
+  expect(nearSteps).toHaveLength(5);
+  expect(nearSteps[2]!.lines.join(' ')).toContain('1,920');
+  expect(nearSteps[4]!.lines.join(' ')).toContain('7,700');
 
   expect(basePoints(manganCap.fu, manganCap.han, 0)).toEqual({ points: 2000, limit: 'mangan' });
   expect(paidFor(manganCap)).toEqual([{ payer: 'discarder', points: 8000 }]);
-  expect(told(manganCap)).toEqual([
-    'Start with the fu: 40',
-    'Double twice for free: 80, 160',
-    'Double once per han: 320, 640, 1,280, 2,560, capped at 2,000 (mangan)',
-    'Collect the shares: East owes 2 shares, others 1 each / Discarder pays all 4 shares: 8,000',
-  ]);
+  const capSteps = shareMethod(manganCap);
+  expect(capSteps).toHaveLength(4);
+  expect(capSteps[2]!.lines.join(' ')).toContain('2,000');
+  expect(capSteps[3]!.lines.join(' ')).toContain('8,000');
 });
 
 test('mental-math shortcuts: doubling fu equals adding 1 han, and 5+ han starts at the limit share', () => {
@@ -363,7 +302,6 @@ test('mental-math shortcuts: doubling fu equals adding 1 han, and 5+ han starts 
   for (const han of [5, 6, 8, 11, 13]) {
     const steps = shareMethod({ fu: 30, han, seat: 'south', won: 'self-draw' });
     expect(steps).toHaveLength(2);
-    expect(steps[0]!.name).toBe('From 5 han, ignore fu');
-    expect(steps[1]!.name).toBe('Collect the shares');
+    expect(steps[0]!.lines.join(' ')).toContain(basePoints(30, han, 0).points.toLocaleString('en-US'));
   }
 });

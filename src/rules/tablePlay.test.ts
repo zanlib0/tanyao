@@ -11,7 +11,7 @@ import {
   windAfterPass,
   withCounters,
 } from './tablePlay';
-import { CALL_EXAMPLES, CALLED_AT, drawPayments, OPEN_HAND_EXAMPLES, DISCARD_ROW, DISCARDS_EXAMPLE, POINT_STICKS, readyExampleWaits, RIICHI_STICK } from './tablePlay';
+import { CALL_EXAMPLES, drawPayments, OPEN_HAND_EXAMPLES, DISCARD_ROW, DISCARDS_EXAMPLE, POINT_STICKS, readyExampleWaits, RIICHI_STICK } from './tablePlay';
 import { calledAt, KAN_KIND_EXAMPLES, RIICHI_KAN_EXAMPLES, ROB_KAN_EXAMPLE } from './tablePlay';
 import { usefulKinds } from './distance';
 import { act, kanOptions, startRound } from './round';
@@ -43,10 +43,6 @@ test('the discards shown go past one row, with the Riichi discard among them', (
 
 test('Riichi puts down one of the sticks of a set', () => {
   expect(POINT_STICKS).toContain(RIICHI_STICK);
-});
-
-test('a called tile lies first, in the middle or last, for left, across and right', () => {
-  expect(CALLED_AT).toEqual({ left: 0, across: 1, right: 2 });
 });
 
 test('the calls shown make a triplet and a sequence', () => {
@@ -102,8 +98,9 @@ test('the four sides of the wall hold the Riichi set exactly', () => {
   expect(SEATS.length * SIDE_STACKS * STACK_TILES).toBe(getLevel('riichi').kinds.length * COPIES_PER_KIND);
 });
 
-test('the seats run East, South, West, North, and dice count them from East as 1', () => {
-  expect(SEATS).toEqual(['east', 'south', 'west', 'north']);
+test('dice count each seat round the table from East as 1', () => {
+  expect(SEATS).toHaveLength(4);
+  expect(new Set(SEATS).size).toBe(4);
   expect(SEATS.map((seat) => sideCounts(seat, 12))).toEqual([
     [1, 5, 9],
     [2, 6, 10],

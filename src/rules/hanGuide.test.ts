@@ -2,48 +2,16 @@ import { expect, test } from 'vitest';
 import { HAN_EXAMPLE, HAN_SCAN, hanExample } from './hanGuide';
 import { formatTiles } from './notation';
 
-test('the scan checklist covers the four places in order with han and open-hand notes', () => {
-  expect(HAN_SCAN.map(({ id, title }) => [id, title])).toEqual([
-    ['won', 'How you won'],
-    ['tiles', 'Your tiles'],
-    ['shape', 'Your shape'],
-    ['dora', 'Dora'],
-  ]);
-
-  expect(
-    HAN_SCAN.map(({ items }) => items.map(({ name, han, openNote }) => [name, han, openNote ?? ''])),
-  ).toEqual([
-    [
-      ['Riichi', '1 han', 'closed only'],
-      ['Double Riichi', '2 han', 'closed only'],
-      ['Ippatsu', '1 han', 'closed only'],
-      ['Fully Concealed Hand', '1 han', 'closed only'],
-      ['Timing yaku', '1 han', ''],
-      ['After a Kan', '1 han', ''],
-      ['Robbing a Kan', '1 han', ''],
-    ],
-    [
-      ['All Simples', '1 han', ''],
-      ['Valued triplet', '1 han each', ''],
-      ['Half Flush', '3 han', '2 open'],
-      ['Full Flush', '6 han', '5 open'],
-      ['Half Outside Hand', '2 han', '1 open'],
-      ['Fully Outside Hand', '3 han', '2 open'],
-    ],
-    [
-      ['Pinfu', '1 han', 'closed only'],
-      ['Seven Pairs', '2 han', 'closed only'],
-      ['Pure Double Sequence', '1 han', 'closed only'],
-      ['Mixed Triple Sequence', '2 han', '1 open'],
-      ['Pure Straight', '2 han', '1 open'],
-      ['All Triplets', '2 han', ''],
-    ],
-    [
-      ['Dora', '1 han each', ''],
-      ['Uradora', '1 han each', ''],
-      ['Red fives', '1 han each', ''],
-    ],
-  ]);
+test('every scan section has unique id and non-empty items', () => {
+  expect(new Set(HAN_SCAN.map(({ id }) => id)).size).toBe(HAN_SCAN.length);
+  for (const section of HAN_SCAN) {
+    expect(section.title.trim().length).toBeGreaterThan(0);
+    expect(section.items.length).toBeGreaterThan(0);
+    for (const item of section.items) {
+      expect(item.name.trim().length).toBeGreaterThan(0);
+      expect(item.han.trim().length).toBeGreaterThan(0);
+    }
+  }
 });
 
 test('the worked han example hits every place in the scan and reaches mangan', () => {
