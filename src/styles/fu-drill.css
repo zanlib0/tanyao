@@ -491,3 +491,155 @@
 .points-working {
   width: min(100%, 22rem);
 }
+
+/* From fu to points guide: algorithm, worked examples, mental-math tips and doubling stepper. */
+.fu-points__algorithm {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.5em;
+}
+
+.fu-points__shares,
+.fu-points__tips {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fu-points__tips {
+  gap: var(--space-3);
+}
+
+.fu-points__example {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: rgb(243 236 217 / 0.04);
+}
+
+.fu-points__example h3 {
+  color: var(--accent);
+}
+
+.fu-points__note {
+  color: var(--mist);
+}
+
+.doubling {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.doubling__numbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 15rem;
+}
+
+.doubling__numbers label {
+  display: grid;
+  line-height: 1.25;
+}
+
+.doubling__numbers select {
+  width: 100%;
+  padding: 0 var(--space-3);
+}
+
+.doubling__numbers option {
+  background: var(--cloth);
+}
+
+.doubling__numbers select:disabled {
+  border-style: dashed;
+  color: var(--mist);
+  opacity: 1;
+  cursor: default;
+}
+
+.doubling__choices,
+.doubling__choices > [role='group'] {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.doubling__choices > [role='group'] {
+  gap: var(--space-1);
+}
+
+.doubling__choices .button {
+  padding: 0 min(var(--space-3), (100cqw - 13.5rem) / 8);
+}
+
+.doubling [aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.doubling__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.doubling__controls .button {
+  padding: 0 var(--space-4);
+}
+
+.doubling__controls :nth-child(2) {
+  min-width: 6rem;
+}
+
+.doubling__controls [aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.doubling__progress {
+  margin-left: auto;
+  color: var(--mist);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.doubling__steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.doubling__steps li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--hairline);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: rgb(243 236 217 / 0.04);
+}
+
+.doubling__steps li[aria-current='step'] {
+  border-left-color: var(--accent);
+  background: rgb(243 236 217 / 0.09);
+}
+
+.doubling__step-name {
+  color: var(--mist);
+}
+
+.doubling__steps li[aria-current='step'] .doubling__step-name {
+  color: var(--accent);
+}
+
+.doubling__step-line {
+  display: block;
+}

@@ -18,7 +18,14 @@ const PAGES: readonly { path: string; runs: readonly (readonly [string, number])
   { path: 'scoring/han', runs: [['.basics > section', 3], ['.limits tbody tr', 5]] },
   { path: 'fu', runs: [['.fu-guide > section', 4], ['.fu-chart > li', 6], ['.fu-example > li', 4]] },
   { path: 'fu/hands', runs: [['.fu-guide > section', 4], ['.fu-chart > li', 6], ['.fu-example > li', 4]] },
-  { path: 'fu/points', runs: [['.fu-guide > section', 1], ['.fu-guide ol > li', 3], ['.limits tbody tr', 5]] },
+  {
+    path: 'fu/points',
+    runs: [
+      ['.fu-guide > section', 4],
+      ['.fu-points__algorithm > li', 3],
+      ['.limits tbody tr', 5],
+    ],
+  },
 ];
 
 const boxes = (page: Page, selector: string) =>
@@ -66,6 +73,7 @@ for (const [width, height] of SIZES) {
           const { left, right } = element.getBoundingClientRect();
           return (
             !element.closest('.visually-hidden') &&
+            !element.matches('option') &&
             (left < edges.left + parseFloat(paddingLeft) - 0.5 || right > edges.right - parseFloat(paddingRight) + 0.5)
           );
         });

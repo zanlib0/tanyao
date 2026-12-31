@@ -57,26 +57,44 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('the guide gives the method, who pays, the rounding and the limits, with no chart of fu and han', async ({ page }) => {
+test('the guide gives the method, worked examples, stepper, tips and limits, with no chart of fu and han', async ({
+  page,
+}) => {
   await page.goto('./');
   await button(page, 'From fu to points').click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['The method']);
-  await expect(page.getByRole('main').getByRole('listitem')).toHaveText([
-    'Start with the fu.',
-    'Then double it twice for free.',
-    'Then double it once per han. This is one share.',
-    'Dealer tsumo: everyone pays the winner 2 shares each.',
-    'Non-dealer tsumo: dealer pays the winner 2 shares, others pay the winner 1 share.',
-    'Dealer ron: discarder pays the winner 6 shares.',
-    'Non-dealer ron: discarder pays the winner 4 shares.',
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'The method',
+    'Worked examples',
+    'Step through a hand',
+    'Mental-math tips',
   ]);
+  await expect(page.locator('.fu-points__algorithm li')).toHaveText([
+    'Start with the fu.',
+    'Double it twice for free.',
+    'Double it once per han. This is one share.',
+  ]);
+  await expect(page.locator('.fu-points__shares li')).toHaveText([
+    'East tsumo: each opponent pays 2 shares.',
+    'Non-East tsumo: East pays 2 shares, the others 1 share each.',
+    'East ron: discarder pays 6 shares.',
+    'Non-East ron: discarder pays 4 shares.',
+  ]);
+  const main = page.getByRole('main');
   for (const text of [
-    'The dealer pays and is paid double.',
-    'Each payment is rounded up to the next 100, never the share.',
-    "If a share exceeds 2,000, that's a mangan",
+    'East pays and is paid double.',
+    'Round each payment up to the next 100, never the share.',
+    'If a share reaches 2,000, it is capped at 2,000: a mangan, meaning "full score."',
+    '30 fu, 4 han, non-East ron',
+    '1,920 is under 2,000, so it is not mangan.',
+    '40 fu, 4 han, non-East ron',
+    '2,560 reaches 2,000, so the share stops at 2,000 (mangan)',
+    '2 shares is one extra doubling, 4 shares is two.',
+    'Doubling fu equals adding 1 han.',
+    '60 fu, 2 han pays the same as 30 fu, 3 han',
   ]) {
-    await expect(page.getByRole('main')).toContainText(text);
+    await expect(main).toContainText(text);
   }
+  await expect(main).not.toContainText(/dealer|exceeds 2,000/i);
   // The only table is that of the limits, the same as in Counting han.
   await expect(page.getByRole('table')).toHaveCount(1);
   const limits = page.getByRole('table', { name: 'Limits' });
@@ -84,6 +102,147 @@ test('the guide gives the method, who pays, the rounding and the limits, with no
   await expect(limits.getByRole('row')).toHaveCount(6);
   await page.goto('./scoring/han');
   expect(await limits.innerHTML()).toBe(shown);
+});
+
+const stepper = (page: Page) => page.locator('.doubling');
+const pickNumber = (page: Page, name: string) => stepper(page).getByRole('combobox', { name, exact: true });
+const stepButton = (page: Page, name: string) => stepper(page).getByRole('button', { name, exact: true });
+const visibleSteps = (page: Page) =>
+  stepper(page)
+    .locator('.doubling__steps li')
+    .evaluateAll((all) =>
+      all.map((item) =>
+        [...item.children]
+          .map((child) => child.textContent.trim())
+          .join(' | '),
+      ),
+    );
+
+test('the doubling stepper opens at step 1 with nothing worked out, steps through, replays, and resets on input change', async ({
+  page,
+}) => {
+  await page.goto('./fu/points');
+  await stepButton(page, 'Next').scrollIntoViewIfNeeded();
+  const controlsY = (await stepButton(page, 'Next').boundingBox())!.y;
+
+  await expect(pickNumber(page, 'Fu')).toHaveValue('30');
+  await expect(pickNumber(page, 'Han')).toHaveValue('3');
+  await expect(stepper(page).locator('[aria-pressed="true"]')).toHaveText(['Tsumo', 'South']);
+  await expect(stepButton(page, 'Back')).toHaveAttribute('aria-disabled', 'true');
+  await expect(stepButton(page, 'Next')).toBeVisible();
+  await expect(stepButton(page, 'Replay')).toHaveCount(0);
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 5');
+  expect(await visibleSteps(page)).toEqual(['1. Start with the fu | 30']);
+  // Nothing from later steps is worked out or present yet.
+  await expect(stepper(page)).not.toContainText('960');
+  await expect(stepper(page)).not.toContainText('2,000');
+
+  const expected = [
+    '1. Start with the fu | 30',
+    '2. Double twice for free | 60, 120',
+    '3. Double once per han | 240, 480, 960. This is one share',
+    '4. Collect the shares | East pays 2 shares: 1,920 | Others pay 1 share each: 960',
+    '5. Round up to the next 100 | East pays 2,000 | Others pay 1,000 each',
+  ];
+
+  for (let at = 2; at <= 5; at++) {
+    await stepButton(page, 'Next').click();
+    await expect(stepper(page).locator('.doubling__progress')).toHaveText(`Step ${at} of 5`);
+    expect(await visibleSteps(page)).toEqual(expected.slice(0, at));
+    await expect(stepper(page).locator('.doubling__steps li[aria-current="step"]')).toContainText(
+      expected[at - 1]!.split(' | ')[0]!,
+    );
+    // The controls stay put while steps appear below them.
+    const nextOrReplay = at < 5 ? stepButton(page, 'Next') : stepButton(page, 'Replay');
+    expect((await nextOrReplay.boundingBox())!.y).toBeCloseTo(controlsY, 0);
+  }
+
+  await expect(stepButton(page, 'Replay')).toBeVisible();
+  await expect(stepButton(page, 'Next')).toHaveCount(0);
+
+  // Back works by keyboard and keeps focus even at step 1.
+  await stepButton(page, 'Back').focus();
+  await page.keyboard.press('Enter');
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 4 of 5');
+  await expect(stepButton(page, 'Next')).toBeVisible();
+
+  // Advance to the end, then Replay resets to step 1.
+  await stepButton(page, 'Next').press('Enter');
+  await stepButton(page, 'Replay').press('Enter');
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 5');
+  expect(await visibleSteps(page)).toEqual(expected.slice(0, 1));
+
+  // Changing any input resets to step 1.
+  await stepButton(page, 'Next').click();
+  await stepButton(page, 'Next').click();
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 3 of 5');
+  await stepButton(page, 'East').click();
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 5');
+  await stepButton(page, 'Next').click();
+  await stepButton(page, 'Ron').click();
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 5');
+  await stepButton(page, 'Next').click();
+  await pickNumber(page, 'Fu').selectOption('40');
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 5');
+  await stepButton(page, 'Next').click();
+  await pickNumber(page, 'Han').selectOption('4');
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 4');
+});
+
+test('the doubling stepper enforces valid fu/han combinations and disables fu at 5+ han', async ({ page }) => {
+  await page.goto('./fu/points');
+  const offered = (name: string) => pickNumber(page, name).locator('option').allInnerTexts();
+
+  expect(await offered('Fu')).toEqual(['20', '25', '30', '40', '50', '60', '70']);
+  await pickNumber(page, 'Fu').selectOption('20');
+  expect(await offered('Han')).toEqual(['2', '3', '4', '5', '6-7', '8-10', '11-12', '13+']);
+
+  // Switching to Ron makes 20 fu impossible, so fu adjusts to 30.
+  await stepButton(page, 'Ron').click();
+  await expect(pickNumber(page, 'Fu')).toHaveValue('30');
+  expect(await offered('Fu')).toEqual(['25', '30', '40', '50', '60', '70']);
+
+  // Picking 5+ han disables fu as "Any" and steps straight from the limit share to payouts.
+  await pickNumber(page, 'Han').selectOption({ label: '6-7' });
+  await expect(pickNumber(page, 'Fu')).toBeDisabled();
+  expect(await offered('Fu')).toEqual(['Any']);
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 1 of 2');
+  expect(await visibleSteps(page)).toEqual(['1. From 5 han, fu do not count | Haneman, 6 han: a share of 3,000']);
+
+  await stepButton(page, 'Next').click();
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 2 of 2');
+  expect(await visibleSteps(page)).toEqual([
+    '1. From 5 han, fu do not count | Haneman, 6 han: a share of 3,000',
+    '2. Collect the shares | East owes 2 shares, the others 1 each | Discarder pays all 4: 12,000',
+  ]);
+  await expect(stepButton(page, 'Replay')).toBeVisible();
+});
+
+test('the doubling stepper works with touch and with motion enabled across phone and desktop sizes', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ hasTouch: true });
+  const page = await context.newPage();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('./fu/points');
+
+  for (const [width, height] of [
+    [360, 740],
+    [640, 360],
+    [1280, 720],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow, `${width}x${height}`).toBe(0);
+  }
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await stepButton(page, 'Ron').tap();
+  await stepButton(page, 'Next').tap();
+  await expect(stepper(page).locator('.doubling__progress')).toHaveText('Step 2 of 5');
+  await context.close();
 });
 
 test('every missed question shows the payment and its steps, without a chart, and comes back', async ({ page }) => {

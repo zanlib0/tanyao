@@ -19,7 +19,7 @@ const EXAMPLE: FuPoints = { ...DEALER_EXAMPLE, seat: 'south', won: 'self-draw' }
 const WON = { 'self-draw': 'Tsumo', ron: 'Ron' } as const;
 
 /** One of the numbers of a win. With no `options` it plays no part. */
-function Pick({
+export function NumberPick({
   label,
   options,
   chosen,
@@ -55,7 +55,7 @@ function Pick({
   );
 }
 
-const hanName = (han: number) => (LIMITS.some((limit) => limit.han === han) ? hanRange(han) : String(han));
+export const hanName = (han: number) => (LIMITS.some((limit) => limit.han === han) ? hanRange(han) : String(han));
 
 /** A win in Riichi: its share, then who pays how many, counters apart. It opens on an example, not yet paid. */
 export function FuPaymentDiagram() {
@@ -72,9 +72,15 @@ export function FuPaymentDiagram() {
   return (
     <div className="fu-pay" ref={root}>
       <div className="fu-pay__numbers">
-        <Pick label="Fu" options={fuChoices(hand)} chosen={hand.fu} onPick={(fu) => change({ fu })} />
-        <Pick label="Han" options={hanChoices(hand)} chosen={hand.han} onPick={(han) => change({ han })} name={hanName} />
-        <Pick
+        <NumberPick label="Fu" options={fuChoices(hand)} chosen={hand.fu} onPick={(fu) => change({ fu })} />
+        <NumberPick
+          label="Han"
+          options={hanChoices(hand)}
+          chosen={hand.han}
+          onPick={(han) => change({ han })}
+          name={hanName}
+        />
+        <NumberPick
           label="Counters"
           options={COUNTER_CHOICES}
           chosen={counters}

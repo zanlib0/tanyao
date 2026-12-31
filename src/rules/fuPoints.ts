@@ -167,6 +167,12 @@ export const hanChoices = ({ fu, han, won }: Pick<FuPoints, 'fu' | 'han' | 'won'
 export const possibleHand = (hand: FuPoints): FuPoints =>
   hand.han >= LIMIT_HAN || canBe(hand.fu, hand.han, hand.won) ? hand : { ...hand, fu: 30 };
 
+/** Worked examples contrasting a near-mangan hand with one that reaches the cap. */
+export const POINTS_EXAMPLES: { readonly nearMangan: FuPoints; readonly manganCap: FuPoints } = {
+  nearMangan: { fu: 30, han: 4, seat: 'south', won: 'ron' },
+  manganCap: { fu: 40, han: 4, seat: 'south', won: 'ron' },
+};
+
 const SEATS = Object.keys(WIND_TILES) as Wind[];
 const OTHERS = SEATS.filter((seat) => seat !== ROUND_WIND);
 const EAST: readonly Wind[] = ['east'];

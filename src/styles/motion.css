@@ -265,7 +265,8 @@
 }
 
 /* A refusal slides in, so that the same words twice are seen to be new. */
-.message span:not(.visually-hidden) {
+.message span:not(.visually-hidden),
+.doubling__steps li[aria-current='step'] {
   animation: rise var(--motion-shift) var(--ease-settle);
 }
 

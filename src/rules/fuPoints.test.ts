@@ -1,11 +1,13 @@
 /** The payments are checked against the standard score tables, written out here by hand. */
 import { expect, test } from 'vitest';
+import { basePoints } from './fu';
 import {
   dealFuPoints,
   fewestHan,
   fuChoices,
   hanChoices,
   paidFor,
+  POINTS_EXAMPLES,
   possibleHand,
   shareMethod,
   type FuPoints,
@@ -324,4 +326,41 @@ test('a hand that cannot be won the other way has 30 fu instead', () => {
 test('a round follows from its seed', () => {
   expect(dealFuPoints(createRandom(7))).toEqual(dealFuPoints(createRandom(7)));
   expect(dealFuPoints(createRandom(7))).not.toEqual(dealFuPoints(createRandom(8)));
+});
+
+test('the worked examples contrast a near-mangan hand with one that reaches the cap', () => {
+  const { nearMangan, manganCap } = POINTS_EXAMPLES;
+  expect(basePoints(nearMangan.fu, nearMangan.han, 0)).toEqual({ points: 1920, limit: null });
+  expect(paidFor(nearMangan)).toEqual([{ payer: 'discarder', points: 7700 }]);
+  expect(told(nearMangan)).toEqual([
+    'Start with the fu: 30',
+    'Double twice for free: 60, 120',
+    'Double once per han: 240, 480, 960, 1,920. This is one share',
+    'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 7,680',
+    'Round up to the next 100: 7,700',
+  ]);
+
+  expect(basePoints(manganCap.fu, manganCap.han, 0)).toEqual({ points: 2000, limit: 'mangan' });
+  expect(paidFor(manganCap)).toEqual([{ payer: 'discarder', points: 8000 }]);
+  expect(told(manganCap)).toEqual([
+    'Start with the fu: 40',
+    'Double twice for free: 80, 160',
+    'Double once per han: 320, 640, 1,280, 2,560. A share stops at 2,000: a mangan',
+    'Collect the shares: East owes 2 shares, the others 1 each / Discarder pays all 4: 8,000',
+  ]);
+});
+
+test('mental-math shortcuts: doubling fu equals adding 1 han, and 5+ han starts at the limit share', () => {
+  for (const seat of SEATS) {
+    for (const won of WAYS) {
+      expect(paidFor({ fu: 60, han: 2, seat, won })).toEqual(paidFor({ fu: 30, han: 3, seat, won }));
+      expect(paidFor({ fu: 40, han: 2, seat, won })).toEqual(paidFor({ fu: 20, han: 3, seat, won }));
+    }
+  }
+  for (const han of [5, 6, 8, 11, 13]) {
+    const steps = shareMethod({ fu: 30, han, seat: 'south', won: 'self-draw' });
+    expect(steps).toHaveLength(2);
+    expect(steps[0]!.name).toBe('From 5 han, fu do not count');
+    expect(steps[1]!.name).toBe('Collect the shares');
+  }
 });
