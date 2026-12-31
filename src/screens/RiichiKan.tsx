@@ -1,6 +1,7 @@
 import { CalledGroup } from '../components/CalledGroup';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import { KanDiagram } from '../components/KanDiagram';
+import { TileRow } from '../components/TileRow';
 import {
   formatTiles,
   getLevel,
@@ -25,8 +26,8 @@ function AfterRiichi({ example }: { example: keyof typeof RIICHI_KAN_EXAMPLES })
   return (
     <>
       <HandRow notation={hand} />
-      <p className="basics__inline">
-        You wait for <Tiles notation={waits} />. You draw <Tiles notation={drawn} />.
+      <p>
+        You wait for <Tiles size="sm" inline notation={waits} />. You draw <Tiles size="sm" inline notation={drawn} />.
       </p>
     </>
   );
@@ -95,9 +96,9 @@ export function RiichiKan({ next, onLeave }: PageProps) {
         <CalledGroup {...ROB_KAN_EXAMPLE.group} from="across" added={ROB_KAN_EXAMPLE.added} />
         <p>You wait, with no other yaku:</p>
         <HandRow notation={ROB_KAN_EXAMPLE.hand} />
-        <p className="basics__waits">
+        <TileRow>
           Waits <Tiles notation={ROB_WAITS} />
-        </p>
+        </TileRow>
         <p>
           You can (and should) call ron. If you don't, it counts as a furiten.
         </p>
@@ -113,8 +114,8 @@ export function RiichiKan({ next, onLeave }: PageProps) {
         <p>Your waits don't change, so you can call kan.</p>
         <h3>You may not</h3>
         <AfterRiichi example="refused" />
-        <p className="basics__inline">
-          It would change your waits to <Tiles notation={RIICHI_KAN_EXAMPLES.refused.waitsAfter} />, so you cannot kan.
+        <p>
+          It would change your waits to <Tiles size="sm" inline notation={RIICHI_KAN_EXAMPLES.refused.waitsAfter} />, so you cannot kan.
         </p>
       </Section>
 

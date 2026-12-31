@@ -1,3 +1,4 @@
+import { Caption } from '../components/Caption';
 import { GuidePage, Section, Tiles } from '../components/GuidePage';
 import { YakuList } from '../components/YakuList';
 import { COMPLETE_HAND, BASIC_GROUPS, getLevel, SUITS, tileName, TURN } from '../rules';
@@ -33,7 +34,7 @@ export function Basics({ next, onLeave }: PageProps) {
               <Tiles notation={tiles} />
               <span>
                 {name}
-                <span className="basics__meaning">{meaning}</span>
+                <Caption>{meaning}</Caption>
               </span>
             </li>
           ))}

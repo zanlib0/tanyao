@@ -21,12 +21,21 @@
   color: var(--accent);
 }
 
-.basics :is(ul, ol) {
+.basics ul,
+.basics ol {
   display: grid;
-  gap: var(--space-3);
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding-left: 1.5em;
+}
+
+.basics ul {
+  gap: var(--space-1);
+  list-style: disc;
+}
+
+.basics ol {
+  gap: var(--space-2);
+  list-style: decimal;
 }
 
 .basics .group {
@@ -50,6 +59,18 @@
   color: var(--mist);
 }
 
+.basics .basics__suits,
+.basics .basics__groups,
+.basics .basics__turn,
+.basics .sticks,
+.basics .strategy-suji,
+.basics .credits,
+.basics .shape-guide {
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
 .basics__suits li,
 .basics__turn li,
 .basics__yaku li {
@@ -70,11 +91,6 @@
   justify-self: start;
 }
 
-.basics__meaning {
-  display: block;
-  color: var(--mist);
-}
-
 /* The whole hand in one row: eleven tiles and the gaps between its groups. */
 .basics .basics__hand {
   --tile-width: min(2.3rem, (var(--column) - 7px - 3 * var(--space-2)) / 11);
@@ -83,6 +99,8 @@
   justify-content: space-between;
   gap: var(--space-2);
   max-width: calc(var(--tile-width) * 11 + 7px + 3 * var(--space-4));
+  padding: 0;
+  list-style: none;
 }
 
 .basics__hand li {
@@ -131,30 +149,15 @@
   margin-top: 0;
 }
 
-/* A hand with a called group at its right. The sideways tile is wider than the others. */
-.hand-row--open {
-  --tile-width: min(2.3rem, (var(--column) - 12px - 4 * var(--space-1) - var(--space-3)) / 14.5);
-
-  gap: var(--space-1);
-}
-
-.hand-row--open > :last-child {
-  margin-left: var(--space-3);
-}
-
 .hand-row,
 .hand-row .group {
   align-items: flex-end;
 }
 
-.basics .basics__costs {
-  gap: var(--space-1);
-  padding-left: 1.5em;
-  list-style: disc;
-}
-
 .basics .basics__yaku {
   gap: var(--space-5);
+  padding: 0;
+  list-style: none;
 }
 
 .basics__open {
@@ -166,12 +169,6 @@
   color: var(--mist);
 }
 
-.basics .basics__steps {
-  gap: var(--space-2);
-  padding-left: 1.5em;
-  list-style: decimal;
-}
-
 .basics__discards {
   display: grid;
   gap: var(--space-1);
@@ -181,22 +178,6 @@
 /* The Riichi discard is wider, and no taller row is left under it. */
 .basics__discards .group {
   align-items: flex-end;
-}
-
-.basics__waits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* A sentence with small tiles in it. */
-.basics__inline {
-  --tile-width: 1.6rem;
-}
-
-.basics__inline .group {
-  vertical-align: middle;
 }
 
 /* The face-up indicator on the tile under it, which shows below. */
@@ -239,17 +220,6 @@
 
 .sticks__green {
   fill: var(--cloth-lit);
-}
-
-.basics .basics__dragons {
-  display: flex;
-  gap: var(--space-5);
-}
-
-.basics__dragons li {
-  display: grid;
-  gap: var(--space-1);
-  justify-items: center;
 }
 
 /* The wall from above. Its words are sized with the picture, about true at 360px. */
@@ -383,6 +353,8 @@
   gap: var(--space-2);
   justify-content: center;
   align-items: center;
+  padding: 0;
+  list-style: none;
 }
 
 .seats li {
@@ -418,6 +390,8 @@
 .basics .wind-examples {
   grid-template-columns: repeat(2, max-content);
   gap: var(--space-4) var(--space-5);
+  padding: 0;
+  list-style: none;
 }
 
 .wind-examples {
@@ -479,6 +453,8 @@
 .basics .dead-wall ol {
   display: flex;
   gap: var(--space-1);
+  padding: 0;
+  list-style: none;
 }
 
 .dead-wall li,
@@ -541,17 +517,10 @@
 
 /* Two discards from one hand, each a sentence with small tiles in it. */
 .basics .efficiency-choices {
-  --tile-width: 1.6rem;
-
   display: grid;
   gap: var(--space-3);
   padding: 0;
   list-style: none;
-}
-
-.efficiency-choices .group {
-  margin-inline: 0.15rem;
-  vertical-align: middle;
 }
 
 /* The sources: each link a comfortable press, with what it is for below. */
@@ -732,14 +701,7 @@
 
 /* As tall as its longest words, so nothing below moves. */
 .furiten-answer {
-  --tile-width: 1.25rem;
-
   min-height: 5.25rem;
-}
-
-.furiten-answer .group {
-  margin-inline: 0.15rem;
-  vertical-align: middle;
 }
 
 /* Two rows of three, one of them sideways. */
@@ -917,6 +879,8 @@
 /* Counting han: four-place scan cards and the worked scan rows. */
 .basics .han-scan {
   gap: var(--space-3);
+  padding: 0;
+  list-style: none;
 }
 
 .han-scan__place {
@@ -934,6 +898,8 @@
 
 .basics .han-scan__items {
   gap: var(--space-2);
+  padding: 0;
+  list-style: none;
 }
 
 .han-scan__items li {
@@ -976,6 +942,8 @@
 
 .basics .han-example {
   gap: var(--space-2);
+  padding: 0;
+  list-style: none;
 }
 
 .han-example li {

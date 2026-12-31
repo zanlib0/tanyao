@@ -318,7 +318,7 @@ export function WallDiagram() {
           Roll again
         </button>
       </div>
-      <ol className="basics__steps wall-diagram__steps">
+      <ol className="wall-diagram__steps">
         {[
           `East rolls two dice for a total of ${roll}.`,
           `Count ${roll} sides to the right starting with East as 1. The starting point is ${SEAT_NAMES[side!]}.`,

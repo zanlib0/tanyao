@@ -69,7 +69,7 @@ export function StepDiagram({
           {more ? 'Next' : 'Replay'}
         </button>,
       )}
-      <ol className="basics__steps call-diagram__steps">
+      <ol className="call-diagram__steps">
         {steps.map((text, at) => (
           <li key={at} data-ahead={at > step || undefined} aria-current={at === step ? 'step' : undefined}>
             {text}

@@ -55,9 +55,9 @@ export function CountingHan({ next, onLeave }: PageProps) {
 
       <Section title="Worked scan">
         <GroupedHand win={EXAMPLE} label="Example hand" still />
-        <p className="basics__inline">
+        <p>
           You declared riichi and won by tsumo on the 8 of bamboo, after the first turn (no Ippatsu). The dora
-          indicator is <Tiles notation={HAN_EXAMPLE.doraIndicator} />, with no uradora.
+          indicator is <Tiles size="sm" inline notation={HAN_EXAMPLE.doraIndicator} />, with no uradora.
         </p>
         <ol className="han-example" aria-label="Worked scan steps">
           {EXAMPLE.steps.map(({ place, title, detail, han }, index) => (

@@ -1,5 +1,7 @@
-import { CalledGroup } from '../components/CalledGroup';
+import { Caption } from '../components/Caption';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
+import { TileArrow } from '../components/TileArrow';
+import { TileList, TileRow as LabelledTileRow } from '../components/TileRow';
 import {
   BETTER_BLOCK_EXAMPLE,
   CALL_ADVICE_EXAMPLES,
@@ -20,7 +22,6 @@ import {
   SUJI_TRAP_EXAMPLE,
   THEIR_DISCARDS,
   TWO_PAIRS_SHAPE,
-  type TileKind,
   usefulCount,
   usefulKinds,
 } from '../rules';
@@ -65,23 +66,11 @@ function Leads({
   to: string | readonly string[];
 }) {
   return (
-    <span className="basics__waits">
+    <LabelledTileRow as="span">
       {typeof from === 'string' ? <Tiles notation={from} /> : <TileRow groups={from} />}
-      <span className="dora-pair__next" role="img" aria-label={meaning} />
+      <TileArrow label={meaning} />
       {typeof to === 'string' ? <Tiles notation={to} /> : <TileRow groups={to} />}
-    </span>
-  );
-}
-
-/** A hand after a pon: what is left, and the called group. */
-function AfterPon({ concealed, called, own }: { concealed: string; called: TileKind; own: string }) {
-  return (
-    <span className="hand-row hand-row--open">
-      {concealed.split(' ').map((group) => (
-        <Tiles key={group} notation={group} />
-      ))}
-      <CalledGroup called={called} own={own} from="across" />
-    </span>
+    </LabelledTileRow>
   );
 }
 
@@ -114,17 +103,17 @@ export function Strategy({ next, onLeave }: PageProps) {
           4-6 gap block turns it into 4-6-7: now both 5 and 8 finish it, and dropping the 4 leaves a 6-7
           two-sided shape.
         </p>
-        <span className="basics__waits">
+        <LabelledTileRow as="span">
           <Tiles notation={BETTER_BLOCK_EXAMPLE.before} />
-          <span className="dora-pair__next" role="img" aria-label="becomes" />
+          <TileArrow label="becomes" />
           <Tiles notation={BETTER_BLOCK_EXAMPLE.after} />
-          <span className="dora-pair__next" role="img" aria-label="upgraded to" />
+          <TileArrow label="upgraded to" />
           <Tiles notation={BETTER_BLOCK_EXAMPLE.upgraded} />
-        </span>
+        </LabelledTileRow>
 
         <h3>Shapes to keep</h3>
         <p>Single-block sequence shapes, best first, with what finishes each:</p>
-        <ol className="basics__steps">
+        <ol>
           {SHAPE_ORDER.map(({ name, shape, waits, why }) => (
             <li key={name}>
               <span className="strategy-item">
@@ -142,7 +131,7 @@ export function Strategy({ next, onLeave }: PageProps) {
           A <strong>loose tile</strong> does not belong to any block yet. When you have room, keep tiles that
           connect with the most draws (best first):
         </p>
-        <ol className="basics__steps">
+        <ol>
           {LOOSE_TILES.map((kind, at) => (
             <li key={kind}>
               <span className="strategy-item">
@@ -191,9 +180,9 @@ export function Strategy({ next, onLeave }: PageProps) {
           adds 1 han, opens the door to Ippatsu and uradora, and turns a modest hand into a real payout.
         </p>
         <HandRow notation={DECLARE_EXAMPLE} />
-        <p className="basics__waits">
+        <LabelledTileRow>
           Waits <TileRow groups={DECLARE_WAITS} />
-        </p>
+        </LabelledTileRow>
         <p>
           This hand already scores All Simples and Pinfu (2 han) even without riichi, so you have a real choice.
           Declaring riichi boosts its value, but it also locks your hand and warns the other players to defend.
@@ -217,10 +206,10 @@ export function Strategy({ next, onLeave }: PageProps) {
           your open hand will score first. Do not open a hand that stays slow and cheap.
         </p>
         <h3>Call</h3>
-        <AfterPon {...CALL_ADVICE_EXAMPLES.fast} />
+        <HandRow notation={CALL_ADVICE_EXAMPLES.fast.concealed} calls={[CALL_ADVICE_EXAMPLES.fast]} />
         <p>This pon puts you straight into a two-sided ready hand with a Dragon Triplet yaku.</p>
         <h3>Do not call</h3>
-        <AfterPon {...CALL_ADVICE_EXAMPLES.slow} />
+        <HandRow notation={CALL_ADVICE_EXAMPLES.slow.concealed} calls={[CALL_ADVICE_EXAMPLES.slow]} />
         <p>Still far from ready, worth only 1 han, and three tiles shorter if you need to defend.</p>
       </Section>
 
@@ -275,17 +264,17 @@ export function Strategy({ next, onLeave }: PageProps) {
           Count your hand, all discards, called groups and dora indicators. If all four copies of a number are
           visible, nobody else holds one, forming a <strong>wall</strong> that blocks sequences past it:
         </p>
-        <ul className="basics__costs">
+        <ul>
           <li>All four 2s or 8s block 1-2-3 or 7-8-9, making 1 or 9 safer.</li>
           <li>All four 3s or 7s block every sequence using 1-2 or 8-9, making both outer numbers safer.</li>
         </ul>
-        <ul>
+        <TileList>
           {FOUR_SEEN_EXAMPLES.map(({ seen, safer }) => (
             <li key={seen}>
               <Leads from={formatTiles([seen, seen, seen, seen])} meaning="makes safer" to={safer} />
             </li>
           ))}
-        </ul>
+        </TileList>
         <p>
           Like suji, walls do not guarantee safety: an opponent can still be waiting on a pair or a single tile.
         </p>
@@ -298,25 +287,25 @@ export function Strategy({ next, onLeave }: PageProps) {
         </p>
         <h3>Push</h3>
         <HandRow notation={PUSH_EXAMPLE} />
-        <p className="basics__waits">
+        <LabelledTileRow>
           Waits <TileRow groups={PUSH_WAITS} />
-        </p>
+        </LabelledTileRow>
         <p>Ready on a two-sided wait with Half Flush and a Dragon Triplet: a mangan hand worth fighting for.</p>
         <h3>Fold</h3>
         <div className="strategy-item">
-          <span className="basics__meaning">Their discards</span>
+          <Caption>Their discards</Caption>
           <span className="basics__discards">
             <Tiles notation={THEIR_DISCARDS.tiles} sideways={THEIR_DISCARDS.riichi} />
           </span>
         </div>
         <div className="strategy-item">
-          <span className="basics__meaning">Your hand</span>
+          <Caption>Your hand</Caption>
           <HandRow notation={FOLD_EXAMPLE} />
         </div>
         <p>Far from ready and low in value. Fold with the tiles already in their discards:</p>
-        <p className="basics__waits">
+        <LabelledTileRow>
           <TileRow groups={SAFE_IN_HAND} />
-        </p>
+        </LabelledTileRow>
       </Section>
 
       <Section title="Going further">

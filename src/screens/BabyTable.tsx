@@ -2,6 +2,7 @@ import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
 import { WhoPays } from '../components/HanTable';
 import { PaymentDiagram } from '../components/PaymentDiagram';
 import { PointSticks } from '../components/PointSticks';
+import { TileRow } from '../components/TileRow';
 import {
   DISCARD_ROW,
   DISCARDS_EXAMPLE,
@@ -41,7 +42,7 @@ export function BabyTable({ next, onLeave }: PageProps) {
       <p>Below is all the information you need to play baby mahjong with a real set and four players. In the app's hand builder you play alone, so there are a few differences.</p>
 
       <Section title="Setting up the game">
-        <ol className="basics__steps">
+        <ol>
           <li>
             Use only the three suits: 1-9 of dots, bamboo, and characters, for a total of 108 tiles. Leave everything else in the box.
           </li>
@@ -77,12 +78,12 @@ export function BabyTable({ next, onLeave }: PageProps) {
       <Section title="Riichi">
         <p>When you are one tile from winning (ready), you may make a bet that you'll complete the hand before anyone else. This bet is called "riichi" (in English also sometimes "reach"), and is a feature unique to Japanese mahjong.</p>
         <HandRow notation={READY_EXAMPLE} />
-        <p className="basics__waits">
+        <TileRow>
           This hand wins with <Tiles notation={formatTiles(readyExampleWaits())} />
-        </p>
+        </TileRow>
 
         <p>When your hand is ready, to declare riichi:</p>
-        <ol className="basics__steps">
+        <ol>
           <li>Say "riichi."</li>
           <li>Put down a {RIICHI_STICK.toLocaleString('en')}-point stick.</li>
           <li>Turn your next discard sideways.</li>

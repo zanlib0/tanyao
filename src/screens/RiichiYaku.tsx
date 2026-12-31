@@ -1,5 +1,6 @@
 import { Link } from 'wouter';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
+import { TileRow } from '../components/TileRow';
 import { YakuList } from '../components/YakuList';
 import {
   addedYaku,
@@ -50,16 +51,16 @@ export function RiichiYaku({ next, onLeave }: PageProps) {
 
       <Section title="Pinfu in detail">
         <p>Pinfu is a common yaku defined as a closed hand that has no extra fu points from its composition. This is described in detail on the <Link href="/fu">Counting fu</Link> page, however if you don't want to learn hand scoring just yet, you can memorise the conditions. To score a Pinfu, a hand needs the following:</p>
-        <ul className="basics__costs">
+        <ul>
           <li>A <strong>closed hand</strong>.</li>
           <li><strong>All sequences</strong>. No triplets or kans.</li>
           <li>A <strong>worthless pair</strong>. Valued pairs are dragons, seat wind, and prevalent wind. Other pairs are worthless.</li>
           <li>A <strong>two-sided wait</strong>: the last tile finishes a sequence from a two-sided shape.</li>
         </ul>
         <HandRow notation={PINFU_EXAMPLE} />
-        <p className="basics__waits">
+        <TileRow>
           Pinfu on either <Tiles notation={PINFU_WAITS} />
-        </p>
+        </TileRow>
         <p>Waiting on a gap, an edge or the pair is not Pinfu.</p>
         <p>Tsumo or ron both count.</p>
       </Section>

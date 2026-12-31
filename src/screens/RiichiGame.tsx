@@ -78,7 +78,7 @@ export function RiichiGame({ next, onLeave }: PageProps) {
           </tbody>
         </table>
         <p>When the deal passes, the player on East's right is the new East, and every seat wind moves:</p>
-        <ul className="basics__costs">
+        <ul>
           {SEATS.map((seat) => (
             <li key={seat}>
               {SEAT_NAMES[seat]} becomes {SEAT_NAMES[windAfterPass(seat)]}

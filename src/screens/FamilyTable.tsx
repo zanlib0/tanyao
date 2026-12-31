@@ -1,5 +1,6 @@
 import { FuritenDiagram } from '../components/FuritenDiagram';
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
+import { TileRow } from '../components/TileRow';
 import { CLOSED_KAN_EXAMPLE } from '../rules';
 import type { PageProps } from './chapters';
 
@@ -15,7 +16,7 @@ export function FamilyTable({ next, onLeave }: PageProps) {
           <strong>Furiten</strong> is a rule that enables defensive play. If a player has let a tile go, that tile is <strong>safe</strong> from them for as long as their hand cannot have changed: if they are waiting on it, they are in furiten and cannot call ron.
         </p>
         <p>A player can let a tile go in three ways:</p>
-        <ul className="basics__costs">
+        <ul>
           <li>They discarded it: it is safe for the whole hand.</li>
           <li>They did not call ron when someone else discarded it: it is safe until their next draw, since their hand may change then.</li>
           <li>They did not call ron on it after riichi: it is safe for the rest of the hand, since their hand is locked.</li>
@@ -38,9 +39,9 @@ export function FamilyTable({ next, onLeave }: PageProps) {
         <HandRow notation={CLOSED_KAN_EXAMPLE.before} />
         <p>If you call a <strong>kan</strong>, set the four to the right of your hand, the two middle ones face down.</p>
         <HandRow notation={CLOSED_KAN_EXAMPLE.before} kans />
-        <p className="basics__waits">
+        <TileRow>
           Then draw a replacement tile <Tiles notation={CLOSED_KAN_EXAMPLE.replacement} />.
-        </p>
+        </TileRow>
         <p>Carry on with your turn: discard, call kan again if you have another four of a kind, or tsumo if you drew a winning tile.</p>
         <p>
           A kan always counts as one triplet. Your hand stays <strong>closed</strong>, so you can still declare

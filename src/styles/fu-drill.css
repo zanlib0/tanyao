@@ -509,7 +509,8 @@
 }
 
 /* Fu and han to points: the steps, the hand being asked, and how it is paid. */
-.share-steps {
+.share-steps,
+.basics .share-steps {
   display: grid;
   gap: var(--space-2);
   margin: 0;

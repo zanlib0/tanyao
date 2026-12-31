@@ -1,4 +1,6 @@
 import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
+import { TileArrow } from '../components/TileArrow';
+import { TileRow } from '../components/TileRow';
 import {
   DISCARD_CHOICE_EXAMPLE,
   EFFICIENCY_EXAMPLES,
@@ -29,9 +31,9 @@ export function Efficiency({ next, onLeave }: PageProps) {
           would complete it are its <strong>waits</strong>.
         </p>
         <HandRow notation={READY_EXAMPLE} />
-        <p className="basics__waits">
+        <TileRow>
           Waits <Tiles notation={formatTiles(readyExampleWaits())} />
-        </p>
+        </TileRow>
         <p>You can only win from a ready hand, so get there as quickly as you can. Once you are ready your own draw can win (tsumo), as well as anyone else's discard (ron). That is three more players who can give you a wait.</p>
       </Section>
 
@@ -42,9 +44,9 @@ export function Efficiency({ next, onLeave }: PageProps) {
           Tiles that bring a hand closer are <strong>useful</strong>. Draw any of these, discard the loose tile, and
           you are ready:
         </p>
-        <p className="basics__waits">
+        <TileRow>
           <Tiles notation={formatTiles(usefulKinds(handOf(ONE_AWAY_EXAMPLE), baby))} />
-        </p>
+        </TileRow>
       </Section>
 
       <Section title="Choosing a discard">
@@ -54,8 +56,8 @@ export function Efficiency({ next, onLeave }: PageProps) {
         <ul className="efficiency-choices">
           {DISCARD_CHOICE_EXAMPLE.choices.map(({ discard, rest }) => (
             <li key={discard}>
-              Discarding <Tiles notation={discard} /> leads to{' '}
-              <Tiles notation={formatTiles(usefulKinds(handOf(rest), baby))} /> as waits (
+              Discarding <Tiles size="sm" inline notation={discard} /> leads to{' '}
+              <Tiles size="sm" inline notation={formatTiles(usefulKinds(handOf(rest), baby))} /> as waits (
               {usefulCount(handOf(rest), baby)} tiles).
             </li>
           ))}
@@ -73,7 +75,7 @@ export function Efficiency({ next, onLeave }: PageProps) {
                 <span>{name}</span>
                 <span className="shape-guide__row">
                   <Tiles notation={shape} />
-                  <span className="dora-pair__next" role="img" aria-label="finished by" />
+                  <TileArrow label="finished by" />
                   <Tiles notation={formatTiles(useful)} />
                   <span>up to {upTo} tiles</span>
                 </span>

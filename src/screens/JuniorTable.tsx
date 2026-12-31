@@ -1,7 +1,7 @@
 import { CallDiagram } from '../components/CallDiagram';
-import { CalledGroup } from '../components/CalledGroup';
 import { DrawTable } from '../components/DrawTable';
-import { GuidePage, HandRow, Section, Tiles } from '../components/GuidePage';
+import { GuidePage, HandRow, Section, type OpenCall } from '../components/GuidePage';
+import { TileCaptionList } from '../components/TileCaptionList';
 import {
   COPIES_PER_KIND,
   DRILL_SETS,
@@ -17,17 +17,10 @@ import type { PageProps } from './chapters';
 const junior = getLevel('junior');
 const DRAGONS = DRILL_SETS.dragons.tiles;
 
-/** The open hand of the examples, with one of its called groups. */
-function OpenHand({ group }: { group: string }) {
+/** The called group of an open-hand example. */
+function openCall(group: string): OpenCall {
   const [called, ...own] = parseTiles(group);
-  return (
-    <span className="hand-row hand-row--open">
-      {OPEN_HAND_EXAMPLES.concealed.split(' ').map((tiles) => (
-        <Tiles key={tiles} notation={tiles} />
-      ))}
-      <CalledGroup called={called!} own={formatTiles(own)} from="across" />
-    </span>
-  );
+  return { called: called!, own: formatTiles(own), from: 'across' };
 }
 
 /** What a table playing Baby changes to play Junior. */
@@ -38,14 +31,7 @@ export function JuniorTable({ next, onLeave }: PageProps) {
       <p>The app has no calls and no draw payments, so learn those here.</p>
 
       <Section title="Add the dragons">
-        <ul className="basics__dragons">
-          {DRAGONS.map(({ kind, meaning }) => (
-            <li key={kind}>
-              <Tiles notation={kind} />
-              <span>{meaning}</span>
-            </li>
-          ))}
-        </ul>
+        <TileCaptionList items={DRAGONS.map(({ kind, meaning }) => ({ kind, caption: meaning }))} />
         <p>
           Play with {junior.kinds.length * COPIES_PER_KIND} tiles: the three suits and the dragons, four of
           each.
@@ -99,7 +85,7 @@ export function JuniorTable({ next, onLeave }: PageProps) {
           Calling chii or pon makes your hand <strong>open</strong> until the end of the hand.
         </p>
         <p>A player with an open hand:</p>
-        <ul className="basics__costs">
+        <ul>
           <li>Cannot call riichi.</li>
           <li>Cannot get the Seven Pairs yaku.</li>
           <li>Cannot get the Fully Concealed Hand yaku.</li>
@@ -107,10 +93,10 @@ export function JuniorTable({ next, onLeave }: PageProps) {
         </ul>
         <p>An open hand still needs at least one yaku to win.</p>
         <h3>No yaku</h3>
-        <OpenHand group={OPEN_HAND_EXAMPLES.none} />
+        <HandRow notation={OPEN_HAND_EXAMPLES.concealed} calls={[openCall(OPEN_HAND_EXAMPLES.none)]} />
         <p>Complete, but it cannot win, by tsumo or ron: the 9s rule out All Simples.</p>
         <h3>All Simples</h3>
-        <OpenHand group={OPEN_HAND_EXAMPLES.simple} />
+        <HandRow notation={OPEN_HAND_EXAMPLES.concealed} calls={[openCall(OPEN_HAND_EXAMPLES.simple)]} />
         <p>With 2s instead of 9s it wins, for 1 han.</p>
       </Section>
 

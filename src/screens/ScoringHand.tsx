@@ -24,7 +24,7 @@ export function ScoringHand({ next, onLeave }: PageProps) {
 
       <Section title="The three steps">
         <p>Scoring any winning hand takes three steps:</p>
-        <ol className="basics__steps">
+        <ol>
           <li>
             <strong>Count han</strong> (yaku and dora): from {LIMIT_HAN} han, skip fu and use the limits table.
           </li>

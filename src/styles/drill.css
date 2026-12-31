@@ -34,6 +34,8 @@
 
 .basics .drill__tiles {
   gap: var(--space-4);
+  padding: 0;
+  list-style: none;
 }
 
 .drill__tiles li {

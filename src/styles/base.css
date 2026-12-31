@@ -173,21 +173,6 @@ p {
   display: inline-flex;
 }
 
-/* An indicator pointing at the dora it names. */
-.dora-pair {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.dora-pair__next {
-  width: 0.5rem;
-  height: 0.5rem;
-  border: solid var(--accent);
-  border-width: 2px 2px 0 0;
-  transform: rotate(45deg);
-}
-
 /* Shared data-table styling. */
 :is(.yaku, .points, .fu-checklist) :is(th, td) {
   padding: var(--space-1) 0;

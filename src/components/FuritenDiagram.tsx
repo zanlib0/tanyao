@@ -78,7 +78,7 @@ function PossibleHand({ answer }: { answer?: FuritenAnswer }) {
 function Answer({ waits, yaku, furiten }: FuritenAnswer) {
   const hand = (
     <>
-      If they had this hand, waiting on <Tiles notation={formatTiles(waits)} />
+      If they had this hand, waiting on <Tiles size="xs" inline notation={formatTiles(waits)} />
     </>
   );
   if (!furiten) {
@@ -90,7 +90,7 @@ function Answer({ waits, yaku, furiten }: FuritenAnswer) {
     );
   }
   const { how, tile, from } = furiten;
-  const it = <Tiles notation={tile.kind} />;
+  const it = <Tiles size="xs" inline notation={tile.kind} />;
   return (
     <>
       <strong>{SAFE[how]}</strong> {hand}, they would be in furiten: they{' '}

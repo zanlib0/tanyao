@@ -1,5 +1,7 @@
+import { Caption } from '../components/Caption';
 import { DoraOrder } from '../components/DoraOrder';
 import { GuidePage, Section, Tiles } from '../components/GuidePage';
+import { TileCaptionList } from '../components/TileCaptionList';
 import { SEAT_NAMES, TurnArrow } from '../components/Wall';
 import { WallDiagram } from '../components/WallDiagram';
 import {
@@ -32,14 +34,7 @@ export function RiichiTable({ next, onLeave }: PageProps) {
       <p>The app builds no wall.</p>
 
       <Section title="Winds">
-        <ul className="basics__dragons">
-          {WINDS.map(({ kind, meaning }) => (
-            <li key={kind}>
-              <Tiles notation={kind} />
-              <span>{meaning}</span>
-            </li>
-          ))}
-        </ul>
+        <TileCaptionList items={WINDS.map(({ kind, meaning }) => ({ kind, caption: meaning }))} />
         <p>
           Play with {TILES} tiles: add the winds, four of each. Like dragons, they don't make up sequences, only triplets or pairs.
         </p>
@@ -69,7 +64,7 @@ export function RiichiTable({ next, onLeave }: PageProps) {
                   <Tiles notation={formatTiles([wind, wind, wind])} />
                   <span>
                     You are {SEAT_NAMES[seat]}
-                    <span className="basics__meaning">{han === 0 ? 'No yaku' : `${han} han`}</span>
+                    <Caption>{han === 0 ? 'No yaku' : `${han} han`}</Caption>
                   </span>
                 </li>
               );

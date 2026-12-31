@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import type { TileKind } from '../rules';
 import { Tile } from '../tiles/Tile';
+import styles from './DoraPair.module.css';
+import { TileArrow } from './TileArrow';
 
 /** An indicator, given as children, and the dora it points to. */
 export function DoraPair({
@@ -11,9 +13,9 @@ export function DoraPair({
   children: ReactNode;
 }) {
   return (
-    <span className="dora-pair">
+    <span className={styles.pair}>
       {children}
-      <span className="dora-pair__next" role="img" aria-label="means" />
+      <TileArrow label="means" />
       <Tile kind={dora} />
     </span>
   );
