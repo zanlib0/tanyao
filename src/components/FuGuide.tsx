@@ -4,20 +4,20 @@ import { PayRules } from './PayRules';
 /** What adds fu, in the order the result lists it. */
 const LINES: readonly (readonly [what: string, fu: string])[] = [
   ['Base', '20'],
-  ['Self-draw', '2'],
-  ['Closed Ron', '10'],
+  ['Tsumo', '2'],
+  ['Closed ron', '10'],
   ['Triplet, 2 to 8', '4'],
   ['Triplet, 1, 9 or honour', '8'],
-  ['Triplet, open or completed by Ron', 'half'],
+  ['Triplet, open or completed by ron', 'half'],
   ['Closed Kan, 2 to 8', '16'],
   ['Closed Kan, 1, 9 or honour', '32'],
   ['Open or added Kan', 'half'],
   ['Dragon, seat or prevalent pair', '2'],
   ['Seat and prevalent pair', '4'],
-  ['Closed, edge or single wait', '2'],
-  ['Pinfu self-draw, in all', '20'],
-  ['Pinfu by Ron, in all', '30'],
-  ['Open Ron with only the base, in all', '30'],
+  ['Gap, edge or single wait', '2'],
+  ['Pinfu tsumo, in all', '20'],
+  ['Pinfu ron, in all', '30'],
+  ['Open ron with only the base, in all', '30'],
   ['Seven Pairs, in all', '25'],
 ];
 
@@ -37,7 +37,7 @@ export function FuGuide() {
             ))}
           </tbody>
         </table>
-        <p>Round up to the next 10, except Seven Pairs.</p>
+        <p>Round up to the next 10, except Seven Pairs. Only Pinfu tsumo can be 20; every other standard hand is at least 30.</p>
       </section>
       <section>
         <h3>Points</h3>

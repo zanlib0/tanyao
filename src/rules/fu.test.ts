@@ -32,8 +32,7 @@ const THIRTY = '234m567m345p666s88p';
 describe('the cases the requirements name', () => {
   test('Pinfu drawn yourself is a flat 20 fu', () => {
     const result = score('234m567m345p789s22p', '2m');
-    expect(result.fu).toMatchObject({ sum: 20, total: 20 });
-    expect(result.fu!.lines).toHaveLength(1);
+    expect(result.fu).toMatchObject({ sum: 20, total: 20, lines: [{ fu: 20, reason: 'Pinfu tsumo' }] });
     expect(result.payment).toEqual({ fromEast: 700, each: 400, total: 1500 });
   });
 
@@ -95,7 +94,7 @@ describe('waits, judged from the group the winning tile completes', () => {
   // A dragon pair keeps Pinfu out of it.
   test.each<[string, string, TileKind, number]>([
     ['two-sided', '234m567m345p789s55z', '2m', 0],
-    ['closed', '234m567m345p789s55z', '3m', 2],
+    ['gap', '234m567m345p789s55z', '3m', 2],
     ['edge, a 3 onto 1-2', '123m567m345p789s55z', '3m', 2],
     ['edge, a 7 onto 8-9', '789m234m345p678s55z', '7m', 2],
     ['two-sided, a 1 onto 2-3', '123m567m345p789s55z', '1m', 0],
@@ -108,10 +107,14 @@ describe('waits, judged from the group the winning tile completes', () => {
   test('a triplet finished by the winning tile adds no wait fu', () => {
     expect(lines('234m567m345p666s55z', '6s')).toEqual([
       [20, 'Base'],
-      [2, 'Self-draw'],
+      [2, 'Tsumo'],
       [4, 'Concealed triplet of 6s'],
       [2, 'Dragon pair'],
     ]);
+  });
+
+  test('a gap wait is labelled Gap wait', () => {
+    expect(lines('234m567m345p789s55z', '3m')).toContainEqual([2, 'Gap wait']);
   });
 
   test('a triplet of honours is 8 fu', () => {

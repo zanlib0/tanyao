@@ -639,7 +639,7 @@ test.describe('fu in Riichi', () => {
     const fu = page.getByRole('table', { name: 'Fu' });
     // 20 + 2 for self-draw + 8 for the 9s + 2 for the seat wind pair = 32.
     await expect(fu.getByRole('row', { name: /^Base 20 fu$/ })).toBeVisible();
-    await expect(fu.getByRole('row', { name: /^Self-draw 2 fu$/ })).toBeVisible();
+    await expect(fu.getByRole('row', { name: /^Tsumo 2 fu$/ })).toBeVisible();
     await expect(fu.getByRole('row', { name: /^Concealed triplet of 9s 8 fu$/ })).toBeVisible();
     await expect(fu.getByRole('row', { name: /^Seat wind pair 2 fu$/ })).toBeVisible();
     await expect(fu.getByRole('row', { name: /^32, rounded up 40 fu$/ })).toBeVisible();

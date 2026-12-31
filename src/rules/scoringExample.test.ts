@@ -27,10 +27,10 @@ test('its yaku and han', () => {
 test('its fu, item by item, rounded up', () => {
   expect(score.fu!.lines.map(({ reason, fu }) => [reason, fu])).toEqual([
     ['Base', 20],
-    ['Self-draw', 2],
+    ['Tsumo', 2],
     ['Concealed triplet of Red dragons', 8],
     ['Seat wind pair', 2],
-    ['Closed wait', 2],
+    ['Gap wait', 2],
   ]);
   expect([score.fu!.sum, score.fu!.total]).toEqual([34, 40]);
 });

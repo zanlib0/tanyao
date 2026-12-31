@@ -78,9 +78,13 @@ for (const [width, height] of SIZES) {
           );
         });
         const broken = [...document.querySelectorAll('main .group')].filter(
-          // The winning tile of a hand in its groups stands proud.
+          // The winning tile of a hand in its groups stands proud; sideways tiles sit level at the bottom.
           (group) =>
-            new Set([...group.querySelectorAll('.tile:not(.reveal .tile--winning)')].map((tile) => tile.getBoundingClientRect().top)).size > 1,
+            new Set(
+              [...group.querySelectorAll('.tile:not(.reveal .tile--winning)')].map((tile) =>
+                Math.round(tile.getBoundingClientRect().bottom),
+              ),
+            ).size > 1,
         );
         return {
           scrolls: document.documentElement.scrollWidth > inner,

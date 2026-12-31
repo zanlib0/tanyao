@@ -25,10 +25,10 @@ test('says it is optional, and works one hand through to who pays what', async (
   ]);
   await expect(page.getByRole('table', { name: 'Fu' }).getByRole('row')).toHaveText([
     /Base\s*20 fu/,
-    /Self-draw\s*2 fu/,
+    /Tsumo\s*2 fu/,
     /Concealed triplet of Red dragons\s*8 fu/,
     /Seat wind pair\s*2 fu/,
-    /Closed wait\s*2 fu/,
+    /Gap wait\s*2 fu/,
     /34, rounded up\s*40 fu/,
   ]);
   await expect(section(page, 'Fu')).toContainText('From 5 han, ignore the fu');

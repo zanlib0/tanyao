@@ -118,7 +118,7 @@ test('nothing gives the answer away while a question is open', async ({ page }) 
     await expect(left(page)).toHaveText(`${count} left`);
     await expect(page.locator('.drill__say')).toHaveText('How much fu?');
     await expect(main.locator('[title], .tile__name, [data-right], [aria-describedby]')).toHaveCount(0);
-    await expect(asked(page)).not.toContainText(/concealed|closed wait|edge|single|two-sided|dragon|\d/i);
+    await expect(asked(page)).not.toContainText(/concealed|closed wait|gap wait|edge|single|two-sided|dragon|\d/i);
     await button(page, String(await worth(page))).click();
   }
 });

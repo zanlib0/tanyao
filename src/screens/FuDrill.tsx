@@ -36,7 +36,7 @@ function circumstance({ type, winning, won, seat }: FuPiece): string | null {
 
 const ANSWERS = PIECE_FU.map((fu) => ({ name: String(fu), keys: String(fu) }));
 
-/** Counting the fu of a hand on the fingers, before the drills of it. */
+/** Counting the fu of a hand, before the drills of it. */
 export function CountingFu({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Counting fu" className="drill drill--guide" next={next} onLeave={onLeave}>

@@ -54,10 +54,10 @@ export function ScoringHand({ next, onLeave }: PageProps) {
         <FuTable fu={fu} />
         <ul className="basics__costs">
           <li>Base: where the count starts. Seven Pairs and Pinfu have set totals instead.</li>
-          <li>Self-draw: for tsumo.</li>
+          <li>Tsumo: for drawing the winning tile yourself.</li>
           <li>Concealed triplet. A triplet counts for 2, double if concealed, double again if terminal or honour.</li>
           <li>Valued pair: you are South, and the pair is South. Dragons, seat wind, or prevalent wind is valued.</li>
-          <li>Closed wait: only the middle tile, the 5, finishes 4 and 6.</li>
+          <li>Gap wait: only the middle tile, the 5, finishes 4 and 6.</li>
           <li>The sum is rounded up to the next 10.</li>
         </ul>
         <p>

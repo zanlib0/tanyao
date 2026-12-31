@@ -41,7 +41,7 @@ const PLAIN = '234m567m345p666s99p';
 describe('fu', () => {
   test('Pinfu is a flat 30: 30 fu 1 han is 1000, or 1500 as East', () => {
     expect(ids(PINFU, '2m')).toEqual(['pinfu']);
-    expect(lines(PINFU, '2m')).toEqual([[30, 'Pinfu by Ron']]);
+    expect(lines(PINFU, '2m')).toEqual([[30, 'Pinfu ron']]);
     expect(ron(PINFU, '2m')).toMatchObject({ han: 1, fu: { sum: 30, total: 30 } });
     expect(paid(PINFU, '2m')).toEqual([1000, 1500]);
   });
@@ -81,7 +81,7 @@ describe('fu', () => {
       [10, 'Closed Ron'],
       [32, 'Closed Kan of 1s'],
       [2, 'Dragon pair'],
-      [2, 'Closed wait'],
+      [2, 'Gap wait'],
     ]);
   });
 });

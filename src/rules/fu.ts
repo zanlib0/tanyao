@@ -135,7 +135,7 @@ export function waitLine(win: WinReading, winningTile: TileKind): FuLine | null 
       tiles: [win.pair, win.pair],
     };
   }
-  const reason = wait === 'closed' ? 'Closed wait' : 'Edge wait';
+  const reason = wait === 'closed' ? 'Gap wait' : 'Edge wait';
   return { fu: 2, reason, tiles: win.melds[win.completes as number]!.tiles };
 }
 
@@ -148,13 +148,13 @@ export function countFu(
 ): Fu {
   const flat = (fu: number, reason: string): Fu => ({ lines: [{ fu, reason }], sum: fu, total: fu });
   if (win.shape === 'seven-pairs') return flat(25, 'Seven Pairs');
-  if (pinfu) return context.selfDrawn ? flat(20, 'Pinfu self-draw') : flat(30, 'Pinfu by Ron');
+  if (pinfu) return context.selfDrawn ? flat(20, 'Pinfu tsumo') : flat(30, 'Pinfu ron');
   if (win.shape !== 'standard') throw new Error('Thirteen Orphans has no fu');
 
   const open = win.melds.some((meld) => meld.open);
   const lines = [
     { fu: 20, reason: 'Base' },
-    context.selfDrawn ? { fu: 2, reason: 'Self-draw' } : open ? null : { fu: 10, reason: 'Closed Ron' },
+    context.selfDrawn ? { fu: 2, reason: 'Tsumo' } : open ? null : { fu: 10, reason: 'Closed Ron' },
     ...win.melds.map((meld, index) =>
       meldLine(meld, context.selfDrawn || win.completes !== index),
     ),

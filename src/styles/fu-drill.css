@@ -44,7 +44,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The flowchart: the places to look, one under another, each with an arrow to the next. */
+/* The step-by-step scan: one step under another, each with an arrow to the next. */
 .fu-chart {
   --line: var(--mist);
 
@@ -59,7 +59,7 @@
 .fu-look {
   position: relative;
   display: grid;
-  gap: var(--space-2);
+  gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -69,160 +69,232 @@
 .fu-look h3 {
   margin: 0;
   font: inherit;
+  font-weight: 700;
 }
 
-.fu-look__no {
+.fu-look__note {
   color: var(--mist);
 }
 
-/* A question is round, and its yes points at what it is worth. */
-.fu-ask {
-  display: grid;
-  grid-template-columns: 1fr 2.5rem var(--worth, 4.5rem);
-  align-items: center;
-}
-
-.fu-ask__question,
-.fu-ask__worth {
-  border: 1px solid var(--line);
-  text-align: center;
-}
-
-.fu-ask__question {
-  padding: var(--space-2) var(--space-3);
-  border-radius: 1.5rem;
-}
-
-.fu-ask__worth {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2) 0;
-  border-color: var(--accent);
-  border-radius: var(--radius);
-}
-
-.fu-ask__yes {
-  position: relative;
-  align-self: stretch;
-  display: grid;
-  place-content: center;
-  padding-bottom: 1.6em;
-  color: var(--mist);
-}
-
-.fu-nested {
-  --worth: 8.5rem;
-
-  display: grid;
-}
-
-/* The first column's width, to stand over the middle of the questions. */
-.fu-nested > :is(p, .fu-down) {
-  width: calc(100% - 2.5rem - var(--worth));
-  text-align: center;
-}
-
-/* Lines, and arrowheads: a corner turned to point the way. */
-.fu-down {
-  position: relative;
-  height: 1.25rem;
-}
-
-.fu-look + .fu-look::before,
-.fu-down::before,
-.fu-ask__yes::before {
-  content: '';
-  position: absolute;
-  background: var(--line);
-}
-
-.fu-look + .fu-look::after,
-.fu-down::after,
-.fu-ask__yes::after {
-  content: '';
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: solid var(--line);
-  border-width: 0 2px 2px 0;
-}
-
+/* Arrow from one step card to the next: always means "then continue to the next step". */
 .fu-look + .fu-look::before {
+  content: '';
+  position: absolute;
   bottom: calc(100% + 2px);
   left: calc(50% - 1px);
   width: 2px;
   height: calc(1.75rem - 3px);
+  background: var(--line);
 }
 
 .fu-look + .fu-look::after {
+  content: '';
+  position: absolute;
   bottom: calc(100% + 3px);
   left: 50%;
+  width: 9px;
+  height: 9px;
+  border: solid var(--line);
+  border-width: 0 2px 2px 0;
   transform: translateX(-50%) rotate(45deg);
 }
 
-.fu-down::before {
-  top: 0;
-  bottom: 1px;
-  left: calc(50% - 1px);
-  width: 2px;
-}
-
-.fu-down::after {
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%) rotate(45deg);
-}
-
-.fu-ask__yes::before {
-  top: calc(50% - 1px);
-  right: 1px;
-  left: 0;
-  height: 2px;
-}
-
-.fu-ask__yes::after {
-  top: 50%;
-  right: 2px;
-  transform: translateY(-50%) rotate(-45deg);
-}
-
-/* Two amounts, side by side. */
-.fu-pair-of {
+/* Clean label -> amount rows inside a step card. */
+.fu-cases {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.fu-pair-of li {
-  padding: var(--space-2) var(--space-1);
-  border: 1px solid var(--accent);
+.fu-cases li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  text-align: center;
+  background: rgb(243 236 217 / 0.04);
 }
 
-/* Hands with fingers up, the rest of them folded. */
-.fu-fingers {
+.fu-cases li > b {
+  white-space: nowrap;
+}
+
+.fu-cases__detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--mist);
+}
+
+/* Wait and pair illustrations with real tiles. */
+.fu-wait-group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fu-wait-group__heading {
+  color: var(--mist);
+}
+
+.fu-tiles-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fu-tiles-list li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-2);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: rgb(243 236 217 / 0.04);
+}
+
+.fu-tiles-list--scored li {
+  grid-template-columns: auto 1fr auto;
+}
+
+.fu-tiles-list .fu-piece {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  padding-bottom: 6px;
+}
+
+.fu-tiles-list--scored .fu-piece {
+  padding-bottom: 0;
+}
+
+.fu-tiles-list__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fu-tiles-list__detail {
+  color: var(--mist);
+}
+
+.fu-tiles-list__fu {
+  white-space: nowrap;
+}
+
+/* Interactive Triplet/Kan fu builder. */
+.triplet-builder {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.triplet-builder__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.triplet-builder__choices > [role='group'] {
   display: inline-flex;
   gap: var(--space-1);
 }
 
-.fu-fingers svg {
-  width: 1.5rem;
-  height: 1.25rem;
-  fill: none;
-  stroke: var(--mist);
-  stroke-width: 3;
-  stroke-linecap: round;
-  opacity: 0.9;
+.triplet-builder__choices .button {
+  padding: 0 var(--space-3);
 }
 
-.fu-fingers [data-up] {
-  stroke: var(--accent);
+.triplet-builder__choices [aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--accent);
+}
+
+.triplet-builder__stage {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: rgb(243 236 217 / 0.04);
+}
+
+.triplet-builder__tiles {
+  --tile-width: 2.4rem;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: calc(var(--tile-width) * 1.45);
+}
+
+.triplet-builder__tiles .fu-piece {
+  padding-bottom: 0;
+}
+
+.triplet-builder__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.triplet-builder__steps li {
+  display: grid;
+  gap: 2px;
+  align-content: space-between;
+  padding: var(--space-2) var(--space-1);
+  border: 1px dashed var(--hairline);
+  border-radius: var(--radius);
+  text-align: center;
+  color: var(--mist);
+}
+
+.triplet-builder__steps li[data-active] {
+  border-style: solid;
+  border-color: var(--accent);
+  background: rgb(243 236 217 / 0.07);
+  color: inherit;
+}
+
+.triplet-builder__step-label {
+  font-size: 0.85em;
+  line-height: 1.2;
+}
+
+.triplet-builder__step-factor {
+  font-weight: 700;
+}
+
+.triplet-builder__steps li[data-active] .triplet-builder__step-factor {
+  color: var(--accent);
+}
+
+.triplet-builder__step-value {
+  font-size: 0.85em;
+  color: var(--mist);
+}
+
+.triplet-builder__total {
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.triplet-builder__total b {
+  white-space: nowrap;
+}
+
+.triplet-builder__note {
+  margin: 0;
+  color: var(--mist);
+  text-align: center;
 }
 
 /* What Pinfu needs, beside what to look for without it. */
@@ -247,8 +319,7 @@
 
 /* The order to look in, and the example, a place to look to a row. */
 .fu-order,
-.fu-example,
-.fu-exceptions {
+.fu-example {
   display: grid;
   gap: var(--space-2);
   margin: 0;
@@ -259,20 +330,18 @@
   padding-left: 1.5em;
 }
 
-.fu-example,
-.fu-exceptions {
+.fu-example {
   padding: 0;
   list-style: none;
 }
 
 .fu-example li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.fu-exceptions {
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .fu-total {

@@ -265,7 +265,7 @@ describe('dealt rounds', () => {
       expect(totals.filter((total) => total === 30 || total === 40).length).toBeLessThanOrEqual(5);
       expect(totals.filter((total) => total >= 50).length).toBeGreaterThanOrEqual(3);
       const reasons = round.map(({ counted }) => counted.lines[0]!.reason);
-      expect(reasons).toEqual(expect.arrayContaining(['Seven Pairs', 'Pinfu self-draw', 'Pinfu by Ron']));
+      expect(reasons).toEqual(expect.arrayContaining(['Seven Pairs', 'Pinfu tsumo', 'Pinfu ron']));
     }
   });
 
@@ -280,7 +280,7 @@ describe('dealt rounds', () => {
       /^Open Kan/,
       /^Open Ron, never under 30/,
       /^(Dragon|Seat|Round).* pair$/,
-      /^Closed wait/,
+      /^Gap wait/,
       /^Edge wait/,
       /^Single wait/,
       /^Two-sided wait/,
@@ -348,7 +348,7 @@ test('an open Kan and an added Kan count alike', () => {
   const kan = count('456p78s11z', '9s', 'self-draw', 'south', [], [open, pon('7z')]);
   expect(lines(kan)).toEqual([
     '20 Base',
-    '2 Self-draw',
+    '2 Tsumo',
     '16 Open Kan of 1s',
     '4 Open triplet of Red dragons',
     '0 Sequences',
@@ -392,11 +392,11 @@ test('the example of the guide, line by line', () => {
   expect(count('111678m46p234s77z', '5p', 'self-draw', 'south')).toMatchObject({
     lines: [
       { fu: 20, reason: 'Base' },
-      { fu: 2, reason: 'Self-draw' },
+      { fu: 2, reason: 'Tsumo' },
       { fu: 8, reason: 'Concealed triplet of 1s', details: ['2 × 2 concealed × 2 for 1'] },
       { fu: 0, reason: 'Sequences' },
       { fu: 2, reason: 'Dragon pair' },
-      { fu: 2, reason: 'Closed wait', details: ['The winning tile is in the middle'] },
+      { fu: 2, reason: 'Gap wait', details: ['The winning tile is in the middle'] },
     ],
     sum: 34,
     total: 40,

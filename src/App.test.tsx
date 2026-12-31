@@ -25,6 +25,6 @@ test.each([WELCOME, ...ROAD.flatMap(({ chapters, extras }) => [...chapters, ...e
     const words = page.replace(/<[^>]+>/g, '\n');
     expect(words.trim()).not.toBe('');
     // Punctuation that is not on a keyboard, a hyphen for a dash, and the terms that were replaced.
-    expect(words).not.toMatch(/[‘’“”…–—]|\s-\s|\n-|round wind|luck yaku/i);
+    expect(words).not.toMatch(/[‘’“”…–—]|\s-\s|\n-|round wind|luck yaku|closed wait/i);
   },
 );

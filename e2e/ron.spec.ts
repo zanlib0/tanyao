@@ -49,7 +49,7 @@ test('the result names the seat, marks the tile and works out the fu', async ({ 
   await fits(page);
 
   await page.getByRole('button', { name: 'Show fu', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'Fu' }).getByRole('row', { name: 'Pinfu by Ron 30 fu' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'Fu' }).getByRole('row', { name: 'Pinfu ron 30 fu' })).toBeVisible();
   const working = page.getByRole('region', { name: 'Fu and points' });
   await expect(working).toContainText('Discarder pays 4 shares: 1,920, rounded up to 2,000');
   await expect(working.locator('.points-paid > p')).toHaveText(['A share of 480', 'By Ron: 4 shares, 2,000, from North']);
