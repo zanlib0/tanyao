@@ -14,26 +14,33 @@ export const usefulCount = (hand: HandKinds, level: LevelConfig): number =>
 /** Fourteen tiles in six blocks: the last is one too many. */
 export const SIX_BLOCKS_EXAMPLE = '234m 678m 45p 77p 34s 89s';
 
-/** A weak shape, and the same with one more tile beside it. */
-export const BETTER_BLOCK_EXAMPLE = { before: '46s', after: '467s' } as const;
+/** A weak gap block upgraded with one more tile beside it, then trimmed to two-sided. */
+export const BETTER_BLOCK_EXAMPLE = { before: '46s', after: '467s', upgraded: '67s' } as const;
 
-/** Shapes of one or two pairs of tiles, the best to keep first, with what finishes each. */
+/** Single-block sequence shapes, best to keep first, with what finishes each. */
 export const SHAPE_ORDER: readonly {
   readonly name: string;
   readonly shape: string;
   readonly waits: string;
   readonly why: string;
 }[] = [
-    { name: 'Two-sided', shape: '45s', waits: '36s', why: 'Two numbers finish it: up to 8 tiles.' },
-    {
-      name: 'Two pairs',
-      shape: '55p 88s',
-      waits: '5p8s',
-      why: 'Up to 4 tiles. Either can be the triplet, the other your pair, and you can pon from anyone.',
-    },
-    { name: 'Gap', shape: '46s', waits: '5s', why: 'Up to 4 tiles. A 3 or a 7 upgrades it to a two-sided block.' },
-    { name: 'Edge', shape: '12s', waits: '3s', why: 'Up to 4 tiles. A 4 only upgrades it to a gap block.' },
-  ];
+  { name: 'Two-sided', shape: '45s', waits: '36s', why: 'Two numbers finish it: up to 8 tiles.' },
+  {
+    name: 'Gap',
+    shape: '46s',
+    waits: '5s',
+    why: 'One number finishes it: up to 4 tiles. Drawing a 3 or 7 upgrades it into a two-sided shape.',
+  },
+  {
+    name: 'Edge',
+    shape: '12s',
+    waits: '3s',
+    why: 'One number finishes it: up to 4 tiles. Drawing a 4 only upgrades it into a gap shape.',
+  },
+];
+
+/** Two pairs span two blocks: either can become a triplet while the other stays your pair. */
+export const TWO_PAIRS_SHAPE = { shape: '55p 88s', waits: '5p8s' } as const;
 
 /** Loose tiles, the best to keep first. */
 export const LOOSE_TILES: readonly TileKind[] = ['5m', '2p', '9s', '3z'];
@@ -54,24 +61,36 @@ export const PAIR_EXAMPLES: readonly { readonly pairs: 'One' | 'Two' | 'Three'; 
   { pairs: 'Three', hand: '234m 678p 66m 334s 99p' },
 ];
 
-/** A closed, ready hand to declare Riichi with. */
-export const DECLARE_EXAMPLE = '123m 456p 789s 45m 77z';
+/** A closed, ready hand that already scores All Simples and Pinfu without riichi. */
+export const DECLARE_EXAMPLE = '234m 678m 456p 45s 88p';
 
 /** Calls, each with the hand left after the discard. */
 export const CALL_ADVICE_EXAMPLES = {
-  fast: { concealed: '234m 345s 67p 55p', called: '7z', own: '77z' },
+  fast: { concealed: '234m 345s 67p 99s', called: '7z', own: '77z' },
   slow: { concealed: '13m 269p 47s 134z', called: '7z', own: '77z' },
 } as const;
 
-/** A player's discards after their Riichi, the sideways one being the Riichi discard. */
+/** A player's discards after their riichi, the sideways one being the riichi discard. */
 export const THEIR_DISCARDS = { tiles: '9m1z2s4p7z', riichi: 3 } as const;
 
-/** All four copies seen, and the numbers that leaves fewer ways to win on. */
-export const FOUR_SEEN_EXAMPLES: readonly { readonly seen: TileKind; readonly safer: string }[] = [
-  { seen: '3s', safer: '12s' },
-  { seen: '7s', safer: '89s' },
+/** The three suji lines of a suit: numbers three apart, linked by two-sided waits. */
+export const SUJI_LINES: readonly (readonly [TileKind, TileKind, TileKind])[] = [
+  ['1p', '4p', '7p'],
+  ['2p', '5p', '8p'],
+  ['3p', '6p', '9p'],
 ];
 
-/** A hand to push with and one to fold, the second with a tile from `THEIR_DISCARDS`. */
-export const PUSH_EXAMPLE = '234m 345s 67p 99s 555z';
+/** The middle tile from `THEIR_DISCARDS` and the two outer tiles paired with it. */
+export const SUJI_TRAP_EXAMPLE = { middle: '4p', outer: ['1p', '7p'] } as const;
+
+/** All four copies seen (a wall), and the numbers left with no sequence wait. */
+export const FOUR_SEEN_EXAMPLES: readonly { readonly seen: TileKind; readonly safer: readonly TileKind[] }[] = [
+  { seen: '2s', safer: ['1s'] },
+  { seen: '8s', safer: ['9s'] },
+  { seen: '3s', safer: ['1s', '2s'] },
+  { seen: '7s', safer: ['8s', '9s'] },
+];
+
+/** A ready mangan hand worth pushing, and a slow, cheap hand to fold with tiles from `THEIR_DISCARDS`. */
+export const PUSH_EXAMPLE = '23p 567p 999p 777z 44z';
 export const FOLD_EXAMPLE = '136m 8m 49p 25s 8s 1346z';

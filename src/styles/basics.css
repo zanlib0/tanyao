@@ -535,6 +535,26 @@
   gap: var(--space-2);
 }
 
+/* Separate tiles or small groups on one line, with breathing room between them. */
+.strategy-tiles {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+/* The three suji lines: label beside its three tiles. */
+.strategy-suji li {
+  display: grid;
+  grid-template-columns: 3.5rem auto;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: start;
+}
+
+.strategy-link {
+  color: var(--accent);
+}
+
 /* Two discards from one hand, each a sentence with small tiles in it. */
 .basics .efficiency-choices {
   --tile-width: 1.6rem;

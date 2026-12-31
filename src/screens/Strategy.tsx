@@ -13,9 +13,13 @@ import {
   PAIR_EXAMPLES,
   parseTiles,
   PUSH_EXAMPLE,
+  rankOf,
   SHAPE_ORDER,
   SIX_BLOCKS_EXAMPLE,
+  SUJI_LINES,
+  SUJI_TRAP_EXAMPLE,
   THEIR_DISCARDS,
+  TWO_PAIRS_SHAPE,
   type TileKind,
   usefulCount,
   usefulKinds,
@@ -24,25 +28,52 @@ import type { PageProps } from './chapters';
 
 const riichi = getLevel('riichi');
 const tiles = (notation: string) => parseTiles(notation.replaceAll(' ', ''));
-const DECLARE_WAITS = formatTiles(usefulKinds({ concealed: tiles(DECLARE_EXAMPLE) }, riichi));
+const DECLARE_WAITS = usefulKinds({ concealed: tiles(DECLARE_EXAMPLE) }, riichi);
+const PUSH_WAITS = usefulKinds({ concealed: tiles(PUSH_EXAMPLE) }, riichi);
 const THEIRS = tiles(THEIR_DISCARDS.tiles);
-const SAFE_IN_HAND = formatTiles(tiles(FOLD_EXAMPLE).filter((kind) => THEIRS.includes(kind)));
+const SAFE_IN_HAND = tiles(FOLD_EXAMPLE).filter((kind) => THEIRS.includes(kind));
 
 /** What each kind of loose tile is, in the order of `LOOSE_TILES`. */
 const LOOSE_NAMES = ['3 to 7', '2 and 8', '1 and 9', 'Honours of no use to you'];
 
-/** Some tiles, an arrow, and what they lead to. */
-function Leads({ from, meaning, to }: { from: string; meaning: string; to: string }) {
+/** Why each pair example has its count of useful tiles. */
+const PAIR_REASONS: Record<(typeof PAIR_EXAMPLES)[number]['pairs'], string> = {
+  One: 'Only the two-sided blocks (6-7 characters and 3-4 bamboo) advance the hand. Drawing a third 9 of dots does not help because it is your only pair.',
+  Two: 'Replacing the loose North with a second 3 of bamboo keeps both two-sided blocks and adds a second pair. Now a 3 of bamboo or a 9 of dots also gets you ready, leaving the other pair intact.',
+  Three: 'Turning the two-sided 6-7 of characters into a third pair swaps an 8-tile shape for a 2-tile triplet draw, dropping your useful tiles by 6.',
+};
+
+/** Separate tiles or small groups on one line, with breathing room between them. */
+function TileRow({ groups }: { groups: readonly string[] }) {
   return (
-    <span className="basics__waits">
-      <Tiles notation={from} />
-      <span className="dora-pair__next" role="img" aria-label={meaning} />
-      <Tiles notation={to} />
+    <span className="strategy-tiles">
+      {groups.map((group) => (
+        <Tiles key={group} notation={group} />
+      ))}
     </span>
   );
 }
 
-/** A hand after a Pon: what is left, and the called group. */
+/** Some tiles, an arrow, and what they lead to. */
+function Leads({
+  from,
+  meaning,
+  to,
+}: {
+  from: string | readonly string[];
+  meaning: string;
+  to: string | readonly string[];
+}) {
+  return (
+    <span className="basics__waits">
+      {typeof from === 'string' ? <Tiles notation={from} /> : <TileRow groups={from} />}
+      <span className="dora-pair__next" role="img" aria-label={meaning} />
+      {typeof to === 'string' ? <Tiles notation={to} /> : <TileRow groups={to} />}
+    </span>
+  );
+}
+
+/** A hand after a pon: what is left, and the called group. */
 function AfterPon({ concealed, called, own }: { concealed: string; called: TileKind; own: string }) {
   return (
     <span className="hand-row hand-row--open">
@@ -54,25 +85,45 @@ function AfterPon({ concealed, called, own }: { concealed: string; called: TileK
   );
 }
 
-/** A few ideas beyond tile efficiency, for once the rules are known. */
+/** A concise primer beyond tile efficiency, bridging into Riichi Book 1. */
 export function Strategy({ next, onLeave }: PageProps) {
   return (
     <GuidePage title="Strategy" next={next} onLeave={onLeave}>
-      <p>This page is extra: it will be useful to you once you master basic tile efficiency.</p>
+      <p>
+        This optional primer covers the core ideas beyond basic tile efficiency, to bridge Tanyao's beginner
+        guide into intermediate riichi strategy.
+      </p>
 
       <Section title="Building a hand">
         <h3>The five blocks method</h3>
         <p>
-          Four groups and a pair are five <strong>blocks</strong>. A block is a group, a pair, or two tiles
-          that can potentially become a group.
+          A winning hand needs four groups and a pair: <strong>five blocks</strong> in total. A block is a
+          finished group, a pair, or two tiles working toward a group.
+        </p>
+        <p>
+          You only hold 13 tiles between turns, so carrying a sixth block wastes space needed to upgrade weak
+          blocks into stronger shapes or to hold safe tiles if someone declares riichi.
         </p>
         <HandRow notation={SIX_BLOCKS_EXAMPLE} />
-        <p>An example of a hand with six blocks. Note that the weakest block is the 89: it should be prioritised for discard.</p>
-        <p>Use the room to improve a weak block. For example, this gap block can become a sequence when you draw a 5, or a two-sided wait when you draw a 7.</p>
-        <Leads from={BETTER_BLOCK_EXAMPLE.before} meaning="becomes" to={BETTER_BLOCK_EXAMPLE.after} />
+        <p>
+          This hand has six blocks. Cut the weakest one, the 8-9 edge block in bamboo (discarding the 9 first,
+          then the 8), to drop back to five.
+        </p>
+        <p>
+          Keeping room around five blocks lets you upgrade a weak shape into a stronger one. Drawing a 7 beside a
+          4-6 gap block turns it into 4-6-7: now both 5 and 8 finish it, and dropping the 4 leaves a 6-7
+          two-sided shape.
+        </p>
+        <span className="basics__waits">
+          <Tiles notation={BETTER_BLOCK_EXAMPLE.before} />
+          <span className="dora-pair__next" role="img" aria-label="becomes" />
+          <Tiles notation={BETTER_BLOCK_EXAMPLE.after} />
+          <span className="dora-pair__next" role="img" aria-label="upgraded to" />
+          <Tiles notation={BETTER_BLOCK_EXAMPLE.upgraded} />
+        </span>
 
         <h3>Shapes to keep</h3>
-        <p>Best first, with what finishes each.</p>
+        <p>Single-block sequence shapes, best first, with what finishes each:</p>
         <ol className="basics__steps">
           {SHAPE_ORDER.map(({ name, shape, waits, why }) => (
             <li key={name}>
@@ -88,7 +139,8 @@ export function Strategy({ next, onLeave }: PageProps) {
 
         <h3>Loose tiles to keep</h3>
         <p>
-          A <strong>loose tile</strong> is in no block. Best first, with the tiles it makes a pair or part of a sequence with:
+          A <strong>loose tile</strong> does not belong to any block yet. When you have room, keep tiles that
+          connect with the most draws (best first):
         </p>
         <ol className="basics__steps">
           {LOOSE_TILES.map((kind, at) => (
@@ -101,12 +153,25 @@ export function Strategy({ next, onLeave }: PageProps) {
           ))}
         </ol>
         <p>
-          West is of no use when it is neither your seat wind nor the prevalent wind. Dragons and your own winds
-          can still make a yaku.
+          Here West is a guest wind, neither your seat wind nor the prevalent wind. Dragons and your own winds are
+          worth keeping longer, since a triplet scores a yaku.
         </p>
 
         <h3>Pairs</h3>
-        <p>Two pairs are usually better than one or three. Each hand differs from the next by one tile.</p>
+        <p>
+          <strong>Two pairs</strong> span two blocks: either pair can become a triplet while the other stays your
+          pair, giving up to 4 finishing tiles, and unlike a gap or edge shape you can pon either tile from any
+          player.
+        </p>
+        <Leads
+          from={TWO_PAIRS_SHAPE.shape.split(' ')}
+          meaning="finished by"
+          to={parseTiles(TWO_PAIRS_SHAPE.waits)}
+        />
+        <p>
+          Having two pairs usually yields more useful tiles than one or three. Each hand below differs from the
+          next by a single tile:
+        </p>
         {PAIR_EXAMPLES.map(({ pairs, hand }) => (
           <div className="strategy-item" key={pairs}>
             <span>
@@ -114,59 +179,106 @@ export function Strategy({ next, onLeave }: PageProps) {
               useful tiles
             </span>
             <HandRow notation={hand} />
+            <p>{PAIR_REASONS[pairs]}</p>
           </div>
         ))}
-        <p>Starting from four pairs and no other interesting blocks you should consider Seven Pairs.</p>
+        <p>With four pairs and weak sequence blocks, consider playing for Seven Pairs instead.</p>
       </Section>
 
       <Section title="Riichi">
-        <p>Ready and closed? Usually declare it: it is a yaku, and a win counts uradora too.</p>
-        <p>Your hand is then locked.</p>
+        <p>
+          When your hand is closed and ready, declaring <strong>riichi</strong> is usually the right move: it
+          adds 1 han, opens the door to Ippatsu and uradora, and turns a modest hand into a real payout.
+        </p>
         <HandRow notation={DECLARE_EXAMPLE} />
         <p className="basics__waits">
-          Waits <Tiles notation={DECLARE_WAITS} />
+          Waits <TileRow groups={DECLARE_WAITS} />
         </p>
         <p>
-          Calling riichi will typically make other players at the table play more defensively. If your hand already has a yaku, and you only need a small amount of points to win (usually during all last) you might consider keeping quiet about having a closed ready hand. This tactic is called silent tenpai, or <strong>damaten</strong>.
+          This hand already scores All Simples and Pinfu (2 han) even without riichi, so you have a real choice.
+          Declaring riichi boosts its value, but it also locks your hand and warns the other players to defend.
+        </p>
+        <p>
+          Staying quiet with a closed ready hand is called silent tenpai, or <strong>damaten</strong>. Because
+          you need a yaku to win by ron, damaten only works when your hand already has one. Consider it when your
+          hand is already big enough (such as a mangan on its own or enough points to win in all last), or when
+          you want to stay flexible to improve a weak wait.
         </p>
       </Section>
 
       <Section title="Calling">
-        <p>Call when it makes your hand fast or valuable, not when it stays slow and cheap.</p>
-        <p>Know your yaku first: with a closed hand you always have riichi, with an open one you need something more.</p>
+        <p>
+          Opening your hand with pon or chii has a real cost: you give up riichi and uradora, several yaku lose a
+          han or require a closed hand, and each call locks three tiles on the table, leaving fewer tiles in your
+          hand to fold with if someone declares riichi.
+        </p>
+        <p>
+          Call when it makes your hand <strong>fast</strong> or <strong>valuable</strong>, and know which yaku
+          your open hand will score first. Do not open a hand that stays slow and cheap.
+        </p>
         <h3>Call</h3>
         <AfterPon {...CALL_ADVICE_EXAMPLES.fast} />
-        <p>After this pon you are ready, with a yaku.</p>
+        <p>This pon puts you straight into a two-sided ready hand with a Dragon Triplet yaku.</p>
         <h3>Do not call</h3>
         <AfterPon {...CALL_ADVICE_EXAMPLES.slow} />
-        <p>This one is still far from ready, for only 1 han.</p>
+        <p>Still far from ready, worth only 1 han, and three tiles shorter if you need to defend.</p>
       </Section>
 
       <Section title="Defence">
         <p>
-          After a player declares riichi, a tile is <strong>safe</strong> from them if they cannot ron it.
-          Others still may.
+          After an opponent declares riichi, a tile is <strong>safe</strong> from them if they cannot ron it.
+          Other players may still win on it.
         </p>
         <h3>Their discards</h3>
-        <p>Furiten makes every tile among their own discards safe from them.</p>
+        <p>
+          Furiten makes every tile in their discards safe from them, along with any tile they let pass after
+          declaring riichi.
+        </p>
         <span className="basics__discards">
           <Tiles notation={THEIR_DISCARDS.tiles} sideways={THEIR_DISCARDS.riichi} />
         </span>
-        <p>So is any tile they let pass after their riichi.</p>
 
         <h3>Three apart: suji</h3>
         <p>
-          A two-sided shape waits on two numbers three apart: 23 waits on 1 and 4. So their 4 makes 1 and 7 of
-          that suit safer. This is <strong>suji</strong>.
+          A two-sided shape waits on two numbers three apart (2-3 waits on 1 and 4; 5-6 waits on 4 and 7). That
+          divides each suit into three <strong>suji</strong> lines:
         </p>
-        <p>Note that suji does not guarantee safety, but many experienced players will try to go for most likely waits, meaning two-sided ones.</p>
-
-        <h3>All four seen</h3>
+        <ul className="strategy-suji">
+          {SUJI_LINES.map((line) => {
+            const label = line.map(rankOf).join('-');
+            return (
+              <li key={label}>
+                <strong>{label}</strong>
+                <TileRow groups={line} />
+              </li>
+            );
+          })}
+        </ul>
         <p>
-          Count your hand, the discards, called groups and dora indicators. If all four 3s of a suit are
-          there, nobody holds one, so no sequence with a 3 can be waiting on 1 or 2. Four 7s do the same for 8
-          and 9.
+          Because 4 is in their discards above, they cannot wait on 2-3 or 5-6 without being in furiten, making 1
+          and 7 suji (safer against two-sided waits):
         </p>
+        <Leads from={SUJI_TRAP_EXAMPLE.middle} meaning="makes suji" to={SUJI_TRAP_EXAMPLE.outer} />
+        <p>
+          Watch out for the one-way trap: a discarded 4 makes 1 and 7 suji, not the reverse. A 4 can come from
+          either 2-3 or 5-6, so a discarded 1 alone does not rule out 5-6. To make a middle number (4, 5 or 6)
+          suji, you need both outer numbers safe (both 1 and 7 for 4):
+        </p>
+        <Leads from={SUJI_TRAP_EXAMPLE.outer} meaning="both needed for" to={SUJI_TRAP_EXAMPLE.middle} />
+        <p>
+          Suji never guarantees safety: an opponent can still wait on a gap, an edge, a triplet or a single-tile
+          pair wait.
+        </p>
+
+        <h3>Walls (all four seen)</h3>
+        <p>
+          Count your hand, all discards, called groups and dora indicators. If all four copies of a number are
+          visible, nobody else holds one, forming a <strong>wall</strong> that blocks sequences past it:
+        </p>
+        <ul className="basics__costs">
+          <li>All four 2s or 8s block 1-2-3 or 7-8-9, making 1 or 9 safer.</li>
+          <li>All four 3s or 7s block every sequence using 1-2 or 8-9, making both outer numbers safer.</li>
+        </ul>
         <ul>
           {FOUR_SEEN_EXAMPLES.map(({ seen, safer }) => (
             <li key={seen}>
@@ -174,22 +286,47 @@ export function Strategy({ next, onLeave }: PageProps) {
             </li>
           ))}
         </ul>
-        <p>Note that, like with suji, this does not guarantee safety: an opponent might still be waiting for a pair or a single tile.</p>
+        <p>
+          Like suji, walls do not guarantee safety: an opponent can still be waiting on a pair or a single tile.
+        </p>
       </Section>
 
       <Section title="Push or fold">
         <p>
-          <strong>Push</strong>, meaning play to win, when your hand is fast or valuable. Otherwise{' '}
-          <strong>fold</strong>: give up this hand and discard your safest tiles.
+          <strong>Push</strong> (play to win) when your hand is both fast and valuable enough to justify the
+          risk. Otherwise <strong>fold</strong>: give up this hand and discard your safest tiles.
         </p>
         <h3>Push</h3>
         <HandRow notation={PUSH_EXAMPLE} />
-        <p>Ready, with a dragon triplet.</p>
-        <h3>Fold</h3>
-        <HandRow notation={FOLD_EXAMPLE} />
-        <p>Far from ready. These of yours are among the discards above, so safe:</p>
         <p className="basics__waits">
-          <Tiles notation={SAFE_IN_HAND} />
+          Waits <TileRow groups={PUSH_WAITS} />
+        </p>
+        <p>Ready on a two-sided wait with Half Flush and a Dragon Triplet: a mangan hand worth fighting for.</p>
+        <h3>Fold</h3>
+        <div className="strategy-item">
+          <span className="basics__meaning">Their discards</span>
+          <span className="basics__discards">
+            <Tiles notation={THEIR_DISCARDS.tiles} sideways={THEIR_DISCARDS.riichi} />
+          </span>
+        </div>
+        <div className="strategy-item">
+          <span className="basics__meaning">Your hand</span>
+          <HandRow notation={FOLD_EXAMPLE} />
+        </div>
+        <p>Far from ready and low in value. Fold with the tiles already in their discards:</p>
+        <p className="basics__waits">
+          <TileRow groups={SAFE_IN_HAND} />
+        </p>
+      </Section>
+
+      <Section title="Going further">
+        <p>
+          This page is only a primer. For a full intermediate guide to hand building, calling, riichi judgement
+          and defence, read Daina Chiba's{' '}
+          <a className="strategy-link" href="https://dainachiba.github.io/RiichiBooks/">
+            Riichi Book 1
+          </a>
+          .
         </p>
       </Section>
     </GuidePage>
