@@ -9,12 +9,6 @@
   padding: 0 var(--space-3);
 }
 
-:is(.pay-diagram, .fu-pay) [aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
-
 .pay-diagram .points {
   align-self: start;
   width: auto;
@@ -192,7 +186,7 @@
   content: attr(data-pays);
   position: absolute;
   inset: 0 -0.25rem;
-  z-index: 1;
+  z-index: var(--z-raised);
   border-radius: 0.25rem;
   background: var(--ivory);
   color: var(--ink);

@@ -62,11 +62,6 @@
   border-spacing: 0;
 }
 
-.yaku :is(th, td) {
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--hairline);
-}
-
 .yaku th {
   text-align: left;
 }
@@ -175,24 +170,24 @@
 }
 
 /* Three or four Kans make a long hand: smaller tiles, two groups of four to a line. */
-.table .result .reveal--kans {
+.reveal--kans {
   --tile-width: min(3rem, (100cqw - 1.5rem) / 12, 9dvh);
   flex-direction: column;
   align-items: center;
 }
 
-.table .result .reveal--orphans {
+.reveal--orphans {
   --tile-width: min(3.25rem, (100cqw - 1.5rem) / 9, 11dvh);
 }
 
 @media (max-height: 30rem) and (min-width: 36rem) {
-  .table .result .reveal--kans {
+  .reveal--kans {
     --tile-width: min(2.25rem, (100cqw - 3rem) / 21);
 
     flex-direction: row;
   }
 
-  .table .result .reveal--orphans {
+  .reveal--orphans {
     --tile-width: min(2.25rem, (100cqw - 3rem) / 17);
   }
 }

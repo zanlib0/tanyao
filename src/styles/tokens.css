@@ -8,6 +8,26 @@
   --ivory: #f3ecd9;
   --mist: #b7c8bd;
   --accent: #e9b265;
+  --accent-wash: rgb(233 178 101 / 0.22);
+  /* Ivory washes and borders over the cloth. */
+  --surface-subtle: rgb(243 236 217 / 0.04);
+  --surface: rgb(243 236 217 / 0.06);
+  --surface-hover: rgb(243 236 217 / 0.07);
+  --surface-active: rgb(243 236 217 / 0.09);
+  --surface-pressed: rgb(243 236 217 / 0.12);
+  --surface-strong: rgb(243 236 217 / 0.14);
+  --surface-ring: rgb(243 236 217 / 0.22);
+  --border-faint: rgb(243 236 217 / 0.12);
+  --border-muted: rgb(243 236 217 / 0.3);
+  --border: rgb(243 236 217 / 0.45);
+  /* Cloth weave, scrims and shadows. */
+  --weave-light: rgb(255 255 255 / 0.014);
+  --weave-dark: rgb(0 0 0 / 0.04);
+  --scrim: rgb(3 14 11 / 0.6);
+  --shade-soft: rgb(3 14 11 / 0.4);
+  --shade-strong: rgb(3 14 11 / 0.55);
+  --shade-deep: rgb(3 14 11 / 0.8);
+  --tooltip-shade: rgb(0 0 0 / 0.4);
   /* A discard that cost something. */
   --hurt: rgb(216 62 44 / 0.92);
   /* A warning's box: muted red, to be read on and not to alarm. */
@@ -21,7 +41,25 @@
   --tile-edge: #c9ba95;
   --tile-back-light: #3d6675;
   --tile-back-dark: #2a4a58;
+  --tile-glint: rgb(255 255 255 / 0.6);
+  --tile-back-rim: rgb(255 255 255 / 0.08);
   --tile-shade: rgb(3 14 11 / 0.42);
+
+  /* Tile geometry ratios, derived from a tile's width. */
+  --tile-aspect: calc(4 / 3);
+  --tile-depth-ratio: 0.09;
+  --tile-height-ratio: calc(var(--tile-aspect) + var(--tile-depth-ratio));
+  --tile-radius-ratio: 0.14;
+
+  /* Stacking order. */
+  --z-cloth: -1;
+  --z-raised: 1;
+  --z-overlay: 9;
+  --z-tooltip: 10;
+  --z-bar: 11;
+  --z-call: 20;
+  --z-drag: 30;
+  --z-hit: 40;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -39,9 +77,9 @@
   --text-display: clamp(2.25rem, 9vw, 3.5rem);
 
   --radius: 0.625rem;
-  --shadow-float: 0 1.25rem 3rem rgb(3 14 11 / 0.55);
+  --shadow-float: 0 1.25rem 3rem var(--shade-strong);
 
-  /* Plain and open. Only the regular weight is loaded, and no italic. */
+  /* Plain and open. Regular (400) and bold (700) weights are loaded, and no italic. */
   --font: 'BIZ UDPGothic', system-ui, sans-serif;
 
   /* Motion: short and soft. */

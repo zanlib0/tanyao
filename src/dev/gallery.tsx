@@ -2,12 +2,12 @@
  * Development only: every tile and tile state, at /tiles.html under
  * `npm run dev`. It is not an entry of the production build.
  */
+import '../styles/index.css';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ALL_KINDS } from '../rules';
 import { NamesOnHover } from '../tiles/names';
 import { Tile } from '../tiles/Tile';
-import '../styles/index.css';
 import './gallery.css';
 
 function Gallery() {

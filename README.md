@@ -76,7 +76,7 @@ npx playwright install chromium   # once, for the browser tests
 npm run check                     # everything below
 ```
 
-`check` runs `lint`, `typecheck`, `test` (Vitest) and `build` side by side, then
+`check` runs `lint`, `lint:css`, `typecheck`, `test` (Vitest) and `build` side by side, then
 the Playwright tests against the build. `npm run test:e2e` builds and runs the
 browser tests alone. Their servers take free ports, so several checkouts can
 run them at once; within one checkout, runs share `dist/` and `test-results/`, so
@@ -105,8 +105,10 @@ requests and on master. The whole `check` runs when a
   (`useFeedback`), the history entries of the review (`useReviewHistory`),
   and the hand kept through a reload
   (`restore`, written by `address`).
-- `src/styles/tokens.css`: colour, type, space, shadow and motion. Every other
-  stylesheet takes them from there.
+- `src/styles/tokens.css`: colour, type, space, shadow, tile geometry ratios,
+  stacking order and motion. Every other stylesheet takes them from there.
+  `src/styles/index.css` declares the cascade layer order (`tokens`, `base`,
+  `components`, `screens`, `motion`).
 - `src/motion/travel.ts`: moves tiles between places. Any element with
   `data-piece` (see `Piece`) travels when its position changes. Animations that
   CSS can do alone are in `src/styles/motion.css`.

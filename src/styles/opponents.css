@@ -43,7 +43,7 @@
 
   gap: 6px;
   width: calc(6 * var(--tile-width) + 5px);
-  min-height: calc(3 * var(--tile-width) * 1.43 + 18px);
+  min-height: calc(3 * var(--tile-width) * var(--tile-height-ratio) + 18px);
   padding-block: 2px 0;
 }
 

@@ -3,10 +3,10 @@
  * under `npm run dev`, in a window of 1200×630. The committed copy is
  * public/preview-card.png; the README says how to make it again.
  */
+import '../styles/index.css';
 import { createRoot } from 'react-dom/client';
 import { parseTiles } from '../rules';
 import { Tile } from '../tiles/Tile';
-import '../styles/index.css';
 import './previewCard.css';
 import { PREVIEW_CARD_ROWS } from './previewCardHand';
 

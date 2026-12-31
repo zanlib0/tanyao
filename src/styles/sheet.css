@@ -20,7 +20,7 @@
 }
 
 .sheet::backdrop {
-  background: rgb(3 14 11 / 0.6);
+  background: var(--scrim);
 }
 
 .sheet__inner {
@@ -32,7 +32,7 @@
 .sheet__head {
   position: sticky;
   top: 0;
-  z-index: 11;
+  z-index: var(--z-bar);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -84,13 +84,7 @@
 }
 
 .points :is(th, td) {
-  padding: var(--space-1) 0;
-  border-bottom: 1px solid var(--hairline);
   text-align: left;
-}
-
-.points thead th {
-  color: var(--mist);
 }
 
 @media (min-width: 45rem) {

@@ -122,8 +122,7 @@
   --tile-width: min(2.3rem, (var(--column) - (var(--tiles) - 5) * 1px - 4 * var(--space-1)) / var(--tiles));
 }
 
-.basics h3 + .hand-row,
-.basics h3 + .basics__calls {
+.basics h3 + .hand-row {
   margin-top: calc(-1 * var(--space-2));
 }
 
@@ -144,23 +143,8 @@
 }
 
 .hand-row,
-.hand-row .group,
-.basics__calls .group {
+.hand-row .group {
   align-items: flex-end;
-}
-
-.basics .basics__calls {
-  --tile-width: min(2.3rem, (var(--column) - 2 * var(--space-4) - 12px) / 10.5);
-
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.basics__calls li {
-  display: grid;
-  gap: var(--space-2);
-  justify-items: start;
 }
 
 .basics .basics__costs {
@@ -500,7 +484,7 @@
 .dead-wall li,
 .dead-wall__last {
   display: grid;
-  grid-template-rows: repeat(2, calc(var(--tile-width) * 1.43 + 3px));
+  grid-template-rows: repeat(2, calc(var(--tile-width) * var(--tile-height-ratio) + 3px));
   gap: 1px;
   align-content: start;
   justify-items: center;
@@ -600,12 +584,6 @@
   padding: 0 min(var(--space-4), (var(--column) - 15.5rem) / 10);
 }
 
-:is(.call-diagram, .dora-diagram) .button[aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
-
 /* Steps still to come keep their place, so nothing moves as they appear. */
 .call-diagram__steps [data-ahead] {
   visibility: hidden;
@@ -634,6 +612,9 @@
 
 .call-table__seat--across {
   grid-area: across;
+  display: grid;
+  grid-template-columns: max-content max-content;
+  gap: 0 var(--space-2);
 }
 
 .call-table__seat--left {
@@ -654,15 +635,15 @@
 .call-table__discards {
   display: flex;
   gap: 1px;
-  height: calc(var(--tile-width) * 1.43 + 6px);
+  height: calc(var(--tile-width) * var(--tile-height-ratio) + 6px);
 }
 
 /* Where the tile taken lay. */
 .call-table__gap {
   width: var(--tile-width);
-  height: calc(var(--tile-width) * 1.42);
+  height: calc(var(--tile-width) * var(--tile-height-ratio));
   border: 1px dashed var(--mist);
-  border-radius: calc(var(--tile-width) * 0.14);
+  border-radius: calc(var(--tile-width) * var(--tile-radius-ratio));
 }
 
 .call-table__note {
@@ -671,13 +652,7 @@
 
 /* The note goes under the tiles, on a line always kept for it. Across has it beside the name instead. */
 .call-table__seat:is(.call-table__seat--left, .call-table__seat--right) {
-  min-height: calc(var(--tile-width) * 1.43 + 6px + 2 * 1.25em);
-}
-
-.call-table__seat--across {
-  display: grid;
-  grid-template-columns: max-content max-content;
-  gap: 0 var(--space-2);
+  min-height: calc(var(--tile-width) * var(--tile-height-ratio) + 6px + 2 * 1.25em);
 }
 
 .call-table__seat--across .call-table__discards {
@@ -738,7 +713,7 @@
 
   display: flex;
   gap: var(--space-1);
-  height: calc(var(--tile-width) * 1.43 + 3px);
+  height: calc(var(--tile-width) * var(--tile-height-ratio) + 3px);
 }
 
 /* The part that waits stands clear of the rest, underlined. */
@@ -776,7 +751,7 @@
   /* The tile pointed out is lifted. */
   margin-top: calc(var(--tile-width) * 0.2);
   width: calc(3.4 * var(--tile-width) + 2px);
-  height: calc(2 * (var(--tile-width) * 1.43 + 4px) + 6px);
+  height: calc(2 * (var(--tile-width) * var(--tile-height-ratio) + 4px) + 6px);
 }
 
 .furiten-table .call-table .call-table__seat {
@@ -864,7 +839,7 @@
 }
 
 .dora-order__dora {
-  z-index: 1;
+  z-index: var(--z-raised);
   grid-row: 1;
   justify-self: center;
   align-self: end;
@@ -885,10 +860,6 @@
 .limits {
   justify-self: center;
   border-collapse: collapse;
-}
-
-.limits thead th {
-  color: var(--mist);
 }
 
 .limits :is(th, td) {
@@ -954,7 +925,7 @@
   padding: var(--space-3);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: rgb(243 236 217 / 0.04);
+  background: var(--surface-subtle);
 }
 
 .han-scan__place h3 {

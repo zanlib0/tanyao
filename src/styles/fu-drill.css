@@ -63,7 +63,7 @@
   padding: var(--space-3);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgb(243 236 217 / 0.06);
+  background: var(--surface);
 }
 
 .fu-look h3 {
@@ -116,7 +116,7 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: rgb(243 236 217 / 0.04);
+  background: var(--surface-subtle);
 }
 
 .fu-cases li > b {
@@ -155,7 +155,7 @@
   padding: var(--space-2);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: rgb(243 236 217 / 0.04);
+  background: var(--surface-subtle);
 }
 
 .fu-tiles-list--scored li {
@@ -207,19 +207,13 @@
   padding: 0 var(--space-3);
 }
 
-.triplet-builder__choices [aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
-
 .triplet-builder__stage {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-3);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: rgb(243 236 217 / 0.04);
+  background: var(--surface-subtle);
 }
 
 .triplet-builder__tiles {
@@ -228,7 +222,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  min-height: calc(var(--tile-width) * 1.45);
+  min-height: calc(var(--tile-width) * var(--tile-height-ratio));
 }
 
 .triplet-builder__tiles .fu-piece {
@@ -259,7 +253,7 @@
 .triplet-builder__steps li[data-active] {
   border-style: solid;
   border-color: var(--accent);
-  background: rgb(243 236 217 / 0.07);
+  background: var(--surface-hover);
   color: inherit;
 }
 
@@ -307,14 +301,9 @@
 .fu-checklist :is(th, td) {
   width: 50%;
   padding: var(--space-2) var(--space-2) var(--space-2) 0;
-  border-bottom: 1px solid var(--hairline);
   font-weight: inherit;
   text-align: left;
   vertical-align: top;
-}
-
-.fu-checklist th {
-  color: var(--mist);
 }
 
 /* The order to look in, and the example, a place to look to a row. */
@@ -435,17 +424,14 @@
   margin-left: calc(var(--tile-width) * 0.45);
 }
 
+/* Open, the groups apart have a row of their own on a narrow screen. */
 .fu-hand__melds {
   display: flex;
+  flex-basis: 100%;
   flex-wrap: wrap;
   gap: var(--space-3) calc(var(--tile-width) * 0.45);
   align-items: flex-end;
   justify-content: center;
-}
-
-/* Open, the groups apart have a row of their own on a narrow screen. */
-.fu-hand__melds {
-  flex-basis: 100%;
 }
 
 .fu-hand__tiles .fu-hand__melds .kan {
@@ -588,7 +574,7 @@
   padding: var(--space-3);
   border: 1px solid var(--hairline);
   border-radius: var(--radius);
-  background: rgb(243 236 217 / 0.04);
+  background: var(--surface-subtle);
 }
 
 .fu-points__example h3 {
@@ -646,12 +632,6 @@
   padding: 0 min(var(--space-3), (100cqw - 13.5rem) / 8);
 }
 
-.doubling [aria-pressed='true'] {
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
-  color: var(--accent);
-}
-
 .doubling__controls {
   display: flex;
   align-items: center;
@@ -693,12 +673,12 @@
   padding: var(--space-2) var(--space-3);
   border-left: 2px solid var(--hairline);
   border-radius: 0 var(--radius) var(--radius) 0;
-  background: rgb(243 236 217 / 0.04);
+  background: var(--surface-subtle);
 }
 
 .doubling__steps li[aria-current='step'] {
   border-left-color: var(--accent);
-  background: rgb(243 236 217 / 0.09);
+  background: var(--surface-active);
 }
 
 .doubling__step-name {

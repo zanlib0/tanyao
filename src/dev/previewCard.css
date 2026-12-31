@@ -1,20 +1,22 @@
-.preview-card {
-  --tile-width: 124px;
+@layer screens {
+  .preview-card {
+    --tile-width: 124px;
 
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 48px;
-  height: 100dvh;
-}
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+    height: 100dvh;
+  }
 
-.preview-card__row {
-  display: flex;
-  gap: 40px;
-}
+  .preview-card__row {
+    display: flex;
+    gap: 40px;
+  }
 
-/* A little more than the app's, so that neighbours stay apart when scaled down. */
-.preview-card .group {
-  gap: 4px;
+  /* A little more than the app's, so that neighbours stay apart when scaled down. */
+  .preview-card .group {
+    gap: 4px;
+  }
 }
