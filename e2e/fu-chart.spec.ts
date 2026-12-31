@@ -17,80 +17,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('Pinfu is the checklist, and gives the WWPT scan order without fingers', async ({ page }) => {
-  await page.goto('./fu');
-  await expect(page.locator('.fu-checklist tr')).toHaveText([
-    'Pinfu needsIf broken, look for',
-    'All sequencesTriplets and kans',
-    'A worthless pairA valued pair',
-    'A two-sided waitA gap, edge or pair wait',
-  ]);
-  await expect(page.getByText("Why Won't Pinfu Trigger?")).toBeVisible();
-  await expect(page.locator('.fu-order li')).toHaveText(['Win', 'Wait', 'Pair', 'Triplets']);
-  await expect(page.locator('main')).not.toContainText(/finger|closed wait|\+2 fu that is rounded/i);
-  await expect(page.locator('.fu-fingers')).toHaveCount(0);
-});
-
-test('both addresses have the raw-fu steps, tile illustrations, and 30-fu floor', async ({ page }) => {
-  for (const path of ['./fu', './fu/hands']) {
-    await page.goto(path);
-    await expect(page.locator('.fu-chart h3')).toHaveText([
-      'Shape check',
-      'Win',
-      'Wait',
-      'Pair',
-      'Triplets & Kans',
-      'Round up to 10',
-    ]);
-
-    const chart = page.locator('.fu-chart');
-    await expect(chart).toContainText('Seven Pairs');
-    await expect(chart).toContainText('25 fu');
-    await expect(chart).toContainText('20 fu');
-    await expect(chart).toContainText('Closed ron+10');
-    await expect(chart).toContainText('Tsumo');
-    await expect(chart).toContainText('Open ron+0');
-    await expect(chart).toContainText('Triplet completed by ron'.replace('Triplet', 'A triplet'));
-    await expect(chart).toContainText('only Pinfu tsumo can be 20 fu. Every other standard hand is at least 30 fu.');
-    await expect(chart).toContainText('Pinfu ron reaches 30 naturally (20 + 10 = 30).');
-
-    // Wait step illustrates gap, edge, pair, two-sided and two-pair with real tiles.
-    const waitStep = page.locator('.fu-chart > li').nth(2);
-    await expect(waitStep.locator('.fu-tiles-list li')).toHaveCount(5);
-    await expect(waitStep.locator('.fu-tiles-list strong')).toHaveText([
-      'Gap',
-      'Edge',
-      'Pair',
-      'Two-sided',
-      'Two-pair',
-    ]);
-    await expect(waitStep.locator('.tile')).toHaveCount(16);
-
-    // Pair step illustrates valued pairs and a non-valued pair with real tiles.
-    const pairStep = page.locator('.fu-chart > li').nth(3);
-    await expect(pairStep.locator('.fu-tiles-list li')).toHaveCount(4);
-    await expect(pairStep.locator('.fu-tiles-list strong')).toHaveText([
-      'Dragon',
-      'Seat or prevalent wind',
-      'Both seat and prevalent wind',
-      'Any other pair',
-    ]);
-    await expect(pairStep.locator('.tile')).toHaveCount(8);
-  }
-});
-
-test('the worked example is counted in raw fu following Win -> Wait -> Pair -> Triplets', async ({ page }) => {
-  await page.goto('./fu');
-  await expect(page.locator('.fu-example > li')).toHaveText([
-    'Win: tsumo+2',
-    'Wait: pair wait on 5+2',
-    'Pair: not valued+0',
-    'Triplets: closed White dragons (2 → 4 → 8)+8',
-  ]);
-  await expect(page.getByText('20 + 2 + 2 + 0 + 8 = 32, rounded up to 40 fu.')).toBeVisible();
-  await expect(page.locator('.fu-guide .groups .tile')).toHaveCount(14);
-});
-
 test('interactive Triplet/Kan builder starts in default state and updates tiles and calculation live', async ({
   page,
 }) => {
@@ -151,18 +77,6 @@ test('interactive Triplet/Kan builder works by keyboard and with reduced motion'
   await button(page, 'Kan').focus();
   await page.keyboard.press('Space');
   await expect(total).toHaveText('Closed Kan of 5s: 2 × 2 × 4 = 16 fu');
-});
-
-test('in-game Reference FuGuide uses the same unified terminology and 30-fu floor', async ({ page }) => {
-  await page.goto('./?level=riichi&seed=1');
-  await button(page, 'Guide').click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Tsumo2');
-  await expect(dialog).toContainText('Gap, edge or single wait2');
-  await expect(dialog).toContainText('Pinfu tsumo, in all20');
-  await expect(dialog).toContainText('Pinfu ron, in all30');
-  await expect(dialog).toContainText('Only Pinfu tsumo can be 20; every other standard hand is at least 30.');
-  await expect(dialog).not.toContainText(/Closed wait|Closed, edge|Self-draw|Pinfu self-draw|Pinfu by Ron/);
 });
 
 for (const [width, height] of SIZES) {

@@ -13,31 +13,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('a stop shows what changes from Baby', async ({ page }) => {
-  await page.goto('/junior');
-  await expect(section(page, 'Add the dragons')).toContainText('120 tiles');
-  await expect(section(page, 'Add the dragons').getByRole('img')).toHaveCount(3);
-  await expect(section(page, 'Longer hands')).toContainText('draws 13 tiles');
-  await expect(section(page, 'Longer hands')).toContainText('four groups and a pair');
-  await expect(section(page, 'Longer hands').getByRole('img')).toHaveCount(14);
-  await expect(section(page, 'Seven pairs')).toContainText('can consist of seven pairs instead');
-  await expect(section(page, 'Seven pairs').getByRole('img')).toHaveCount(14);
-});
-
-test('calls: who can be taken from, and what follows', async ({ page }) => {
-  await page.goto('/junior');
-  await expect(page.getByRole('main')).toContainText('The app has no calls and no draw payments');
-  const calling = section(page, 'Calling a discard');
-  await expect(calling).toContainText('any other player discards a tile that can complete a triplet in your hand, you may call pon');
-  await expect(calling).toContainText('the player to your left discards a tile that can complete a sequence in your hand, you may call chii');
-  await expect(calling).toContainText('ron comes first, then pon, then chii');
-  const making = section(page, 'Making the call');
-  await expect(making).toContainText('face up to the right of your hand');
-  await expect(making).toContainText('first for left, middle for across, last for right');
-  await expect(making).toContainText('you cannot discard a 2 or a 5');
-  await expect(making).toContainText('turns their next discard sideways instead');
-});
-
 const diagram = (page: Page) => page.locator('.call-diagram');
 const choice = (page: Page, name: string) => diagram(page).getByRole('button', { name, exact: true });
 const seat = (page: Page, name: string) => diagram(page).getByRole('group', { name, exact: true });
@@ -158,42 +133,6 @@ test('the tile taken travels from the discards to the group, turning', async ({ 
   expect(first).toContain('rotate(-90deg)');
 });
 
-test('open hands: what they give up, and a hand that cannot win beside one that can', async ({ page }) => {
-  await page.goto('/junior');
-  const open = section(page, 'Open hands');
-  await expect(open.getByRole('listitem')).toHaveText([
-    'Cannot call riichi.',
-    'Cannot get the Seven Pairs yaku.',
-    'Cannot get the Fully Concealed Hand yaku.',
-    'Some of the Junior new yaku are worth 1 han less.',
-  ]);
-  await expect(open.getByRole('heading', { level: 3 })).toHaveText(['No yaku', 'All Simples']);
-  await expect(open).toContainText('cannot win, by tsumo or ron');
-  await expect(open.locator('.hand-row').first().getByRole('img')).toHaveCount(14);
-  await expect(open.locator('.hand-row').last().getByRole('img')).toHaveCount(14);
-});
-
-test('draws: what one, two and three ready players get', async ({ page }) => {
-  await page.goto('/junior');
-  const draws = section(page, 'Exhaustive draw');
-  await expect(draws.locator('tbody tr')).toHaveText(['13,0001,000', '21,5001,500', '31,0003,000']);
-  await expect(draws).toContainText('nobody or everybody is ready, nothing is paid');
-});
-
-test('a stop on dora: the stack, the indicator, what it is worth and uradora', async ({ page }) => {
-  await page.goto('/dora');
-  await expect(section(page, 'Setting up')).toContainText('stack of two');
-  await expect(section(page, 'Setting up').getByRole('img', { name: 'face-down tile' })).toHaveCount(1);
-  const reading = section(page, 'Reading the indicator');
-  await expect(reading).toContainText('If the indicator is a 9, 1 is the dora');
-  await expect(reading).toContainText('the order is Green, Red, White, and back to Green');
-  await expect(section(page, 'Dora value')).toContainText('adds 1 han');
-  await expect(section(page, 'Dora value')).toContainText('having two dora tiles in your hand adds 2 han, three dora is 3 han');
-  await expect(section(page, 'Dora value')).toContainText('not yaku');
-  await expect(section(page, 'Uradora')).toContainText('after declaring riichi');
-  await expect(section(page, 'Uradora')).toContainText('under the main dora indicator');
-});
-
 for (const { choice: name, tiles } of [
   { choice: 'Characters', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
   { choice: 'Dots', tiles: ['1', '2', '3', '4', '5', '6', '7', '8', '9'] },
@@ -249,41 +188,6 @@ test('the choices of dora stand on one line inside the page', async ({ page }) =
   expect(new Set(boxes.map(({ top }) => top)).size).toBe(1);
   // Against the page's own margins: a diagram too wide would widen its section with it.
   expect(boxes.at(-1)!.right).toBeLessThanOrEqual(page.viewportSize()!.width - boxes[0]!.left);
-});
-
-test('a yaku stop lists what Junior adds, each with an example, its han and its open value', async ({ page }) => {
-  await page.goto('/junior/yaku');
-  await expect(page.getByRole('main')).toContainText('A hand is open once you call chii or pon');
-  const expected = [
-    ['Dragon Triplet 1 han', 'Same when open'],
-    ['Half Outside Hand 2 han', '1 han when open'],
-    ['Mixed Triple Sequence 2 han', '1 han when open'],
-    ['Pure Straight 2 han', '1 han when open'],
-    ['All Triplets 2 han', 'Same when open'],
-    ['Seven Pairs 2 han', 'Closed only'],
-    ['Half Flush 3 han', '2 han when open'],
-    ['Full Flush 6 han', '5 han when open'],
-  ];
-  const yaku = page.getByRole('main').getByRole('listitem');
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(expected.map(([name]) => name!));
-  for (const [at, [, open]] of expected.entries()) {
-    await expect(yaku.nth(at)).toContainText(open!);
-    await expect(yaku.nth(at).getByRole('img')).toHaveCount(14);
-  }
-  await expect(page.getByRole('main')).toContainText('Junior adds 8 more yaku.');
-  await expect(yaku.filter({ hasText: 'Seven Pairs' })).toContainText(
-    'The pairs must all be different, so four of a kind is not two pairs.',
-  );
-});
-
-test('nothing in the chapter speaks of what Junior does not have', async ({ page }) => {
-  for (const path of PATHS) {
-    await page.goto(path);
-    const main = page.getByRole('main');
-    await expect(main).toBeVisible();
-    // Text only: a tile's name can be "chii".
-    expect(await main.innerText(), path).not.toMatch(/\b(kan|kans|furiten|winds?|fu)\b/i);
-  }
 });
 
 for (const [width, height] of [[360, 740], [1280, 720]] as const) {

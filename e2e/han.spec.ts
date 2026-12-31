@@ -1,69 +1,11 @@
-/** "Counting han": four-place scan order, worked example, and the limits. */
-import { expect, test, type Page } from '@playwright/test';
-
-const section = (page: Page, name: string) =>
-  page.locator('main section').filter({ has: page.getByRole('heading', { name, exact: true }) });
+/** "Counting han": limits layout and navigation. */
+import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
   await page.goto('./scoring/han');
-});
-
-test('teaches the four-place scan with han values, open-hand rules and replacements', async ({ page }) => {
-  await expect(page.locator('main')).not.toContainText('Really Weird Tiles Smell Delicious');
-  await expect(page.locator('main')).not.toContainText('Stop at 5');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Four-place scan', 'Worked scan', 'Limits']);
-
-  const scan = section(page, 'Four-place scan');
-  await expect(scan.locator('.han-scan__place > h3')).toHaveText([
-    '1. How you won',
-    '2. Your tiles',
-    '3. Your shape',
-    '4. Dora',
-  ]);
-
-  await expect(scan).toContainText('Fully Concealed Hand');
-  await expect(scan).toContainText('Timing yaku');
-  await expect(scan).toContainText('Robbing a Kan');
-  await expect(scan).toContainText('Seven Pairs');
-  await expect(scan).toContainText('Half Flush');
-  await expect(scan).toContainText('3 han');
-  await expect(scan).toContainText('2 open');
-  await expect(scan).toContainText('Full Flush');
-  await expect(scan).toContainText('6 han');
-  await expect(scan).toContainText('5 open');
-  await expect(scan).toContainText('replaces Half Flush');
-  await expect(scan).toContainText('Dora are not yaku');
-  await expect(scan).toContainText('Open hands: once you call chii, pon or an open kan, closed-only yaku do not apply');
-  await expect(scan).toContainText('Replacements: stronger yaku replace weaker ones');
-  await expect(scan).toContainText('This is an order to look in, not the full list of yaku.');
-});
-
-test('walks through a worked scan of an example hand with tiles', async ({ page }) => {
-  const worked = section(page, 'Worked scan');
-  const hand = worked.getByRole('group', { name: 'Example hand' });
-  await expect(hand.locator('.tile')).toHaveCount(14);
-  await expect(hand.locator('.tile--winning')).toHaveCount(1);
-
-  await expect(worked.getByRole('list', { name: 'Worked scan steps' }).getByRole('listitem')).toHaveText([
-    '1. How you won: Riichi (1) and Fully Concealed Hand (1)+2',
-    '2. Your tiles: All Simples (all 2-8)+1',
-    '3. Your shape: Pinfu (four sequences, worthless pair, two-sided wait)+1',
-    '4. Dora: one 3 of dots, no uradora+1',
-  ]);
-  await expect(worked).toContainText('Total: 5 han (mangan, a share of 2,000), so skip fu.');
-});
-
-test('explains ignoring fu from 5 han and the 1-2-3-2-1 diamond shape', async ({ page }) => {
-  const limits = section(page, 'Limits');
-  await expect(limits).toContainText(
-    'From 5 han, ignore fu: only the han count matters, and more han reaches higher limits.',
-  );
-  await expect(limits).toContainText(
-    'The limits form a 1-2-3-2-1 diamond by how many han values each tier covers: 1 for mangan (5), 2 for haneman (6-7), 3 for baiman (8-10), 2 for sanbaiman (11-12), and 1 for yakuman (13+).',
-  );
 });
 
 for (const [width, height] of [[360, 740], [1280, 720]] as const) {

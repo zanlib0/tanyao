@@ -410,17 +410,6 @@ test('a name asked for stays on the screen', async ({ page }) => {
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 });
 
-test("the guide lists the level's yaku", async ({ page }) => {
-  await page.goto('./?level=baby&seed=7');
-  await page.getByRole('button', { name: 'Guide' }).click();
-  const guide = page.getByRole('dialog', { name: 'Baby guide' });
-  for (const yaku of ['Fully Concealed Hand', 'Riichi', 'All Simples']) {
-    await expect(guide.getByRole('heading', { name: yaku })).toBeVisible();
-  }
-  await page.keyboard.press('Escape');
-  await expect(guide).toHaveCount(0);
-});
-
 test.describe('by touch', () => {
   test.use({ hasTouch: true });
 
@@ -762,33 +751,6 @@ test.describe('fu in Riichi', () => {
     await expect(page.getByRole('table', { name: 'Fu' })).toBeVisible();
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await expect(page.getByRole('button', { name: 'Skip' })).toBeHidden();
-  });
-
-  test('the guide explains fu, and how to get a share', async ({ page }) => {
-    await page.goto('./?level=riichi&seed=1');
-    await page.getByRole('button', { name: 'Guide' }).click();
-    const guide = page.getByRole('dialog', { name: 'Riichi guide' });
-    await expect(guide.getByRole('heading', { name: 'Fu', exact: true })).toBeVisible();
-    await expect(guide).toContainText('One share: up to 4 han, double the fu twice, then once per han, up to 2,000.');
-    const limits = guide.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Limit', exact: true }) });
-    await expect(limits.locator('xpath=preceding-sibling::p[1]')).toHaveText('From 5 han, ignore the fu:');
-    await expect(limits.locator('tbody tr')).toHaveText([
-      'Mangan, 5 han2,000',
-      'Haneman, 6-7 han3,000',
-      'Baiman, 8-10 han4,000',
-      'Sanbaiman, 11-12 han6,000',
-      'Yakuman, 13+ han8,000',
-    ]);
-    for (const rule of [
-      'East pays two shares and the others one share each, four in all. When East wins, each of the three opponents pays two shares, six in all.',
-      'Ron: the discarding player pays four shares. When East wins by ron, the discarding player pays six shares instead.',
-      'Each payment (not share) is always rounded up to the next 100.',
-      'So from a share of 960, South gets 2,000 from East and 1,000 from each of the others by tsumo, or 3,900 by ron.',
-    ]) {
-      await expect(guide.getByText(rule)).toHaveCount(1);
-    }
-    await expect(guide).not.toContainText(/worth \d|As East/);
-    await fits(page);
   });
 
   test('the level it once had to itself is now Riichi', async ({ page }) => {

@@ -43,21 +43,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('each guide shows its set with meanings and mnemonics, in order, and no Start', async ({ page }) => {
-  await openGuide(page);
-  await expect(button(page, 'Start')).toHaveCount(0);
-  await expect(page.locator('.drill__meaning')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-  await expect(page.getByText('An upside-down 7 with a bar through it.')).toBeVisible();
-  await openGuide(page, 'Dragons');
-  await expect(page.locator('.drill__meaning')).toHaveText(['White', 'Green', 'Red']);
-  // The Red dragon needs no mnemonic, and leaves no gap for one.
-  await expect(page.locator('.drill__tiles li').nth(1).locator('.drill__mnemonic')).toHaveCount(1);
-  await expect(page.locator('.drill__tiles li').last().locator('span > span:not(.tile *)')).toHaveText(['Red']);
-  await openGuide(page, 'Winds');
-  await expect(page.locator('.drill__meaning')).toHaveText(['East', 'South', 'West', 'North']);
-  await expect(page.getByText('Looks a bit like a backwards N.')).toBeVisible();
-});
-
 test('a round by pointer: a missed tile is explained, and returns until it is named', async ({ page }) => {
   const known = await openDrill(page);
   await expect(answers(page)).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9']);

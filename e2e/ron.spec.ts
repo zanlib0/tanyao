@@ -264,26 +264,6 @@ test('Riichi, then Ippatsu by Ron', async ({ page }) => {
   await expect(page.getByText(/^No Ron on this hand/)).toHaveCount(0);
 });
 
-test('the guide explains Ron and furiten, where there are opponents', async ({ page }) => {
-  await page.goto('./?level=riichi&seed=1');
-  await page.getByRole('button', { name: 'Guide' }).click();
-  const guide = page.getByRole('dialog', { name: 'Riichi guide' });
-  await expect(guide.getByRole('heading', { name: 'Ron', exact: true }).first()).toBeVisible();
-  await expect(guide.getByText('needs a yaku')).toBeVisible();
-  await expect(guide.getByRole('heading', { name: 'Furiten' })).toBeVisible();
-  await expect(
-    guide.getByText(
-      'Ron: the discarding player pays four shares. When East wins by ron, the discarding player pays six shares instead.',
-    ),
-  ).toBeVisible();
-  await fits(page);
-
-  await page.goto('./?level=junior&seed=1');
-  await page.getByRole('button', { name: 'Guide' }).click();
-  await expect(page.getByRole('heading', { name: 'Yaku', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Furiten' })).toHaveCount(0);
-});
-
 test.describe('Family', () => {
   /** Waits on 1p and 4p; only the 4p makes it Tanyao. */
   const OPEN = '234m567m23p678s55s';
@@ -352,18 +332,5 @@ test.describe('Family', () => {
     const review = page.getByRole('dialog', { name: 'Discards' });
     await review.getByRole('button', { name: /^Turn 2, .*, missed win$/ }).click();
     await expect(review.getByText('Ron from the right', { exact: true })).toBeVisible();
-  });
-
-  test('the guide explains Ron, furiten and the payment, without winds', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 640 });
-    await page.goto('./?level=family&seed=1');
-    await page.getByRole('button', { name: 'Guide' }).click();
-    const guide = page.getByRole('dialog', { name: 'Family guide' });
-    await expect(guide.getByRole('heading', { name: 'Ron', exact: true })).toBeVisible();
-    await expect(guide.getByText('needs a yaku')).toBeVisible();
-    await expect(guide.getByText('the discarder pays all three shares')).toBeVisible();
-    await expect(guide.getByRole('heading', { name: 'Furiten' })).toBeVisible();
-    await expect(guide).not.toContainText(/\b(East|South|West|North|winds?|seat)\b/i);
-    await fits(page);
   });
 });

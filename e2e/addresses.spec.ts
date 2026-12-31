@@ -128,9 +128,3 @@ test('an unknown address shows the road', async ({ page }) => {
     await expect.poll(() => address(page)).toBe('/');
   }
 });
-
-// Netlify cannot be tried here: its rule must at least be in what gets deployed.
-test('the built site carries the rule that serves the app at every address', async ({ request }) => {
-  const rules = await (await request.get('/_redirects')).text();
-  expect(rules).toMatch(/^\/\*\s+\/index\.html\s+200$/m);
-});

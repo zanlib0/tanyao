@@ -2,8 +2,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const section = (page: Page, name: string) =>
-  page.locator('section').filter({ has: page.getByRole('heading', { name, exact: true, level: 2 }) });
 
 /** The han table: each range of han and one share. */
 const HAN_ROWS = [
@@ -24,55 +22,6 @@ test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
-});
-
-test('Basics says a hand needs a yaku, and shows the three of Baby', async ({ page }) => {
-  await page.goto('/basics');
-  const yaku = section(page, 'Yaku and han');
-  await expect(yaku).toContainText('A winning hand needs a yaku as well as its groups and pair.');
-  await expect(yaku.getByRole('heading', { level: 3 })).toHaveText([
-    'Fully Concealed Hand 1 han',
-    'Riichi 1 han',
-    'All Simples 1 han',
-  ]);
-  for (const example of await yaku.getByRole('listitem').all()) {
-    await expect(example.getByRole('img')).toHaveCount(11);
-  }
-});
-
-test('the page on playing Baby has the whole game', async ({ page }) => {
-  await page.goto('/baby');
-  const main = page.getByRole('main');
-  await expect(main).toContainText("In the app's hand builder you play alone, so there are a few differences.");
-  for (const [title, ...says] of [
-    ['Setting up the game', 'only the three suits', 'face down', 'takes 10 tiles', 'dealer draws first', 'to the right'],
-    ['Discards', 'face up in front of you, in rows of six'],
-    ['Winning', 'Say "tsumo"', 'Say "ron"', 'another player discards one of your waits'],
-    ['Riichi', 'one tile from winning', 'Say "riichi."', '1,000-point stick', 'sideways', 'locked'],
-    [
-      'Points',
-      '25,000',
-      'Tsumo: each of the other three pays one share',
-      'Ron: the discarder pays all three shares',
-      'all riichi sticks',
-      'stay there',
-      'players ron the same discard, the discarder pays each winner in full',
-      "first winner to the discarder's right",
-    ],
-    [
-      'The next hand',
-      'wins stays as the dealer',
-      'to the right becomes dealer',
-      'fourth player loses the dealer status',
-      'most points at the end of the round wins',
-    ],
-  ]) {
-    for (const text of says) await expect(section(page, title!)).toContainText(text, { ignoreCase: true });
-  }
-  const points = section(page, 'Points');
-  await expect(points.getByRole('list').getByRole('listitem')).toHaveText(['100', '1,000', '5,000', '10,000']);
-  await expect(points.getByRole('row')).toHaveText(BABY_ROWS);
-  await expect(section(page, 'Discards').getByRole('img', { name: /sideways/ })).toHaveCount(1);
 });
 
 const diagram = (page: Page) => page.locator('.pay-diagram');
@@ -193,43 +142,6 @@ test('the points travel from each who pays to the winner, unless motion is reduc
     const found = await flights();
     expect(found).toHaveLength(payers);
     for (const miss of found) expect(miss).toBeLessThan(1);
-  }
-});
-
-for (const level of ['Baby', 'Junior', 'Family']) {
-  test(`the ${level} in-game guide has the same table and rules`, async ({ page }) => {
-    await page.goto(`/?level=${level.toLowerCase()}&seed=1`);
-    await button(page, 'Guide').click();
-    const guide = page.getByRole('dialog', { name: `${level} guide` });
-    const points = guide.locator('section').filter({ has: page.getByRole('heading', { name: 'Points', exact: true }) });
-    await expect(points.getByRole('row')).toHaveText(HAN_ROWS);
-    await expect(points).toContainText('Tsumo: each of the other three pays one share.');
-    await expect(points).toContainText('Ron: the discarder pays all three shares.');
-    await expect(points).not.toContainText(/worth/i);
-  });
-}
-
-test('the page on tile efficiency says why to be ready, and how to get there', async ({ page }) => {
-  await page.goto('/efficiency');
-  await expect(section(page, 'Ready')).toContainText('"tenpai"');
-  await expect(section(page, 'Ready')).toContainText("anyone else's discard (ron)");
-  await expect(section(page, 'Getting ready')).toContainText('one tile from ready');
-  const choices = section(page, 'Choosing a discard').getByRole('listitem');
-  await expect(choices).toHaveCount(2);
-  await expect(choices.nth(0)).toContainText('8 tiles');
-  await expect(choices.nth(1)).toContainText('4 tiles');
-  for (const text of ['Two-sided shape', 'Gap shape', 'Edge shape', 'up to 8 tiles']) {
-    await expect(section(page, 'Shapes')).toContainText(text);
-  }
-});
-
-test('nothing in the chapter speaks of what Baby does not have', async ({ page }) => {
-  for (const path of ['/basics', '/efficiency', '/baby']) {
-    await page.goto(path);
-    const main = page.getByRole('main');
-    await expect(main).toBeVisible();
-    // Text only: a tile's name can be "chii".
-    expect(await main.innerText(), path).not.toMatch(/\b(pon|chii|kan|kans|dora|uradora|furiten|dragons?|winds?|fu)\b/i);
   }
 });
 

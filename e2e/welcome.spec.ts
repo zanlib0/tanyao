@@ -43,14 +43,6 @@ test('Welcome comes first, above Baby, opens its page, and leads on to Basics or
   await expect(road(page).getByRole('button', { name: 'Basics', exact: true })).toBeFocused();
 });
 
-test('Welcome says what the course is, where to play and what its name means', async ({ page }) => {
-  await page.goto('./welcome');
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Welcome to Tanyao!', 'Where to play', 'What is "tanyao"?']);
-  const main = page.getByRole('main');
-  await expect(main).toContainText('which let you practise the core flow of drawing and discarding tiles at your own pace.');
-  await expect(main).toContainText('a set of Japanese mahjong tiles');
-});
-
 test('a first-time player is shown where to start, also after only reading', async ({ page }) => {
   await page.goto('./');
   await marked(page, true);

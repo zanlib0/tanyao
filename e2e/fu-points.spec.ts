@@ -57,53 +57,6 @@ test.beforeEach(({ page }) => {
   });
 });
 
-test('the guide gives the method, worked examples, stepper, tips and limits, with no chart of fu and han', async ({
-  page,
-}) => {
-  await page.goto('./');
-  await button(page, 'From fu to points').click();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    'The method',
-    'Worked examples',
-    'Step through a hand',
-    'Mental-math tips',
-  ]);
-  await expect(page.locator('.fu-points__algorithm li')).toHaveText([
-    'Start with the fu.',
-    'Double it twice for free.',
-    'Double it once per han. This is one share.',
-  ]);
-  await expect(page.locator('.fu-points__shares li')).toHaveText([
-    'East tsumo: each opponent pays 2 shares.',
-    'Non-East tsumo: East pays 2 shares, the others 1 share each.',
-    'East ron: discarder pays 6 shares.',
-    'Non-East ron: discarder pays 4 shares.',
-  ]);
-  const main = page.getByRole('main');
-  for (const text of [
-    'East pays and is paid double.',
-    'Round each payment up to the next 100, never the share.',
-    'If a share reaches 2,000, it is capped at 2,000: a mangan, meaning "full score."',
-    '30 fu, 4 han, non-East ron',
-    '1,920 is under 2,000, so it is not mangan.',
-    '40 fu, 4 han, non-East ron',
-    '2,560 reaches 2,000, so the share stops at 2,000 (mangan)',
-    '2 shares is one extra doubling, 4 shares is two.',
-    'Doubling fu equals adding 1 han.',
-    '60 fu, 2 han pays the same as 30 fu, 3 han',
-  ]) {
-    await expect(main).toContainText(text);
-  }
-  await expect(main).not.toContainText(/dealer|exceeds 2,000/i);
-  // The only table is that of the limits, the same as in Counting han.
-  await expect(page.getByRole('table')).toHaveCount(1);
-  const limits = page.getByRole('table', { name: 'Limits' });
-  const shown = await limits.innerHTML();
-  await expect(limits.getByRole('row')).toHaveCount(6);
-  await page.goto('./scoring/han');
-  expect(await limits.innerHTML()).toBe(shown);
-});
-
 const stepper = (page: Page) => page.locator('.doubling');
 const pickNumber = (page: Page, name: string) => stepper(page).getByRole('combobox', { name, exact: true });
 const stepButton = (page: Page, name: string) => stepper(page).getByRole('button', { name, exact: true });

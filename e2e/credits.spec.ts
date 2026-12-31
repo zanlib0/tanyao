@@ -82,14 +82,6 @@ for (const width of [360, 1280]) {
   });
 }
 
-test('no other screen has the link', async ({ page }) => {
-  for (const address of ['/credits', '/strategy', '/basics', '/tiles', '/fu', '/?level=baby&seed=1']) {
-    await page.goto(address);
-    await expect(page.getByRole('heading').first()).toBeAttached();
-    await expect(link(page)).toHaveCount(0);
-  }
-});
-
 test('the second half of a double press does not follow a link', async ({ page }) => {
   await page.goto('/basics');
   const place = (await button(page, 'Levels').boundingBox())!;

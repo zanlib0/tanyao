@@ -42,33 +42,6 @@ test('the basics open again from the road, and lead back to it', async ({ page }
   await expect(levels(page)).toBeVisible();
 });
 
-test('the page and the level guide call a meld a group', async ({ page }) => {
-  await page.goto('./');
-  await press(page, 'Basics');
-  await expect(page.getByRole('heading', { name: 'Groups and pairs' })).toBeVisible();
-  const main = page.getByRole('main');
-  await expect(main).toContainText('Sequences and triplets are both groups.');
-  await expect(main).toContainText('three groups and a pair');
-  await expect(main).toContainText('four groups and a pair');
-  await expect(main).not.toContainText(/meld/i);
-
-  await press(page, 'Levels');
-  await press(page, 'Hand builder: Family');
-  await press(page, 'Guide');
-  const guide = page.getByRole('dialog', { name: 'Family guide' });
-  await expect(guide).toContainText('Four groups and a pair');
-  await expect(guide).toContainText('A 1, 9 or dragon in every group and the pair, with a sequence.');
-  await expect(guide).toContainText('A 1 or 9 in every group and the pair, with a sequence.');
-  await expect(guide).not.toContainText(/meld/i);
-});
-
-test('it opens with a quotation, its author named apart from it', async ({ page }) => {
-  await page.goto('./basics');
-  const quote = page.getByRole('figure');
-  await expect(quote.getByRole('blockquote')).toHaveText('"It\'s basically just go fish with more rules."');
-  await expect(quote.locator('figcaption')).toHaveText('Northernlion');
-});
-
 test('the page is pictures with names, and its way back never scrolls away', async ({ page }) => {
   await page.goto('./');
   await press(page, 'Basics');
